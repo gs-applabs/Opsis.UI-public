@@ -282,6 +282,27 @@ public class FlatComboBoxTests
     }
 
     [Fact]
+    public void RefreshCanUseExistingItemsWithoutLosingThemAndInvalidIndexIsNormalized()
+    {
+        using var combo = new FlatComboBox();
+        combo.SetItems(new[] { "a", "b", "c" }, 1);
+        var changes = 0;
+        combo.SelectedIndexChanged += (_, _) => changes++;
+        combo.SetItems(combo.Items, 2);
+        Assert.Equal(new[] { "a", "b", "c" }, combo.Items);
+        Assert.Equal("c", combo.SelectedItem);
+        Assert.Equal(0, changes);
+        combo.SetItems(combo.Items.Reverse(), "b");
+        Assert.Equal(new[] { "c", "b", "a" }, combo.Items);
+        Assert.Equal("b", combo.SelectedItem);
+        combo.SelectedIndex = 99;
+        Assert.Equal(-1, combo.SelectedIndex);
+        Assert.Null(combo.SelectedItem);
+        combo.SelectedIndex = -2;
+        Assert.Equal(1, changes);
+    }
+
+    [Fact]
     public void KeysChangeTheSelection()
     {
         Sta.Run(() =>
