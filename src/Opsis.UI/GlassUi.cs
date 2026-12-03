@@ -1,0 +1,334 @@
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using Microsoft.Win32;
+
+namespace Opsis.UI;
+
+/// <summary>
+/// Level 2 of Glass: the Windows 11 system backdrop (Mica / Acrylic) behind a form through <c>DwmSetWindowAttribute</c>.
+/// The panels on top are painted opaque or soft (see <see cref="GlassPanel"/>) so text stays readable; there is no blur behind each control.
+/// </summary>
+public static class GlassBackdrop
+{
+    private const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20, DWMWA_WINDOW_CORNER_PREFERENCE = 33, DWMWA_SYSTEMBACKDROP_TYPE = 38;
+    private static readonly ConditionalWeakTable<Form, StrongBox<Color>> OldBack = new();
+
+    /// <summary>For tests: records the attribute calls instead of making them. (hwnd, attribute, value)</summary>
+    public static Action<IntPtr, int, int>? Recorder { get; set; }
+
+    /// <summary>Applies the backdrop of <paramref name="state"/> to <paramref name="form"/> (or removes it). Returns true when a system backdrop is on.</summary>
+    public static bool Apply(Form form, GlassState state, bool dark)
+    {
+        ArgumentNullException.ThrowIfNull(form);
+        var hwnd = form.Handle;
+        var kind = state.Active ? state.Backdrop : BackdropKind.None;
+        Set(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, dark ? 1 : 0);
+        Set(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, state.Active ? 2 : 0);
+        // 1 = none, 2 = Mica, 3 = Acrylic (transient)
+        Set(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, kind switch { BackdropKind.Mica => 2, BackdropKind.Acrylic => 3, _ => 1 });
+        var on = kind != BackdropKind.None;
+        if (on)
+        {
+            if (!OldBack.TryGetValue(form, out _)) OldBack.Add(form, new StrongBox<Color>(form.BackColor));
+            Extend(hwnd, -1); // GDI-black pixels of the client area show the backdrop
+            form.BackColor = Color.Black;
+        }
+        else
+        {
+            if (OldBack.TryGetValue(form, out var old)) { form.BackColor = old.Value; OldBack.Remove(form); Extend(hwnd, 0); }
+        }
+        return on;
+    }
+
+    private static void Set(IntPtr hwnd, int attribute, int value)
+    {
+        if (Recorder is { } r) { r(hwnd, attribute, value); return; }
+        try { DwmSetWindowAttribute(hwnd, attribute, ref value, sizeof(int)); }
+        catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException) { /* older Windows: no backdrop, the panels still work */ }
+    }
+
+    private static void Extend(IntPtr hwnd, int margin)
+    {
+        if (Recorder is not null) return;
+        var m = new Margins { Left = margin, Right = margin, Top = margin, Bottom = margin };
+        try { DwmExtendFrameIntoClientArea(hwnd, ref m); }
+        catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException) { }
+    }
+
+    [StructLayout(LayoutKind.Sequential)] private struct Margins { public int Left, Right, Top, Bottom; }
+    [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
+    [DllImport("dwmapi.dll")] private static extern int DwmExtendFrameIntoClientArea(IntPtr hwnd, ref Margins margins);
+}
+
+/// <summary>
+/// The Glass switch for a whole app: <see cref="Apply"/> resolves the user's <see cref="GlassSettings"/> against the machine, sets
+/// <see cref="OpsisTheme"/> (so every control and every <see cref="OpsisLive"/> binding follows live, no restart) and updates the backdrop of the
+/// attached windows. It also follows Windows' "Transparency effects" and High Contrast switches while windows are attached.
+/// </summary>
+public static class GlassManager
+{
+    private static readonly List<Form> Forms = new();
+    private static GlassSettings settings = new();
+    private static bool hooked;
+    private static SynchronizationContext? ui;
+
+    public static event Action? Changed;
+
+    public static GlassSettings Settings => settings;
+
+    /// <summary>
+    /// True (default): <see cref="Apply"/>/<see cref="Refresh"/> also install the resulting theme with <see cref="OpsisTheme.Use"/>. An app that owns its own theme
+    /// adapter (Opsis: a live adapter on its UiTheme that already reads <see cref="State"/>) sets it to false and only gets the state, the backdrops and <see cref="Changed"/>.
+    /// </summary>
+    public static bool ManageTheme { get; set; } = true;
+
+    public static GlassState State { get; private set; } = GlassState.Resolve(new GlassSettings());
+
+    /// <summary>Uses the settings now. Safe to call again on every change of the slider or the dropdown.</summary>
+    public static void Apply(GlassSettings next)
+    {
+        ArgumentNullException.ThrowIfNull(next);
+        settings = next.Clone();
+        Refresh();
+    }
+
+    /// <summary>Re-reads the machine (transparency, contrast, tier) and redraws.</summary>
+    public static void Refresh()
+    {
+        State = GlassState.Resolve(settings);
+        var palette = OpsisThemes.TryGet(settings.BaseTheme) ?? OpsisPalette.Dark;
+        if (ManageTheme) OpsisTheme.Use(State.Active ? new GlassTheme(palette, settings, State) : palette);
+        else OpsisTheme.NotifyChanged();
+        Form[] copy;
+        lock (Forms) copy = Forms.ToArray();
+        foreach (var f in copy) ApplyTo(f);
+        Changed?.Invoke();
+    }
+
+    /// <summary>Gives a window the backdrop of the current state and keeps it up to date; detaches by itself when the window is disposed.</summary>
+    public static void Attach(Form form)
+    {
+        ArgumentNullException.ThrowIfNull(form);
+        lock (Forms) { if (Forms.Contains(form)) return; Forms.Add(form); }
+        ui ??= SynchronizationContext.Current;
+        Hook();
+        form.Disposed += (_, _) => Detach(form);
+        ApplyTo(form);
+    }
+
+    public static void Detach(Form form)
+    {
+        lock (Forms) { Forms.Remove(form); if (Forms.Count == 0) Unhook(); }
+    }
+
+    public static int AttachedCount { get { lock (Forms) return Forms.Count; } }
+
+    private static void ApplyTo(Form f)
+    {
+        if (f.IsDisposed) return;
+        if (f.InvokeRequired) { try { f.BeginInvoke(new Action(() => ApplyTo(f))); } catch (InvalidOperationException) { } return; }
+        GlassBackdrop.Apply(f, State, OpsisTheme.Current.IsDark);
+    }
+
+    private static void Hook() { if (hooked) return; SystemEvents.UserPreferenceChanged += OnPreference; hooked = true; }
+    private static void Unhook() { if (!hooked) return; SystemEvents.UserPreferenceChanged -= OnPreference; hooked = false; }
+
+    private static void OnPreference(object? sender, UserPreferenceChangedEventArgs e)
+    {
+        if (e.Category is not (UserPreferenceCategory.General or UserPreferenceCategory.Color or UserPreferenceCategory.Accessibility or UserPreferenceCategory.VisualStyle)) return;
+        if (ui is { } ctx) ctx.Post(_ => Refresh(), null); else Refresh();
+    }
+}
+
+/// <summary>
+/// Levels 1 and 3 of Glass for WinForms: a panel (or a small flyout / tooltip / toast background) painted with tint, an optional blurred backdrop, a rim and a shadow.
+/// The blurred bitmap is one bounded cache (rebuilt only when size, tier, blur, tint or backdrop change; debounced while resizing) and is disposed with the panel.
+/// </summary>
+public class GlassPanel : Panel
+{
+    private Image? backdrop;
+    private Bitmap? cache;
+    private (Size, int, int, int, Color, int) cacheKey;
+    private bool flyout;
+    private readonly System.Windows.Forms.Timer resizeDebounce = new() { Interval = 120 };
+    private bool resizing;
+
+    public GlassPanel()
+    {
+        SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+        resizeDebounce.Tick += (_, _) => { resizeDebounce.Stop(); resizing = false; Invalidate(); };
+        OpsisTheme.Changed += OnThemeChanged;
+    }
+
+    /// <summary>What is blurred behind the panel: a snapshot of the Opsis wallpaper (the host supplies it). Null = a soft gradient from the theme. The panel does not own or dispose it.</summary>
+    public Image? Backdrop { get => backdrop; set { backdrop = value; DropCache(); Invalidate(); } }
+
+    /// <summary>True for tooltips, menus, toasts and overlays: lighter tint, smaller radius, shadow always on.</summary>
+    public bool Flyout { get => flyout; set { flyout = value; Invalidate(); } }
+
+    public bool HasCachedBlur => cache != null;
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        var t = OpsisTheme.Current;
+        var g = e.Graphics;
+        var parent = Parent?.BackColor is { A: 255 } p ? p : t.Background;
+        g.Clear(parent);
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        var glass = FlatDraw.Glass;
+        var rect = new Rectangle(0, 0, Width - 1, Height - 1);
+        if (rect.Width < 4 || rect.Height < 4) return;
+        var radius = glass is null ? 0 : Math.Min(Math.Min(rect.Width, rect.Height) / 2, (int)Math.Round((flyout ? glass.CornerRadius * 0.7 : glass.CornerRadius) * (DeviceDpi / 96f)));
+
+        if (glass is { Shadow: > 0 } sh) GlassSurface.PaintShadow(g, rect, radius, sh.Shadow);
+        using var path = FlatDraw.Rounded(rect, Math.Max(1, radius));
+        if (glass is { BlurPx: > 0 } blur && !resizing)
+        {
+            var bmp = EnsureCache(blur);
+            var old = g.Clip;
+            g.SetClip(path, CombineMode.Intersect);
+            if (bmp != null) g.DrawImage(bmp, 0, 0, Width, Height);
+            g.Clip = old;
+            old.Dispose();
+            using var wash = new SolidBrush(Color.FromArgb(flyout ? 120 : 150, t.Surface));
+            g.FillPath(wash, path);
+        }
+        else
+        {
+            using var fill = new SolidBrush(t.Surface);
+            g.FillPath(fill, path);
+        }
+        using (var pen = new Pen(t.Border)) g.DrawPath(pen, path);
+        FlatDraw.GlassRim(g, path, rect);
+    }
+
+    private Bitmap? EnsureCache(GlassState glass)
+    {
+        var key = (Size, glass.BlurPx, (int)glass.Tier, backdrop is null ? 0 : RuntimeHelpers.GetHashCode(backdrop), OpsisTheme.Current.Background, OpsisTheme.Current.Surface.ToArgb());
+        if (cache != null && cacheKey.Equals(key)) return cache;
+        DropCache();
+        if (Width < 8 || Height < 8) return null;
+        var factor = glass.Tier == GlassTier.High ? 4 : 8; // the blur works on a small copy: cheap, and the bounded cache is tiny
+        var w = Math.Max(4, Width / factor); var h = Math.Max(4, Height / factor);
+        var small = new Bitmap(w, h, PixelFormat.Format32bppPArgb);
+        using (var sg = Graphics.FromImage(small))
+        {
+            sg.InterpolationMode = InterpolationMode.HighQualityBilinear;
+            if (backdrop != null) sg.DrawImage(backdrop, new Rectangle(0, 0, w, h));
+            else
+            {
+                var t = OpsisTheme.Current;
+                using var lg = new LinearGradientBrush(new Rectangle(0, 0, w, h), FlatDraw.Blend(t.Background, t.Accent, 0.18), t.Background, 60f);
+                sg.FillRectangle(lg, 0, 0, w, h);
+            }
+        }
+        BoxBlur.Apply(small, Math.Max(1, glass.BlurPx / factor));
+        cache = small;
+        cacheKey = key;
+        return cache;
+    }
+
+    private void DropCache() { cache?.Dispose(); cache = null; }
+
+    protected override void OnResize(EventArgs eventargs)
+    {
+        base.OnResize(eventargs);
+        resizing = true;               // no blur rebuild per pixel while dragging the border (rule 0.4d)
+        resizeDebounce.Stop(); resizeDebounce.Start();
+    }
+
+    private void OnThemeChanged()
+    {
+        if (IsDisposed) return;
+        if (InvokeRequired) { try { BeginInvoke(new Action(Invalidate)); } catch (InvalidOperationException) { } }
+        else Invalidate();
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            OpsisTheme.Changed -= OnThemeChanged;
+            resizeDebounce.Stop(); resizeDebounce.Dispose();
+            DropCache();
+        }
+        base.Dispose(disposing);
+    }
+}
+
+/// <summary>Painting helpers for a Glass surface, usable by any owner-drawn window, menu or toast.</summary>
+public static class GlassSurface
+{
+    /// <summary>A soft shadow just outside <paramref name="rect"/> made of a few translucent rings (cheap; no blur).</summary>
+    public static void PaintShadow(Graphics g, Rectangle rect, int radius, double depth)
+    {
+        for (var i = 4; i >= 1; i--)
+        {
+            var r = Rectangle.Inflate(rect, i, i);
+            r.Offset(0, i / 2);
+            using var path = FlatDraw.Rounded(r, radius + i);
+            using var pen = new Pen(Color.FromArgb((int)(34 * depth / i), 0, 0, 0), 1f);
+            g.DrawPath(pen, path);
+        }
+    }
+
+    /// <summary>Fills a rounded flyout area with the Glass surface colour, border and rim (no blur: for tooltips and menus).</summary>
+    public static void PaintFlyout(Graphics g, Rectangle bounds)
+    {
+        var t = OpsisTheme.Current;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        var rect = new Rectangle(bounds.X, bounds.Y, bounds.Width - 1, bounds.Height - 1);
+        using var path = FlatDraw.Rounded(rect, Math.Max(1, FlatDraw.Radius(6)));
+        using (var b = new SolidBrush(t.Surface)) g.FillPath(b, path);
+        using (var p = new Pen(t.Border)) g.DrawPath(p, path);
+        FlatDraw.GlassRim(g, path, rect);
+    }
+}
+
+/// <summary>A separable box blur on a small bitmap (two passes ~ a gaussian). Works on the locked bits, no per-pixel GDI calls.</summary>
+internal static class BoxBlur
+{
+    public static void Apply(Bitmap bmp, int radius)
+    {
+        if (radius < 1) return;
+        var rect = new Rectangle(0, 0, bmp.Width, bmp.Height);
+        var data = bmp.LockBits(rect, ImageLockMode.ReadWrite, PixelFormat.Format32bppPArgb);
+        try
+        {
+            var count = data.Stride / 4 * data.Height;
+            var px = new int[count];
+            Marshal.Copy(data.Scan0, px, 0, count);
+            var tmp = new int[count];
+            var stride = data.Stride / 4;
+            for (var pass = 0; pass < 2; pass++)
+            {
+                Pass(px, tmp, bmp.Width, bmp.Height, stride, radius, true);
+                Pass(tmp, px, bmp.Width, bmp.Height, stride, radius, false);
+            }
+            Marshal.Copy(px, 0, data.Scan0, count);
+        }
+        finally { bmp.UnlockBits(data); }
+    }
+
+    private static void Pass(int[] src, int[] dst, int w, int h, int stride, int r, bool horizontal)
+    {
+        var lines = horizontal ? h : w;
+        var len = horizontal ? w : h;
+        for (var line = 0; line < lines; line++)
+        {
+            for (var i = 0; i < len; i++)
+            {
+                int a = 0, rr = 0, gg = 0, bb = 0, n = 0;
+                var from = Math.Max(0, i - r); var to = Math.Min(len - 1, i + r);
+                for (var k = from; k <= to; k++)
+                {
+                    var c = src[horizontal ? line * stride + k : k * stride + line];
+                    a += (c >> 24) & 255; rr += (c >> 16) & 255; gg += (c >> 8) & 255; bb += c & 255; n++;
+                }
+                dst[horizontal ? line * stride + i : i * stride + line] = ((a / n) << 24) | ((rr / n) << 16) | ((gg / n) << 8) | (bb / n);
+            }
+        }
+    }
+}

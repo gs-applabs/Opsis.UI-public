@@ -1,0 +1,42 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+      - name: Validate design exports
+        run: python tools/export-ui6-tokens.py --check
+      - name: Test the library
+        shell: pwsh
+        run: |
+          dotnet test tests/Opsis.UI.Tests/Opsis.UI.Tests.csproj -c Release --nologo -m:1 --logger "trx;LogFileName=ui.trx" --results-directory "$PWD/ui-validation"
+          if ($LASTEXITCODE -ne 0) { throw 'Tests failed' }
+      - name: Verify assembly identity
+        shell: pwsh
+        run: |
+          $dll = (Resolve-Path 'src/Opsis.UI/bin/Release/net11.0-windows/Opsis.UI.dll').Path
+          $version = [System.Reflection.AssemblyName]::GetAssemblyName($dll).Version.ToString()
+          if ($version -ne '0.1.0.0') { throw "Breaking AssemblyVersion: $version" }
+          Write-Host "AssemblyVersion $version, FileVersion $([System.Diagnostics.FileVersionInfo]::GetVersionInfo($dll).FileVersion)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-validation
+          path: |
+            ui-validation/
+            src/Opsis.UI/bin/Release/net11.0-windows/Opsis.UI.dll
+          if-no-files-found: warn

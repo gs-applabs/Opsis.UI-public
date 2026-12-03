@@ -1,0 +1,239 @@
+using System.Drawing.Drawing2D;
+
+namespace Opsis.UI;
+
+/// <summary>
+/// Rounded "button" that opens a flat drop-down list (no real ComboBox: its owner-draw is unreliable). Keyboard: Up/Down/Home/End change the
+/// selection, F4 / Alt+Down / Space / Enter open the list. Optional small icons per item. Mirrors for right-to-left.
+/// </summary>
+public class FlatComboBox : Panel, IScaledControl
+{
+    private readonly List<string> items = new();
+    private IReadOnlyList<Image?>? icons;
+    private int selected = -1;
+    private bool hot;
+    private bool open;
+
+    public event EventHandler? SelectedIndexChanged;
+
+    public FlatComboBox()
+    {
+        SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.Selectable, true);
+        TabStop = true;
+        Height = 32;
+        Width = 260;
+        Cursor = Cursors.Hand;
+        Font = new Font("Segoe UI", 9.5f);
+        Margin = new Padding(0, 3, 0, 3);
+        MouseEnter += (_, _) => { hot = true; Invalidate(); };
+        MouseLeave += (_, _) => { hot = false; Invalidate(); };
+        MouseUp += (_, e) => { if (e.Button == MouseButtons.Left) OpenDropdown(); };
+    }
+
+    public virtual float ScaleFactor => DeviceDpi / 96f;
+
+    public int Count => items.Count;
+    public IReadOnlyList<string> Items => items;
+
+    /// <summary>Font of the list and of the shown text (e.g. "Segoe UI Emoji" when items carry emoji).</summary>
+    public Font ItemFont { get => Font; set => Font = value; }
+
+    public string? SelectedItem
+    {
+        get => selected >= 0 && selected < items.Count ? items[selected] : null;
+        set { var i = value is null ? -1 : items.IndexOf(value); if (i >= 0) SelectedIndex = i; }
+    }
+
+    public int SelectedIndex
+    {
+        get => selected;
+        set
+        {
+            if (value == selected) return;
+            selected = value;
+            Invalidate();
+            SelectedIndexChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>Replaces the items without raising SelectedIndexChanged.</summary>
+    public void SetItems(IEnumerable<string> newItems, int selectedIndex)
+    {
+        items.Clear();
+        items.AddRange(newItems);
+        icons = null;
+        selected = selectedIndex >= 0 && selectedIndex < items.Count ? selectedIndex : -1;
+        Invalidate();
+    }
+
+    /// <summary>Same, selecting by text (first item when <paramref name="selectedItem"/> is null and there are items).</summary>
+    public void SetItems(IEnumerable<string> newItems, string? selectedItem = null)
+    {
+        items.Clear();
+        items.AddRange(newItems);
+        icons = null;
+        selected = selectedItem is not null ? items.IndexOf(selectedItem) : items.Count > 0 ? 0 : -1;
+        Invalidate();
+    }
+
+    /// <summary>Items with a small icon each (flags, app icons). The images stay owned by the caller.</summary>
+    public void SetItems(IEnumerable<string> newItems, IReadOnlyList<Image?> itemIcons, string? selectedItem = null)
+    {
+        SetItems(newItems, selectedItem);
+        icons = itemIcons;
+    }
+
+    /// <summary>Changes the selection without raising SelectedIndexChanged.</summary>
+    public void SelectSilently(int index)
+    {
+        selected = index >= 0 && index < items.Count ? index : -1;
+        Invalidate();
+    }
+
+    protected override bool IsInputKey(Keys keyData) =>
+        (keyData & ~Keys.Shift) is Keys.Up or Keys.Down or Keys.Home or Keys.End or Keys.F4 || base.IsInputKey(keyData);
+
+    protected override void OnGotFocus(EventArgs e) { base.OnGotFocus(e); Invalidate(); }
+    protected override void OnLostFocus(EventArgs e) { base.OnLostFocus(e); Invalidate(); }
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        if (!Enabled || items.Count == 0) return;
+        int? target = e.KeyCode switch
+        {
+            Keys.Down when e.Alt => -2,
+            Keys.Down => Math.Min(items.Count - 1, selected + 1),
+            Keys.Up => Math.Max(0, selected - 1),
+            Keys.Home => 0,
+            Keys.End => items.Count - 1,
+            Keys.F4 or Keys.Space or Keys.Enter => -2,
+            _ => null
+        };
+        if (target is null) return;
+        e.Handled = e.SuppressKeyPress = true;
+        if (target == -2) OpenDropdown();
+        else SelectedIndex = target.Value;
+    }
+
+    private void OpenDropdown()
+    {
+        if (items.Count == 0 || !Enabled) return;
+        open = true;
+        Invalidate();
+
+        var t = OpsisTheme.Current;
+        var itemHeight = TextRenderer.MeasureText("Ag", Font).Height + (int)Math.Round(10 * ScaleFactor);
+        var menu = new ContextMenuStrip { Renderer = new FlatMenuRenderer(), BackColor = t.Surface, Font = Font, ShowImageMargin = icons is not null };
+        for (var i = 0; i < items.Count; i++)
+        {
+            var index = i;
+            var item = new ToolStripMenuItem(items[i])
+            {
+                Checked = index == selected, ForeColor = t.Text, AutoSize = false, Size = new Size(Width, itemHeight)
+            };
+            if (icons is not null && i < icons.Count && icons[i] is { } image) { item.Image = image; item.ImageScaling = ToolStripItemImageScaling.None; }
+            item.Click += (_, _) => SelectedIndex = index;
+            menu.Items.Add(item);
+        }
+        menu.AutoSize = false;
+        menu.Size = new Size(Width, itemHeight * items.Count + 4);
+        if (RightToLeft == RightToLeft.Yes) menu.RightToLeft = RightToLeft.Yes;
+        // No direct Dispose() here: the drop-down is still inside its own closing code when Closed is raised (a re-entrant Dispose crashes).
+        // 0.4.0: dispose it AFTER the closing code, otherwise every open leaked a ContextMenuStrip with all its items (window handles).
+        menu.Closed += (_, _) =>
+        {
+            open = false; Invalidate();
+            if (IsHandleCreated && !IsDisposed) BeginInvoke(new Action(menu.Dispose)); else menu.Dispose();
+        };
+        menu.Show(this, new Point(0, Height));
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        var t = OpsisTheme.Current;
+        var g = e.Graphics;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        g.Clear(FlatDraw.Backdrop(this));
+        var rtl = RightToLeft == RightToLeft.Yes;
+        var scale = ScaleFactor;
+        var radius = FlatDraw.Radius((int)Math.Round(7 * scale), scale);
+
+        var rect = new Rectangle(0, 0, Width - 1, Height - 1);
+        using (var path = FlatDraw.Rounded(rect, radius))
+        {
+            using var brush = new SolidBrush(open || hot ? FlatDraw.SurfaceHover : t.Surface);
+            g.FillPath(brush, path);
+            using var pen = new Pen(open ? t.Accent : t.Border);
+            g.DrawPath(pen, path);
+            FlatDraw.GlassRim(g, path, rect);
+        }
+
+        var pad = (int)Math.Round(12 * scale);
+        var chevronRoom = (int)Math.Round(38 * scale);
+        var textX = rtl ? chevronRoom - pad : pad;
+        var textWidth = Math.Max(0, Width - chevronRoom - (rtl ? 0 : 0));
+        if (icons is not null && selected >= 0 && selected < icons.Count && icons[selected] is { } icon)
+        {
+            var iconX = rtl ? Width - pad - icon.Width : pad;
+            g.DrawImage(icon, iconX, (Height - icon.Height) / 2f, icon.Width, icon.Height);
+            var used = icon.Width + (int)Math.Round(8 * scale);
+            if (!rtl) textX += used;
+            textWidth = Math.Max(0, textWidth - used);
+        }
+        var text = SelectedItem ?? "";
+        var flags = TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine;
+        if (rtl) flags |= TextFormatFlags.RightToLeft | TextFormatFlags.Right;
+        TextRenderer.DrawText(g, text, Font, new Rectangle(textX, 0, textWidth, Height), Enabled ? t.Text : t.TextMuted, flags);
+
+        using var chevron = new Pen(t.TextMuted, Math.Max(1.6f, 1.6f * scale)) { StartCap = LineCap.Round, EndCap = LineCap.Round };
+        float cx = rtl ? 18 * scale : Width - 18 * scale, cy = Height / 2f - 1.5f;
+        var arm = 4 * scale;
+        g.DrawLines(chevron, new[] { new PointF(cx - arm, cy - arm / 2), new PointF(cx, cy + arm / 2), new PointF(cx + arm, cy - arm / 2) });
+        if (Focused && ShowFocusCues) FlatDraw.FocusRing(g, rect, radius);
+    }
+}
+
+/// <summary>Flat look for drop-down menus: no gradients, accent text for the hot item, the theme's surface and border.</summary>
+public class FlatMenuRenderer : ToolStripProfessionalRenderer
+{
+    public FlatMenuRenderer() : base(new FlatColors()) { }
+
+    protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
+    {
+        var t = OpsisTheme.Current;
+        e.TextColor = e.Item.Selected && e.Item is ToolStripMenuItem ? t.Accent : t.Text;
+        base.OnRenderItemText(e);
+    }
+
+    protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e)
+    {
+        using var pen = new Pen(OpsisTheme.Current.Border);
+        e.Graphics.DrawRectangle(pen, 0, 0, e.ToolStrip.Width - 1, e.ToolStrip.Height - 1);
+    }
+
+    protected override void OnRenderItemCheck(ToolStripItemImageRenderEventArgs e)
+    {
+        var g = e.Graphics;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        using var pen = new Pen(OpsisTheme.Current.Accent, 2f) { StartCap = LineCap.Round, EndCap = LineCap.Round };
+        var r = e.ImageRectangle;
+        g.DrawLines(pen, new[] { new PointF(r.Left + 2, r.Top + r.Height / 2f), new PointF(r.Left + r.Width / 2.5f, r.Bottom - 3), new PointF(r.Right - 2, r.Top + 2) });
+    }
+
+    private sealed class FlatColors : ProfessionalColorTable
+    {
+        private static IOpsisTheme T => OpsisTheme.Current;
+        public override Color MenuItemSelected => FlatDraw.SurfaceHover;
+        public override Color MenuItemSelectedGradientBegin => FlatDraw.SurfaceHover;
+        public override Color MenuItemSelectedGradientEnd => FlatDraw.SurfaceHover;
+        public override Color MenuItemBorder => FlatDraw.SurfaceHover;
+        public override Color MenuBorder => T.Border;
+        public override Color ToolStripDropDownBackground => T.Surface;
+        public override Color ImageMarginGradientBegin => T.Surface;
+        public override Color ImageMarginGradientMiddle => T.Surface;
+        public override Color ImageMarginGradientEnd => T.Surface;
+        public override Color SeparatorDark => T.Border;
+        public override Color SeparatorLight => T.Border;
+    }
+}

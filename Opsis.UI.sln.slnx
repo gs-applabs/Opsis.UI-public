@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/Opsis.UI/Opsis.UI.csproj" />
+  <Project Path="tests/Opsis.UI.Tests/Opsis.UI.Tests.csproj" />
+</Solution>

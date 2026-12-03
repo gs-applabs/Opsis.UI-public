@@ -1,0 +1,193 @@
+using Xunit;
+
+namespace Opsis.UI.Tests;
+
+public sealed class Ui6SettingsSessionTests
+{
+    private sealed class Model
+    {
+        public int Volume { get; set; }
+        public List<string> Topics { get; set; } = new();
+        public Model Copy() => new() { Volume = Volume, Topics = new List<string>(Topics) };
+    }
+
+    private static SettingsEditSession<Model> Session(int volume = 25, int limit = 20) =>
+        new(new Model { Volume = volume }, m => m.Copy(),
+            (a, b) => a.Volume == b.Volume && a.Topics.SequenceEqual(b.Topics), limit);
+
+    [Fact]
+    public void CopiesPreventExternalMutation()
+    {
+        var session = Session();
+        session.Working.Volume = 99;
+        session.Working.Topics.Add("outside");
+        session.Baseline.Topics.Add("outside");
+        Assert.Equal(25, session.Working.Volume);
+        Assert.Empty(session.Working.Topics);
+        Assert.False(session.HasChanges);
+    }
+
+    [Fact]
+    public void UndoRedoAndNewEditBranch()
+    {
+        var session = Session();
+        Assert.True(session.Update(m => m.Volume = 30));
+        Assert.True(session.Update(m => m.Volume = 40));
+        Assert.True(session.Undo());
+        Assert.Equal(30, session.Working.Volume);
+        Assert.True(session.Redo());
+        Assert.Equal(40, session.Working.Volume);
+        Assert.True(session.Undo());
+        session.Update(m => m.Volume = 50);
+        Assert.False(session.CanRedo);
+        Assert.True(session.HasChanges);
+    }
+
+    [Fact]
+    public void NoopDoesNotCreateUndoPoint()
+    {
+        var session = Session();
+        Assert.False(session.Update(m => m.Volume = 25));
+        Assert.False(session.CanUndo);
+    }
+
+    [Fact]
+    public void HistoryIsBounded()
+    {
+        var session = Session(limit: 2);
+        for (var i = 0; i < 40; i++) session.Update(m => m.Volume++);
+        Assert.Equal(2, session.UndoCount);
+        Assert.True(session.Undo());
+        Assert.True(session.Undo());
+        Assert.False(session.Undo());
+    }
+
+    [Fact]
+    public void ApplyCommitsOnlyWhenPersistenceSucceeds()
+    {
+        var session = Session();
+        session.Update(m => m.Volume = 80);
+        Assert.Throws<InvalidOperationException>(() => session.Apply(_ => throw new InvalidOperationException("disk full")));
+        Assert.True(session.HasChanges);
+        Assert.True(session.CanUndo);
+        Model? saved = null;
+        session.Apply(m => { saved = m.Copy(); m.Volume = 1; });
+        Assert.Equal(80, saved!.Volume);
+        Assert.Equal(80, session.Baseline.Volume);
+        Assert.False(session.HasChanges);
+        Assert.False(session.CanUndo);
+    }
+
+    [Fact]
+    public void CancelRestoresBaselineAndClearsHistory()
+    {
+        var session = Session();
+        session.Update(m => m.Topics.Add("news"));
+        Assert.True(session.HasChanges);
+        session.Cancel();
+        Assert.False(session.HasChanges);
+        Assert.False(session.CanUndo);
+        Assert.Empty(session.Working.Topics);
+    }
+}
+
+[Collection("ui")]
+public sealed class Ui6VisualControlsTests
+{
+    [Fact]
+    public void SparklineIgnoresInvalidNumbersAndNeverReturnsNonfinitePoints()
+    {
+        var points = MetricSparkline.BuildPoints(
+            new[] { double.NaN, double.NegativeInfinity, -double.MaxValue, 0, double.MaxValue, double.PositiveInfinity },
+            new RectangleF(0, 0, 90, 40));
+        Assert.Equal(3, points.Length);
+        Assert.All(points, p =>
+        {
+            Assert.True(float.IsFinite(p.X) && float.IsFinite(p.Y));
+            Assert.InRange(p.X, 0, 90);
+            Assert.InRange(p.Y, 0, 40);
+        });
+    }
+
+    [Fact]
+    public void SparklineUsesOnlyRecentBoundedSamplesAndFlatSeriesIsCentered()
+    {
+        var points = MetricSparkline.BuildPoints(Enumerable.Repeat(9.0, 1000).ToArray(), new RectangleF(10, 20, 120, 40));
+        Assert.Equal(MetricSparkline.MaximumSamples, points.Length);
+        Assert.All(points, p => Assert.Equal(40f, p.Y));
+    }
+
+    [Fact]
+    public void SparklineHandlesEmptyInvalidDimensionsAndSingleValue()
+    {
+        Assert.Empty(MetricSparkline.BuildPoints(Array.Empty<double>(), new RectangleF(0, 0, 100, 30)));
+        Assert.Empty(MetricSparkline.BuildPoints(new[] { 10d }, RectangleF.Empty));
+        var one = MetricSparkline.BuildPoints(new[] { 10d }, new RectangleF(0, 0, 100, 30));
+        Assert.Single(one);
+        Assert.Equal(50f, one[0].X);
+    }
+
+    [Fact]
+    public void MetricCardKeepsBoundedTelemetryAndAccessibleText()
+    {
+        Sta.Run(() =>
+        {
+            using var card = new OpsisMetricCard { Heading = "CPU", ValueText = "42%", Detail = "Last 5 min" };
+            card.SetSamples(Enumerable.Range(0, 300).Select(i => (double)i));
+            Assert.Equal(120, card.SampleCount);
+            Assert.Equal("CPU", card.AccessibleName);
+            Assert.Contains("42%", card.AccessibleDescription);
+            using var form = Sta.Host(card);
+            using var image = Sta.Render(card);
+            Assert.True(image.Width > 0);
+        });
+    }
+
+    [Fact]
+    public void NoticeBannerInvokesActionsAndCanBeDismissed()
+    {
+        Sta.Run(() =>
+        {
+            using var notice = new OpsisNoticeBanner
+            {
+                Heading = "Breaking", Message = "A new event", ActionText = "Open", Severity = StatusSeverity.Warning
+            };
+            using var form = Sta.Host(notice);
+            var dismissed = 0;
+            notice.Dismissed += (_, _) => dismissed++;
+            Assert.Equal("Breaking", notice.AccessibleName);
+            notice.Dismiss();
+            Assert.Equal(1, dismissed);
+            Assert.False(notice.Visible);
+        });
+    }
+
+    [Fact]
+    public void TimelineCardIsAccessibleAndRenders()
+    {
+        Sta.Run(() =>
+        {
+            using var card = new OpsisTimelineCard
+            {
+                TimeLabel = "1821", Heading = "Historical event", DescriptionText = "Details", Highlighted = true
+            };
+            using var form = Sta.Host(card);
+            using var image = Sta.Render(card);
+            Assert.True(image.Width > 0);
+            Assert.Equal("Historical event", card.AccessibleName);
+            Assert.Contains("1821", card.AccessibleDescription);
+        });
+    }
+
+    [Fact]
+    public void NonDismissableNoticeStaysVisible()
+    {
+        Sta.Run(() =>
+        {
+            using var notice = new OpsisNoticeBanner { CanDismiss = false };
+            using var form = Sta.Host(notice);
+            notice.Dismiss();
+            Assert.True(notice.Visible);
+        });
+    }
+}

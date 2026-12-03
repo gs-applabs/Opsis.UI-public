@@ -1,0 +1,166 @@
+using System.Diagnostics;
+
+namespace Opsis.UI;
+
+/// <summary>
+/// 0.5.0 animation engine. ONE shared timer per UI thread drives every running <see cref="Tween"/>; nothing is allocated per frame
+/// (the tween objects live in the controls, the active list is a reused array). When animations are off (Windows "animation effects" off,
+/// the user's reduce-motion choice, High Contrast) every tween jumps straight to its target.
+/// </summary>
+public static class OpsisMotion
+{
+    /// <summary>The user's own "reduce motion" switch of the host app.</summary>
+    public static bool UserReduced { get; set; }
+
+    /// <summary>Tests: true/false forces animations on/off; null = follow Windows.</summary>
+    public static bool? EnabledOverride { get; set; }
+
+    public static bool Enabled => EnabledOverride ?? (!UserReduced && !OpsisTokens.HighContrast && SystemInformation.UIEffectsEnabled);
+
+    /// <summary>Frame interval of the shared timer (about 60 fps).</summary>
+    public const int FrameMs = 16;
+
+    [ThreadStatic] private static Hub? hub;
+
+    private static Hub Get() => hub ??= new Hub();
+
+    /// <summary>How many tweens run on this thread now (tests).</summary>
+    public static int ActiveCount => hub?.Count ?? 0;
+
+    internal static void Register(Tween t) => Get().Add(t);
+
+    internal static void Unregister(Tween t) => hub?.Remove(t);
+
+    /// <summary>Advances every running tween by <paramref name="ms"/> (what the timer does each tick). Public so the animation logic is testable without a screen.</summary>
+    public static void Step(int ms) => hub?.Step(ms);
+
+    private sealed class Hub
+    {
+        private Tween?[] items = new Tween?[16];
+        private int count;
+        private System.Windows.Forms.Timer? timer;
+        private long last;
+
+        public int Count => count;
+
+        public void Add(Tween t)
+        {
+            for (var i = 0; i < count; i++) if (ReferenceEquals(items[i], t)) return;
+            if (count == items.Length) Array.Resize(ref items, count * 2);
+            items[count++] = t;
+            if (timer == null)
+            {
+                timer = new System.Windows.Forms.Timer { Interval = FrameMs };
+                timer.Tick += (_, _) => TickNow();
+            }
+            if (!timer.Enabled) { last = Stopwatch.GetTimestamp(); timer.Start(); }
+        }
+
+        public void Remove(Tween t)
+        {
+            for (var i = 0; i < count; i++)
+                if (ReferenceEquals(items[i], t)) { items[i] = items[--count]; items[count] = null; break; }
+            if (count == 0) timer?.Stop();
+        }
+
+        private void TickNow()
+        {
+            var now = Stopwatch.GetTimestamp();
+            var dt = (int)((now - last) * 1000 / Stopwatch.Frequency);
+            last = now;
+            Step(Math.Clamp(dt, 1, 100));
+        }
+
+        public void Step(int ms)
+        {
+            for (var i = count - 1; i >= 0; i--)
+            {
+                if (i >= count) continue;
+                var t = items[i];
+                if (t == null) continue;
+                if (!t.Advance(ms)) Remove(t);
+            }
+        }
+    }
+}
+
+/// <summary>One animated number (0..1 by default). Owned by a control, reused for every animation of it: <see cref="To"/> allocates nothing.</summary>
+public sealed class Tween
+{
+    private float from, target;
+    private int duration, elapsed;
+    private bool loop, pingPong, forward = true;
+
+    /// <summary>Called after every change of <see cref="Value"/> (usually <c>Invalidate</c>).</summary>
+    public Action? Changed { get; set; }
+
+    public float Value { get; private set; }
+
+    public float Target => target;
+
+    public bool Running { get; private set; }
+
+    /// <summary>Starts a smooth move to <paramref name="to"/> in <paramref name="ms"/> milliseconds, from the current value (so a reversed hover is smooth, not a jump).</summary>
+    public void To(float to, int ms)
+    {
+        loop = false;
+        if (!OpsisMotion.Enabled || ms <= 0) { Snap(to); return; }
+        if (to == target && (Running || Value == to)) return;
+        from = Value; target = to; duration = ms; elapsed = 0;
+        Start();
+    }
+
+    /// <summary>Jumps to a value with no animation.</summary>
+    public void Snap(float to)
+    {
+        Stop();
+        from = target = Value = to;
+        Changed?.Invoke();
+    }
+
+    /// <summary>Repeats 0 -> 1 forever (marquee), or 0 -> 1 -> 0 with <paramref name="pingPong"/> (pulse). With animations off it stays at <paramref name="staticValue"/>.</summary>
+    public void Loop(int ms, bool pingPong, float staticValue)
+    {
+        if (!OpsisMotion.Enabled) { Snap(staticValue); return; }
+        loop = true; this.pingPong = pingPong; forward = true;
+        from = 0; target = 1; duration = Math.Max(1, ms); elapsed = 0; Value = 0;
+        Start();
+    }
+
+    public void Stop()
+    {
+        if (!Running) return;
+        Running = false;
+        OpsisMotion.Unregister(this);
+    }
+
+    private void Start()
+    {
+        if (Running) return;
+        Running = true;
+        OpsisMotion.Register(this);
+    }
+
+    /// <summary>Easing: cubic ease-out (a quick start that settles softly, like a hover lift).</summary>
+    public static float Ease(float t) { t = Math.Clamp(t, 0f, 1f); var u = 1f - t; return 1f - u * u * u; }
+
+    /// <summary>Advances by <paramref name="ms"/>; false when finished (the engine drops it).</summary>
+    internal bool Advance(int ms)
+    {
+        elapsed += ms;
+        if (loop)
+        {
+            if (elapsed >= duration) { elapsed %= duration; if (pingPong) forward = !forward; }
+            var p = (float)elapsed / duration;
+            if (pingPong) p = Ease(p);
+            Value = pingPong ? (forward ? p : 1f - p) : p;
+            Changed?.Invoke();
+            return true;
+        }
+        var t = (float)elapsed / duration;
+        if (t >= 1f) { Value = target; Running = false; Changed?.Invoke(); return false; }
+        Value = from + (target - from) * Ease(t);
+        Changed?.Invoke();
+        return true;
+    }
+}

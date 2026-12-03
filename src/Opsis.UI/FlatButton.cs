@@ -1,0 +1,96 @@
+using System.Drawing.Drawing2D;
+
+namespace Opsis.UI;
+
+/// <summary>0.5.0: the three GearWin button roles.</summary>
+public enum ButtonKind { Secondary, Primary, Danger }
+
+/// <summary>Pill-shaped button. Primary = filled with the accent colour, Danger (0.5.0) = filled red. Tab reaches it, Space / Enter press it, a focus ring shows for keyboard focus. The hover colour fades in 120 ms (instant with reduce motion).</summary>
+public class FlatButton : Button, IScaledControl
+{
+    private bool hot;
+    private ButtonKind kind;
+    private readonly Tween hover = new();
+
+    /// <summary>An app-defined flag, e.g. "this button only switches pages". The library does not read it.</summary>
+    public bool IsNavigation { get; set; }
+
+    public FlatButton()
+    {
+        SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.Selectable, true);
+        TabStop = true;
+        FlatStyle = FlatStyle.Flat;
+        FlatAppearance.BorderSize = 0;
+        AutoSize = true;
+        AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        Cursor = Cursors.Hand;
+        Font = new Font("Segoe UI", 9.5f);
+        Padding = new Padding(16, 6, 16, 6);
+        Margin = new Padding(0, 3, 8, 3);
+        hover.Changed = Invalidate;
+    }
+
+    public virtual float ScaleFactor => DeviceDpi / 96f;
+
+    /// <summary>0.5.0: Secondary (default), Primary (accent fill) or Danger (red fill, for destructive actions).</summary>
+    public ButtonKind Kind
+    {
+        get => kind;
+        set { if (kind == value) return; kind = value; Invalidate(); }
+    }
+
+    /// <summary>0..1 hover blend (animated over the fast token duration; instant with reduce motion).</summary>
+    public float HoverAmount => hover.Value;
+
+    public bool Primary
+    {
+        get => kind == ButtonKind.Primary;
+        set { if (Primary == value) return; Kind = value ? ButtonKind.Primary : ButtonKind.Secondary; }
+    }
+
+    public void SetPrimary(bool value) => Primary = value;
+
+    public override Size GetPreferredSize(Size proposedSize)
+    {
+        var text = TextRenderer.MeasureText(Text, Font);
+        return new Size(text.Width + Padding.Horizontal, Math.Max((int)Math.Round(32 * ScaleFactor), text.Height + Padding.Vertical));
+    }
+
+    protected override void OnMouseEnter(EventArgs e) { base.OnMouseEnter(e); hot = true; hover.To(1f, OpsisTokens.DurationFast); }
+    protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); hot = false; hover.To(0f, OpsisTokens.DurationFast); }
+    protected override void OnGotFocus(EventArgs e) { base.OnGotFocus(e); Invalidate(); }
+    protected override void OnLostFocus(EventArgs e) { base.OnLostFocus(e); Invalidate(); }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) hover.Stop();
+        base.Dispose(disposing);
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        var t = OpsisTheme.Current;
+        var g = e.Graphics;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        g.Clear(FlatDraw.Backdrop(this));
+
+        var rect = new Rectangle(0, 0, Width - 1, Height - 1);
+        using var path = FlatDraw.Rounded(rect, Math.Min(Height / 2, FlatDraw.Radius(Height / 2, ScaleFactor)));
+        var filled = kind != ButtonKind.Secondary;
+        var h = hover.Value;
+        var baseFill = kind == ButtonKind.Danger ? OpsisTokens.Danger(t) : t.Accent;
+        var fill = filled ? FlatDraw.Blend(baseFill, Color.White, 0.15 * h) : FlatDraw.Blend(t.Surface, FlatDraw.SurfaceHover, h);
+        using (var brush = new SolidBrush(Enabled ? fill : t.Surface)) g.FillPath(brush, path);
+        if (!filled)
+        {
+            using var pen = new Pen(Enabled ? FlatDraw.Blend(t.Border, t.Accent, h) : t.Border);
+            g.DrawPath(pen, path);
+        }
+        if (Enabled) FlatDraw.GlassRim(g, path, rect);
+        var color = !Enabled ? t.TextMuted : kind == ButtonKind.Danger || (filled && OpsisTokens.HighContrast) ? OpsisTokens.OnStatus(baseFill) : filled ? t.OnAccent : t.Text;
+        var flags = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine;
+        if (RightToLeft == RightToLeft.Yes) flags |= TextFormatFlags.RightToLeft;
+        TextRenderer.DrawText(g, Text, Font, rect, color, flags);
+        if (Focused && ShowFocusCues) FlatDraw.FocusRing(g, rect, Height / 2);
+    }
+}

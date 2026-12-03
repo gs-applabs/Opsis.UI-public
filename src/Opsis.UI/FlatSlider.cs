@@ -1,0 +1,191 @@
+using System.Drawing.Drawing2D;
+
+namespace Opsis.UI;
+
+/// <summary>
+/// Thin rounded track with an accent fill and a round thumb. The mouse takes the focus; arrows move by <see cref="SmallChange"/>,
+/// PageUp/PageDown by <see cref="LargeChange"/>, Home/End jump to the ends, the wheel moves it while it has the focus (so it never steals the
+/// scrolling of a page), and <see cref="ValueChanged"/> is raised only when the value really changes. Mirrors for right-to-left.
+/// </summary>
+public class FlatSlider : Control, IScaledControl
+{
+    private const float BaseThumb = 7f;
+    private const float BaseTrack = 4f;
+    private int minimum;
+    private int maximum = 100;
+    private int value;
+    private int smallChange = 1;
+    private int largeChange;
+    private bool dragging;
+
+    public event EventHandler? ValueChanged;
+
+    /// <summary>Raised only when the USER moved the slider (mouse, keys, wheel), after <see cref="ValueChanged"/>; not for code that sets <see cref="Value"/>. Same meaning as TrackBar.Scroll.</summary>
+    public event EventHandler? Scroll;
+
+    /// <summary>Kept for TrackBar-style code; tick marks are not drawn.</summary>
+    public int TickFrequency { get; set; }
+
+    public FlatSlider()
+    {
+        SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.Selectable, true);
+        TabStop = true;
+        Height = 26;
+        Width = 300;
+        Cursor = Cursors.Hand;
+    }
+
+    public virtual float ScaleFactor => DeviceDpi / 96f;
+
+    private float ThumbRadius => BaseThumb * ScaleFactor;
+    private float TrackHeight => BaseTrack * ScaleFactor;
+    private bool Rtl => RightToLeft == RightToLeft.Yes;
+
+    public int Minimum { get => minimum; set => SetRange(value, Math.Max(value, maximum)); }
+    public int Maximum { get => maximum; set => SetRange(Math.Min(minimum, value), value); }
+
+    /// <summary>Step of the arrow keys and of one wheel notch (at least 1).</summary>
+    public int SmallChange { get => smallChange; set => smallChange = Math.Max(1, value); }
+
+    /// <summary>Step of PageUp/PageDown; 0 (default) = a tenth of the range.</summary>
+    public int LargeChange { get => largeChange; set => largeChange = Math.Max(0, value); }
+
+    public void SetRange(int min, int max)
+    {
+        minimum = min;
+        maximum = Math.Max(min, max);
+        Value = Math.Clamp(value, minimum, maximum);
+        Invalidate();
+    }
+
+    private void UserSet(int newValue)
+    {
+        var before = value;
+        Value = newValue;
+        if (value != before) Scroll?.Invoke(this, EventArgs.Empty);
+    }
+
+    public int Value
+    {
+        get => value;
+        set
+        {
+            var clamped = Math.Clamp(value, minimum, maximum);
+            if (clamped == this.value) return;
+            this.value = clamped;
+            Invalidate();
+            ValueChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>The x position of the thumb centre.</summary>
+    public float ThumbX
+    {
+        get
+        {
+            var usable = Width - ThumbRadius * 2;
+            var frac = maximum > minimum ? (double)(value - minimum) / (maximum - minimum) : 0;
+            if (Rtl) frac = 1 - frac;
+            return ThumbRadius + (float)(frac * usable);
+        }
+    }
+
+    private int ValueFromX(int x)
+    {
+        var usable = Width - ThumbRadius * 2;
+        if (usable <= 0) return minimum;
+        var frac = Math.Clamp((x - ThumbRadius) / usable, 0, 1);
+        if (Rtl) frac = 1 - frac;
+        return minimum + (int)Math.Round(frac * (maximum - minimum));
+    }
+
+    protected override bool IsInputKey(Keys keyData) =>
+        (keyData & ~Keys.Shift) is Keys.Left or Keys.Right or Keys.Up or Keys.Down or Keys.Home or Keys.End or Keys.PageUp or Keys.PageDown || base.IsInputKey(keyData);
+
+    protected override void OnGotFocus(EventArgs e) { base.OnGotFocus(e); Invalidate(); }
+    protected override void OnLostFocus(EventArgs e) { base.OnLostFocus(e); Invalidate(); }
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        var big = largeChange > 0 ? largeChange : Math.Max(1, (maximum - minimum) / 10);
+        var left = Rtl ? 1 : -1;
+        int? next = e.KeyCode switch
+        {
+            Keys.Left => value + left * smallChange,
+            Keys.Right => value - left * smallChange,
+            Keys.Down => value - smallChange,
+            Keys.Up => value + smallChange,
+            Keys.PageDown => value - big,
+            Keys.PageUp => value + big,
+            Keys.Home => minimum,
+            Keys.End => maximum,
+            _ => null
+        };
+        if (next is null) return;
+        e.Handled = e.SuppressKeyPress = true;
+        UserSet(next.Value);
+    }
+
+    protected override void OnMouseWheel(MouseEventArgs e)
+    {
+        if (!Focused || !Enabled)
+        {
+            base.OnMouseWheel(e);        // not focused: the page keeps scrolling
+            return;
+        }
+        if (e is HandledMouseEventArgs handled) handled.Handled = true;
+        var notches = e.Delta / 120;
+        if (notches == 0) notches = Math.Sign(e.Delta);
+        UserSet(value + notches * smallChange);
+    }
+
+    protected override void OnMouseDown(MouseEventArgs e)
+    {
+        base.OnMouseDown(e);
+        if (e.Button != MouseButtons.Left) return;
+        Focus();
+        dragging = true;
+        UserSet(ValueFromX(e.X));
+    }
+
+    protected override void OnMouseMove(MouseEventArgs e)
+    {
+        base.OnMouseMove(e);
+        if (dragging) UserSet(ValueFromX(e.X));
+    }
+
+    protected override void OnMouseUp(MouseEventArgs e)
+    {
+        base.OnMouseUp(e);
+        dragging = false;
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        var t = OpsisTheme.Current;
+        var g = e.Graphics;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        g.Clear(FlatDraw.Backdrop(this));
+
+        var radius = ThumbRadius;
+        var trackH = Math.Max(2, (int)TrackHeight);
+        var midY = Height / 2f;
+        var track = new Rectangle((int)radius, (int)(midY - trackH / 2f), Math.Max(1, (int)(Width - radius * 2)), trackH);
+        using (var path = FlatDraw.Rounded(track, trackH / 2)) using (var brush = new SolidBrush(t.Border)) g.FillPath(brush, path);
+
+        var thumbX = ThumbX;
+        var fill = Rtl
+            ? new Rectangle((int)thumbX, track.Y, Math.Max(0, (int)(Width - radius - thumbX)), trackH)
+            : new Rectangle((int)radius, track.Y, Math.Max(0, (int)(thumbX - radius)), trackH);
+        if (fill.Width > 1)
+            using (var path = FlatDraw.Rounded(fill, trackH / 2)) using (var brush = new SolidBrush(Enabled ? t.Accent : t.TextMuted)) g.FillPath(brush, path);
+
+        using (var brush = new SolidBrush(t.Surface)) g.FillEllipse(brush, thumbX - radius, midY - radius, radius * 2, radius * 2);
+        using (var pen = new Pen(Enabled ? t.Accent : t.TextMuted, 2f * ScaleFactor))
+            g.DrawEllipse(pen, thumbX - radius + 1, midY - radius + 1, radius * 2 - 2, radius * 2 - 2);
+        if (Focused && ShowFocusCues)
+            using (var ring = new Pen(t.Accent, 1.5f) { DashStyle = DashStyle.Dot })
+                g.DrawEllipse(ring, thumbX - radius - 3, midY - radius - 3, radius * 2 + 6, radius * 2 + 6);
+    }
+}

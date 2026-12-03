@@ -1,0 +1,64 @@
+using System.Drawing.Drawing2D;
+
+namespace Opsis.UI;
+
+/// <summary>Shared drawing helpers of the flat controls.</summary>
+public static class FlatDraw
+{
+    /// <summary>The keyboard focus ring (2 px accent outline just inside the bounds).</summary>
+    public static void FocusRing(Graphics g, Rectangle bounds, int radius)
+    {
+        var r = Rectangle.Inflate(bounds, -1, -1);
+        using var path = Rounded(r, radius);
+        using var pen = new Pen(OpsisTheme.Current.Accent, 2f);
+        g.DrawPath(pen, path);
+    }
+
+    public static GraphicsPath Rounded(Rectangle r, int radius)
+    {
+        var d = Math.Max(1, radius * 2);
+        var path = new GraphicsPath();
+        path.AddArc(r.X, r.Y, d, d, 180, 90);
+        path.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+        path.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+        path.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+        path.CloseFigure();
+        return path;
+    }
+
+    /// <summary>Surface moved a little towards the text colour: hover state of rows and buttons.</summary>
+    public static Color SurfaceHover => OpsisTheme.Current.SurfaceHover;
+
+    /// <summary>The Glass state when the current theme is a Glass theme that is switched on, else null.</summary>
+    public static GlassState? Glass => OpsisTheme.Current is IGlassTheme { Glass.Active: true } g ? g.Glass : null;
+
+    /// <summary>A control's corner radius: the Glass radius (scaled) when Glass is on, else the control's own default.</summary>
+    public static int Radius(int defaultRadius, float scale = 1f) => Glass is { } g ? (int)Math.Round(g.CornerRadius * scale) : defaultRadius;
+
+    /// <summary>The 1 px light edge of Glass (brighter at the top, fading down). Does nothing when Glass is off or the tier is Low.</summary>
+    public static void GlassRim(Graphics g, GraphicsPath outline, Rectangle bounds)
+    {
+        if (Glass is not { Rim: > 0 } glass || bounds.Width < 2 || bounds.Height < 2) return;
+        var dark = OpsisTheme.Current.IsDark;
+        var baseColor = dark ? Color.White : Color.Black;
+        var gloss = 0.5 + glass.Gloss; // 0.5 .. 1.5: a glossier theme has a brighter edge
+        var top = Color.FromArgb(Math.Clamp((int)(110 * glass.Rim * gloss), 0, 255), baseColor);
+        var bottom = Color.FromArgb(Math.Clamp((int)(18 * glass.Rim * gloss), 0, 255), baseColor);
+        using var brush = new LinearGradientBrush(bounds, top, bottom, LinearGradientMode.Vertical);
+        using var pen = new Pen(brush, 1f);
+        g.DrawPath(pen, outline);
+    }
+
+    public static Color Blend(Color a, Color b, double t) => Color.FromArgb(
+        (int)(a.R + (b.R - a.R) * t), (int)(a.G + (b.G - a.G) * t), (int)(a.B + (b.B - a.B) * t));
+
+    /// <summary>The colour behind a control: its parent's BackColor, else the theme background. Clear() with it, never an antialiased fill (that leaves a faint edge line).</summary>
+    public static Color Backdrop(Control c) => c.Parent?.BackColor is { A: 255 } back ? back : OpsisTheme.Current.Background;
+}
+
+/// <summary>Gives the controls of the library one place to ask for the DPI factor, so tests can pretend 150 % / 200 %.</summary>
+public interface IScaledControl
+{
+    /// <summary>1.0 at 96 DPI, 1.5 at 144 DPI.</summary>
+    float ScaleFactor { get; }
+}

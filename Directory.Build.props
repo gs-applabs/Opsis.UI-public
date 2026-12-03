@@ -1,0 +1,14 @@
+<Project>
+  <!-- Reproducible builds with no local paths inside the DLL (the DLL is copied into every app of the family), the same publisher information everywhere. -->
+  <PropertyGroup>
+    <Deterministic>true</Deterministic>
+    <DeterministicSourcePaths>true</DeterministicSourcePaths>
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
+    <PathMap>$(MSBuildThisFileDirectory)=/src/</PathMap>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+    <Authors>gs-applabs</Authors>
+    <Company>gs-applabs</Company>
+    <Copyright>Copyright (c) 2026 gs-applabs</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+  </PropertyGroup>
+</Project>

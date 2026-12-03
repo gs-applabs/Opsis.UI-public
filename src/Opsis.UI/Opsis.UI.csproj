@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Version>0.6.0</Version>
+    <!-- frozen on purpose: apps and plugins built against an older Opsis.UI keep loading the newer DLL (changes are add-only) -->
+    <AssemblyVersion>0.1.0.0</AssemblyVersion>
+    <FileVersion>0.6.0.0</FileVersion>
+    <AssemblyName>Opsis.UI</AssemblyName>
+    <RootNamespace>Opsis.UI</RootNamespace>
+    <Product>Opsis.UI</Product>
+    <Description>Shared flat WinForms controls and common translations of the Opsis family of apps.</Description>
+    <NoWarn>$(NoWarn);WFO1000</NoWarn>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- the common translations travel inside the DLL: Opsis.UI.Locales.common.<code>.json -->
+    <!-- WithCulture="false": "common.en.json" would otherwise be taken for a satellite-assembly resource of the culture "en" -->
+    <EmbeddedResource Include="Locales\common.*.json" WithCulture="false" LogicalName="Opsis.UI.Locales.%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>
