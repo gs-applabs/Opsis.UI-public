@@ -12,10 +12,10 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 11.0.x
       - name: Validate design exports
@@ -32,7 +32,7 @@ jobs:
           $version = [System.Reflection.AssemblyName]::GetAssemblyName($dll).Version.ToString()
           if ($version -ne '0.1.0.0') { throw "Breaking AssemblyVersion: $version" }
           Write-Host "AssemblyVersion $version, FileVersion $([System.Diagnostics.FileVersionInfo]::GetVersionInfo($dll).FileVersion)"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: ui-validation
@@ -40,7 +40,7 @@ jobs:
             ui-validation/
             src/Opsis.UI/bin/Release/net11.0-windows/Opsis.UI.dll
           if-no-files-found: warn
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Opsis.UI-dll
           path: src/Opsis.UI/bin/Release/net11.0-windows/Opsis.UI.dll
@@ -52,33 +52,33 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 45
     env:
-      HOST_REF: 961720bcbd671d611f1023075d404abee517aeb1
-      CRAWLER_REF: 75a427ffea14a9dc15b7a9ebb1f27ad25c176aa6
-      CHRONIKOLOGIO_REF: 1a2ef201e7fc2748e56379aa62973f3743c3bf96
+      HOST_REF: a87fba342d1afbeddf8136fb48702eeb15297b2d
+      CRAWLER_REF: 76ba628c7f5894af282adaf9fca43e65ba3bfc9b
+      CHRONIKOLOGIO_REF: 37bc32df17c710920a2141d9a8c5afe07b216ec5
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: Opsis.UI-dll
           path: canonical-ui
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: gs-applabs/Opsis
           ref: ${{ env.HOST_REF }}
           path: host
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: gs-applabs/OpsisNewsCrawler
           ref: ${{ env.CRAWLER_REF }}
           path: crawler
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: gs-applabs/san-shmera
           ref: ${{ env.CHRONIKOLOGIO_REF }}
           path: chronikologio
           persist-credentials: false
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: |
             10.0.x
@@ -141,7 +141,7 @@ jobs:
           if (-not (Test-Path $log)) { throw 'Missing plugin log' }
           Copy-Item $log compat-results/plugins.log
           if (Select-String $log -Pattern 'Failed to load|failed to start|MissingMethodException|ReflectionTypeLoadException|FileLoadException' -Quiet) { throw 'Host compatibility error' }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: ui061-ecosystem-evidence
