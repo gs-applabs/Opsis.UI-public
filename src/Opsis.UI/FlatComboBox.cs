@@ -13,6 +13,7 @@ public class FlatComboBox : Panel, IScaledControl
     private int selected = -1;
     private bool hot;
     private bool open;
+    private long itemRevision;
 
     public event EventHandler? SelectedIndexChanged;
 
@@ -49,8 +50,9 @@ public class FlatComboBox : Panel, IScaledControl
         get => selected;
         set
         {
-            if (value == selected) return;
-            selected = value;
+            var next = value >= 0 && value < items.Count ? value : -1;
+            if (next == selected) return;
+            selected = next;
             Invalidate();
             SelectedIndexChanged?.Invoke(this, EventArgs.Empty);
         }
@@ -59,8 +61,10 @@ public class FlatComboBox : Panel, IScaledControl
     /// <summary>Replaces the items without raising SelectedIndexChanged.</summary>
     public void SetItems(IEnumerable<string> newItems, int selectedIndex)
     {
+        var snapshot = newItems.ToArray();
         items.Clear();
-        items.AddRange(newItems);
+        items.AddRange(snapshot);
+        itemRevision++;
         icons = null;
         selected = selectedIndex >= 0 && selectedIndex < items.Count ? selectedIndex : -1;
         Invalidate();
@@ -69,8 +73,10 @@ public class FlatComboBox : Panel, IScaledControl
     /// <summary>Same, selecting by text (first item when <paramref name="selectedItem"/> is null and there are items).</summary>
     public void SetItems(IEnumerable<string> newItems, string? selectedItem = null)
     {
+        var snapshot = newItems.ToArray();
         items.Clear();
-        items.AddRange(newItems);
+        items.AddRange(snapshot);
+        itemRevision++;
         icons = null;
         selected = selectedItem is not null ? items.IndexOf(selectedItem) : items.Count > 0 ? 0 : -1;
         Invalidate();
@@ -118,7 +124,8 @@ public class FlatComboBox : Panel, IScaledControl
 
     private void OpenDropdown()
     {
-        if (items.Count == 0 || !Enabled) return;
+        if (items.Count == 0 || !Enabled || open || IsDisposed) return;
+        var revision = itemRevision;
         open = true;
         Invalidate();
 
@@ -133,7 +140,9 @@ public class FlatComboBox : Panel, IScaledControl
                 Checked = index == selected, ForeColor = t.Text, AutoSize = false, Size = new Size(Width, itemHeight)
             };
             if (icons is not null && i < icons.Count && icons[i] is { } image) { item.Image = image; item.ImageScaling = ToolStripItemImageScaling.None; }
-            item.Click += (_, _) => SelectedIndex = index;
+            // A live refresh may replace/reorder items while the menu is open.
+            // Never select an unrelated item at the same old index.
+            item.Click += (_, _) => { if (!IsDisposed && revision == itemRevision) SelectedIndex = index; };
             menu.Items.Add(item);
         }
         menu.AutoSize = false;
@@ -146,7 +155,14 @@ public class FlatComboBox : Panel, IScaledControl
             open = false; Invalidate();
             if (IsHandleCreated && !IsDisposed) BeginInvoke(new Action(menu.Dispose)); else menu.Dispose();
         };
-        menu.Show(this, new Point(0, Height));
+        try { menu.Show(this, new Point(0, Height)); }
+        catch
+        {
+            open = false;
+            menu.Dispose();
+            Invalidate();
+            throw;
+        }
     }
 
     protected override void OnPaint(PaintEventArgs e)
