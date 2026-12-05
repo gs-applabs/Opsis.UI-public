@@ -1,7 +1,7 @@
-name: UI 0.6.1 exact public runtime closure
+name: OPSIS 3600 current-development ecosystem compatibility
 on:
   push:
-    branches: ['release/ui061-runtime-closure']
+    branches: ['integration/ecosystem-current-3600']
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]
@@ -11,22 +11,14 @@ permissions:
   actions: read
 jobs:
   ecosystem:
-    if: github.event_name != 'pull_request' || github.head_ref == 'release/ui061-runtime-closure'
-    name: One UI 0.6.1 DLL — ${{ matrix.host.label }}
-    strategy:
-      fail-fast: false
-      matrix:
-        host:
-          - label: pinned-host
-            ref: 7442a545f13f219c19ba58da0b0f02859d894b48
-          - label: U142-host
-            ref: 0f60017c82ffa9c77da855ddceaa8f3f8f49d8cf
+    if: github.event_name != 'pull_request' || github.head_ref == 'integration/ecosystem-current-3600'
+    name: Exact UI 0.6.1 — current OPSIS, Crawler and Chronikologio 2.0 development
     runs-on: windows-2025
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
-      HOST_REF: ${{ matrix.host.ref }}
+      HOST_REF: 9406ade6df9b50dd61dabdc34e619f80eb09765c
       CRAWLER_REF: 76ba628c7f5894af282adaf9fca43e65ba3bfc9b
-      CHRONIKOLOGIO_REF: ae42073fbcec0a76afea2eea706b0031fbc92f66
+      CHRONIKOLOGIO_REF: f14961362b12ccc134b94f2adcc1f02f944e570e
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -104,6 +96,21 @@ jobs:
           foreach ($dir in 'host-publish', 'crawler-publish', 'chron-publish') {
             if ((Get-FileHash "$dir/Opsis.UI.dll" -Algorithm SHA256).Hash -ne $hash) { throw "Published UI mismatch: $dir" }
           }
+      - name: Verify the Chronikologio 2.0 development application independently
+        shell: pwsh
+        run: |
+          dotnet test chronikologio/tests/Chronikologio.Core.Tests/Chronikologio.Core.Tests.csproj -c Release -m:1 --nologo --logger "trx;LogFileName=chronikologio-core.trx" --results-directory "$PWD/compat-results"
+          if ($LASTEXITCODE -ne 0) { throw 'Chronikologio 2.0 core tests failed' }
+          [xml]$trx = Get-Content compat-results/chronikologio-core.trx -Raw
+          $c = $trx.TestRun.ResultSummary.Counters
+          if ([int]$c.total -lt 1 -or [int]$c.passed -ne [int]$c.total) { throw 'Incomplete Chronikologio core test evidence' }
+          dotnet build chronikologio/src/Chronikologio.Wpf/Chronikologio.Wpf.csproj -c Release -m:1 --nologo
+          if ($LASTEXITCODE -ne 0) { throw 'Chronikologio 2.0 WPF build failed' }
+          [xml]$project = Get-Content chronikologio/src/Chronikologio.Wpf/Chronikologio.Wpf.csproj -Raw
+          $version = $project.Project.PropertyGroup.Version
+          if ($version -ne '2.0.0-alpha.3') { throw "Unexpected WPF preview version: $version" }
+          $vendorFiles = @(Get-ChildItem chronikologio/vendor/Opsis.UI/src/Opsis.UI.Wpf -Recurse -File | Where-Object { $_.FullName -notmatch '[\\/](bin|obj)[\\/]' } | ForEach-Object { [ordered]@{path=$_.FullName.Substring((Resolve-Path chronikologio).Path.Length+1); sha256=(Get-FileHash $_.FullName -Algorithm SHA256).Hash} })
+          [ordered]@{version=$version; framework='net11.0-windows'; source=$env:CHRONIKOLOGIO_REF; vendorFiles=$vendorFiles; scope='standalone WPF build; host plugin remains WinForms'} | ConvertTo-Json -Depth 4 | Set-Content compat-results/chronikologio-wpf.json
       - name: Load both plugins in the real host
         shell: pwsh
         run: |
@@ -154,8 +161,8 @@ jobs:
           [ordered]@{
             schema=1
             passed=$true
-            scope='exact public DLL and three pinned .NET 11 consumers'
-            hostLane='${{ matrix.host.label }}'
+            scope='exact public WinForms DLL and current pinned .NET 11 consumers; separate WPF build'
+            hostLane='current-development'
             certificationRun='${{ github.run_id }}'
             certificationSource='${{ github.event.pull_request.head.sha || github.sha }}'
             uiSource='461de4f7ba93cb5ed02c4798125c29614f5838b0'
@@ -171,91 +178,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ui061-exact-public-runtime-evidence-${{ matrix.host.label }}
+          name: ui061-exact-public-runtime-evidence-current-development
           path: compat-results/
           if-no-files-found: warn
 
-  package-verified:
-    name: Package exact verified UI 0.6.1 and runtime evidence
-    needs: ecosystem
-    runs-on: windows-2025
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: 461de4f7ba93cb5ed02c4798125c29614f5838b0
-          path: original-source
-          persist-credentials: false
-      - uses: actions/download-artifact@v4
-        with:
-          name: Opsis.UI-dll
-          path: canonical-ui
-          github-token: ${{ github.token }}
-          run-id: 47250066449
-          repository: gs-applabs/Opsis.UI-public
-      - uses: actions/download-artifact@v4
-        with:
-          name: ui-validation
-          path: library-evidence
-          github-token: ${{ github.token }}
-          run-id: 47250066449
-          repository: gs-applabs/Opsis.UI-public
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: ui061-exact-public-runtime-evidence-*
-          path: runtime-evidence
-      - name: Validate exact DLL and both successful runtime gates
-        shell: pwsh
-        run: |
-          $certificationSource = '${{ github.event.pull_request.head.sha || github.sha }}'
-          $expected = '2f1f34b79ccc87e89e880484a9b8e21dc0fe9dba80a774fe08f50caaaf797122'
-          $dll = 'canonical-ui/Opsis.UI.dll'
-          if ((Get-FileHash $dll -Algorithm SHA256).Hash -ne $expected) { throw 'DLL digest mismatch' }
-          $trx = @(Get-ChildItem library-evidence -Recurse -Filter ui.trx)
-          if ($trx.Count -ne 1) { throw 'Missing unique original library TRX' }
-          [xml]$test = Get-Content $trx[0].FullName -Raw
-          $c = $test.TestRun.ResultSummary.Counters
-          if ([int]$c.total -ne 221 -or [int]$c.passed -ne 221) { throw 'Incomplete original library tests' }
-          $hosts = [ordered]@{'pinned-host'='7442a545f13f219c19ba58da0b0f02859d894b48'; 'U142-host'='0f60017c82ffa9c77da855ddceaa8f3f8f49d8cf'}
-          foreach ($lane in $hosts.Keys) {
-            $dir = "runtime-evidence/ui061-exact-public-runtime-evidence-$lane"
-            $gate = Get-Content "$dir/runtime-gate.json" -Raw | ConvertFrom-Json
-            if ($gate.schema -ne 1 -or $gate.passed -isnot [bool] -or -not $gate.passed -or
-                $gate.hostLane -cne $lane -or $gate.host -ne $hosts[$lane] -or
-                $gate.crawler -ne '76ba628c7f5894af282adaf9fca43e65ba3bfc9b' -or
-                $gate.chronikologio -ne 'ae42073fbcec0a76afea2eea706b0031fbc92f66' -or
-                $gate.uiSha256 -ne $expected -or $gate.certificationRun -ne $env:GITHUB_RUN_ID -or
-                $gate.certificationSource -ne $certificationSource -or
-                $gate.loadedEvidenceSha256 -ne (Get-FileHash "$dir/loaded-ui.json" -Algorithm SHA256).Hash) { throw "Invalid runtime evidence: $lane" }
-          }
-          New-Item -ItemType Directory -Force package | Out-Null
-          Copy-Item $dll package/
-          Copy-Item original-source/LICENSE package/
-          Copy-Item $trx[0].FullName package/ui.trx
-          Copy-Item runtime-evidence package/runtime-evidence -Recurse
-          [ordered]@{
-            schema=1
-            version='0.6.1'
-            framework='net11.0-windows'
-            assemblyVersion='0.1.0.0'
-            sha256=$expected
-            originalSource='461de4f7ba93cb5ed02c4798125c29614f5838b0'
-            originalRun=47250066449
-            originalArtifact=15799920003
-            libraryTests=221
-            certificationRun=$env:GITHUB_RUN_ID
-            certificationSource=$certificationSource
-            hosts=$hosts
-            crawler='76ba628c7f5894af282adaf9fca43e65ba3bfc9b'
-            chronikologio='ae42073fbcec0a76afea2eea706b0031fbc92f66'
-            scope='WinForms UI library only; not a native Composition or whole OPSIS release'
-          } | ConvertTo-Json -Depth 4 | Set-Content package/manifest.json
-          Compress-Archive -Path package/* -DestinationPath Opsis.UI-0.6.1-NET11-VERIFIED.zip
-          (Get-FileHash Opsis.UI-0.6.1-NET11-VERIFIED.zip -Algorithm SHA256).Hash | Set-Content Opsis.UI-0.6.1-NET11-VERIFIED.zip.sha256
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Opsis.UI-0.6.1-NET11-VERIFIED
-          path: |
-            Opsis.UI-0.6.1-NET11-VERIFIED.zip
-            Opsis.UI-0.6.1-NET11-VERIFIED.zip.sha256
-          if-no-files-found: error
