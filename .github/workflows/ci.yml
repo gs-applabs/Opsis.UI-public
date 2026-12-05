@@ -54,7 +54,7 @@ jobs:
     env:
       HOST_REF: a87fba342d1afbeddf8136fb48702eeb15297b2d
       CRAWLER_REF: 76ba628c7f5894af282adaf9fca43e65ba3bfc9b
-      CHRONIKOLOGIO_REF: 01dc4c867e2077fdc7cecc8819791d1ef450e5c1
+      CHRONIKOLOGIO_REF: ae42073fbcec0a76afea2eea706b0031fbc92f66
     steps:
       - uses: actions/download-artifact@v8
         with:
