@@ -158,3 +158,87 @@ jobs:
           name: ui061-exact-public-runtime-evidence-${{ matrix.host.label }}
           path: compat-results/
           if-no-files-found: warn
+
+  package-verified:
+    name: Package exact verified UI 0.6.1 and runtime evidence
+    needs: ecosystem
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 461de4f7ba93cb5ed02c4798125c29614f5838b0
+          path: original-source
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: Opsis.UI-dll
+          path: canonical-ui
+          github-token: ${{ github.token }}
+          run-id: 47250066449
+          repository: gs-applabs/Opsis.UI-public
+      - uses: actions/download-artifact@v4
+        with:
+          name: ui-validation
+          path: library-evidence
+          github-token: ${{ github.token }}
+          run-id: 47250066449
+          repository: gs-applabs/Opsis.UI-public
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ui061-exact-public-runtime-evidence-*
+          path: runtime-evidence
+      - name: Validate exact DLL and both successful runtime gates
+        shell: pwsh
+        run: |
+          $expected = '2f1f34b79ccc87e89e880484a9b8e21dc0fe9dba80a774fe08f50caaaf797122'
+          $dll = 'canonical-ui/Opsis.UI.dll'
+          if ((Get-FileHash $dll -Algorithm SHA256).Hash -ne $expected) { throw 'DLL digest mismatch' }
+          $trx = @(Get-ChildItem library-evidence -Recurse -Filter ui.trx)
+          if ($trx.Count -ne 1) { throw 'Missing unique original library TRX' }
+          [xml]$test = Get-Content $trx[0].FullName -Raw
+          $c = $test.TestRun.ResultSummary.Counters
+          if ([int]$c.total -ne 221 -or [int]$c.passed -ne 221) { throw 'Incomplete original library tests' }
+          $hosts = [ordered]@{'pinned-host'='7442a545f13f219c19ba58da0b0f02859d894b48'; 'U142-host'='0f60017c82ffa9c77da855ddceaa8f3f8f49d8cf'}
+          foreach ($lane in $hosts.Keys) {
+            $dir = "runtime-evidence/ui061-exact-public-runtime-evidence-$lane"
+            $gate = Get-Content "$dir/runtime-gate.json" -Raw | ConvertFrom-Json
+            if ($gate.schema -ne 1 -or $gate.passed -isnot [bool] -or -not $gate.passed -or
+                $gate.hostLane -cne $lane -or $gate.host -ne $hosts[$lane] -or
+                $gate.crawler -ne '76ba628c7f5894af282adaf9fca43e65ba3bfc9b' -or
+                $gate.chronikologio -ne '01dc4c867e2077fdc7cecc8819791d1ef450e5c1' -or
+                $gate.uiSha256 -ne $expected -or $gate.certificationRun -ne $env:GITHUB_RUN_ID -or
+                $gate.certificationSource -ne $env:GITHUB_SHA -or
+                $gate.loadedEvidenceSha256 -ne (Get-FileHash "$dir/loaded-ui.json" -Algorithm SHA256).Hash) { throw "Invalid runtime evidence: $lane" }
+          }
+          New-Item -ItemType Directory -Force package | Out-Null
+          Copy-Item $dll package/
+          Copy-Item original-source/LICENSE package/
+          Copy-Item $trx[0].FullName package/ui.trx
+          Copy-Item runtime-evidence package/runtime-evidence -Recurse
+          [ordered]@{
+            schema=1
+            version='0.6.1'
+            framework='net11.0-windows'
+            assemblyVersion='0.1.0.0'
+            sha256=$expected
+            originalSource='461de4f7ba93cb5ed02c4798125c29614f5838b0'
+            originalRun=47250066449
+            originalArtifact=15799920003
+            libraryTests=221
+            certificationRun=$env:GITHUB_RUN_ID
+            certificationSource=$env:GITHUB_SHA
+            hosts=$hosts
+            crawler='76ba628c7f5894af282adaf9fca43e65ba3bfc9b'
+            chronikologio='01dc4c867e2077fdc7cecc8819791d1ef450e5c1'
+            scope='WinForms UI library only; not a native Composition or whole OPSIS release'
+          } | ConvertTo-Json -Depth 4 | Set-Content package/manifest.json
+          Compress-Archive -Path package/* -DestinationPath Opsis.UI-0.6.1-NET11-VERIFIED.zip
+          (Get-FileHash Opsis.UI-0.6.1-NET11-VERIFIED.zip -Algorithm SHA256).Hash | Set-Content Opsis.UI-0.6.1-NET11-VERIFIED.zip.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Opsis.UI-0.6.1-NET11-VERIFIED
+          path: |
+            Opsis.UI-0.6.1-NET11-VERIFIED.zip
+            Opsis.UI-0.6.1-NET11-VERIFIED.zip.sha256
+          if-no-files-found: error
