@@ -54,7 +54,7 @@ jobs:
     env:
       HOST_REF: a87fba342d1afbeddf8136fb48702eeb15297b2d
       CRAWLER_REF: 76ba628c7f5894af282adaf9fca43e65ba3bfc9b
-      CHRONIKOLOGIO_REF: 37bc32df17c710920a2141d9a8c5afe07b216ec5
+      CHRONIKOLOGIO_REF: 01dc4c867e2077fdc7cecc8819791d1ef450e5c1
     steps:
       - uses: actions/download-artifact@v8
         with:
@@ -87,6 +87,11 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force compat-results | Out-Null
+          $refs = [ordered]@{host = $env:HOST_REF; crawler = $env:CRAWLER_REF; chronikologio = $env:CHRONIKOLOGIO_REF}
+          foreach ($dir in $refs.Keys) {
+            if ((git -C $dir rev-parse HEAD).Trim() -ne $refs[$dir]) { throw "Incorrect consumer source: $dir" }
+          }
+          $refs | ConvertTo-Json | Set-Content compat-results/source-identities.json
           $dll = (Resolve-Path canonical-ui/Opsis.UI.dll).Path
           $hash = (Get-FileHash $dll -Algorithm SHA256).Hash
           if ([Reflection.AssemblyName]::GetAssemblyName($dll).Version.ToString() -ne '0.1.0.0' -or
@@ -103,8 +108,12 @@ jobs:
         run: |
           foreach ($project in 'crawler/tests/OpsisNewsCrawler.Plugin.Tests/OpsisNewsCrawler.Plugin.Tests.csproj',
             'chronikologio/tests/Chronikologio.Plugin.Tests/Chronikologio.Plugin.Tests.csproj') {
-            dotnet test $project -c Release -m:1 --nologo
+            $label = if ($project.StartsWith('crawler/')) { 'crawler' } else { 'chronikologio' }
+            dotnet test $project -c Release -m:1 --nologo --logger "trx;LogFileName=$label.trx" --results-directory "$PWD/compat-results"
             if ($LASTEXITCODE -ne 0) { throw "Consumer tests failed: $project" }
+            [xml]$trx = Get-Content "compat-results/$label.trx" -Raw
+            $counters = $trx.TestRun.ResultSummary.Counters
+            if ([int]$counters.total -lt 1 -or [int]$counters.passed -ne [int]$counters.total) { throw "Incomplete consumer test evidence: $label" }
           }
           dotnet publish host/Opsis.csproj -c Release -r win-x64 --self-contained false -o host-publish -m:1 --nologo
           if ($LASTEXITCODE -ne 0) { throw 'Host build failed' }
