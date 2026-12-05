@@ -1,0 +1,102 @@
+name: WPF 0.6.1 HELLENIKA exact binary test-host closure
+on:
+  push:
+    branches: ['candidate/wpf-0.6.1-net11']
+    paths: ['.github/workflows/wpf-hellenika-closure.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  consumers:
+    name: "WPF 0.6.1 integration - ${{ matrix.app }}"
+    runs-on: windows-2025
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: HELLENIKA-development
+            repository: gs-applabs/HELLENIKA
+            revision: b032babbd49d1a767d283e123d93402e4bc4ba0f
+            project: Hellenika.Desktop.Wpf/Hellenika.Desktop.Wpf.csproj
+            tests: tests/Hellenika.Tests/Hellenika.Tests.csproj
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: Opsis.UI.Wpf-0.6.1-net11-verified-candidate
+          run-id: 47565068097
+          github-token: ${{ github.token }}
+          path: delivery
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ matrix.repository }}
+          ref: ${{ matrix.revision }}
+          path: consumer
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+      - name: Validate exact source and tested DLL package
+        shell: pwsh
+        env:
+          EXPECTED_REVISION: ${{ matrix.revision }}
+        run: |
+          if ((git -C consumer rev-parse HEAD).Trim() -ne $env:EXPECTED_REVISION) { throw 'Wrong consumer source' }
+          $zip = (Get-ChildItem delivery -Recurse -Filter Opsis.UI.Wpf-0.6.1-net11.zip | Select-Object -First 1).FullName
+          $checksum = (Get-ChildItem delivery -Recurse -Filter Opsis.UI.Wpf-0.6.1-net11.zip.sha256 | Select-Object -First 1).FullName
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne ((Get-Content $checksum -Raw).Trim() -split '\s+')[0]) { throw 'Package hash mismatch' }
+          Expand-Archive $zip candidate
+          $manifest = Get-Content candidate/manifest.json -Raw | ConvertFrom-Json
+          $dll = (Resolve-Path candidate/Opsis.UI.Wpf.dll).Path
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne '16306b7360bae05f5039c651e04d5dba0b511e915d1c0a556f5859a365ee33eb' -or (Get-FileHash $dll -Algorithm SHA256).Hash -ne '12a60d9dd46d019bd58b94a79abc26e16524ad84f10e5371d4fa015cda51db70') { throw 'Frozen binary hash mismatch' }
+          if ($manifest.source -ne 'c5f73a7c01d9e99d806de8648b87bb585c2d2e57' -or $manifest.run -ne '47565068097' -or $manifest.targetFramework -ne 'net11.0-windows' -or $manifest.version -ne '0.6.1' -or (Get-FileHash $dll -Algorithm SHA256).Hash -ne $manifest.sha256) { throw 'Wrong candidate DLL' }
+          New-Item -ItemType Directory -Force integration-evidence | Out-Null
+      - name: Prepare HELLENIKA's existing synthetic CI corpus
+        if: matrix.app == 'HELLENIKA-development'
+        shell: pwsh
+        working-directory: consumer
+        run: |
+          python tests/make_ci_fixture.py
+          if ($LASTEXITCODE -ne 0) { throw 'Fixture failed' }
+          if (!(Test-Path Hellenika.Desktop.Wpf/Data/hellenika-content.zip)) { throw 'Missing generated corpus' }
+      - name: Build actual application adoption branch
+        shell: pwsh
+        env:
+          PROJECT: ${{ matrix.project }}
+        run: |
+          $dll = (Resolve-Path candidate/Opsis.UI.Wpf.dll).Path
+          dotnet build "consumer/$env:PROJECT" -c Release "-p:OpsisWpfDll=$dll" -m:1 --nologo
+          if ($LASTEXITCODE -ne 0) { throw 'Consumer build failed' }
+          $project = Get-Item "consumer/$env:PROJECT"
+          $hash = (Get-FileHash $dll -Algorithm SHA256).Hash
+          $copies = @(Get-ChildItem "$($project.Directory.FullName)/bin/Release" -Recurse -Filter Opsis.UI.Wpf.dll)
+          if ($copies.Count -eq 0) { throw 'No deployed WPF candidate copy' }
+          foreach ($copy in $copies) {
+            if ((Get-FileHash $copy.FullName -Algorithm SHA256).Hash -ne $hash) { throw "Different DLL at $($copy.FullName)" }
+          }
+          [ordered]@{source=(git -C consumer rev-parse HEAD).Trim();sha256=$hash;copies=$copies.Count;scope='Consumer build and exact binary copy checks'} | ConvertTo-Json | Set-Content integration-evidence/build.json
+      - name: Run existing application tests
+        if: matrix.tests != ''
+        shell: pwsh
+        env:
+          TEST_PROJECT: ${{ matrix.tests }}
+        run: |
+          $dll = (Resolve-Path candidate/Opsis.UI.Wpf.dll).Path
+          $out = (Resolve-Path integration-evidence).Path
+          dotnet test "consumer/$env:TEST_PROJECT" -c Release "-p:OpsisWpfDll=$dll" -m:1 --nologo --logger "trx;LogFileName=consumer.trx" --results-directory $out
+          if ($LASTEXITCODE -ne 0) { throw 'Consumer tests failed' }
+          $testDir = (Get-Item "consumer/$env:TEST_PROJECT").Directory.FullName
+          $copies = @(Get-ChildItem "$testDir/bin/Release" -Recurse -Filter Opsis.UI.Wpf.dll)
+          if ($copies.Count -eq 0) { throw 'Missing WPF DLL in test output' }
+          foreach ($copy in $copies) { if ((Get-FileHash $copy.FullName -Algorithm SHA256).Hash -ne (Get-FileHash $dll -Algorithm SHA256).Hash) { throw 'Test DLL mismatch' } }
+          [xml]$trx = Get-Content integration-evidence/consumer.trx -Raw
+          $c = $trx.TestRun.ResultSummary.Counters
+          if ([int]$c.total -lt 1 -or [int]$c.passed -ne [int]$c.total) { throw 'Incomplete test evidence' }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: wpf061-consumer-${{ matrix.app }}
+          path: integration-evidence/
+          if-no-files-found: warn
+
