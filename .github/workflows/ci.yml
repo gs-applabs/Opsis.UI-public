@@ -16,7 +16,7 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 60
     env:
-      HOST_REF: 1116ab45a1c4fcc576edad82558fc85c790f3a02
+      HOST_REF: d8e8536c1b14c836396d9dec8f0ba853076fcdab
       CRAWLER_REF: 76ba628c7f5894af282adaf9fca43e65ba3bfc9b
       CHRONIKOLOGIO_REF: e4b25db1369765a238bf2fd24a4556c52559ecb4
     steps:
@@ -191,3 +191,53 @@ jobs:
           path: compat-results/
           if-no-files-found: warn
 
+
+  retain-main-binary:
+    name: Retain already verified main DLL bytes for controlled integration
+    if: github.event_name == 'push' && github.ref == 'refs/heads/integration/ecosystem-current-3600'
+    runs-on: windows-2025
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    concurrency:
+      group: retain-ui061-main-841bd9a
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: evidence/ui061-main-841bd9a
+          path: evidence
+      - uses: actions/download-artifact@v4
+        with:
+          name: Opsis.UI-dll
+          path: canonical-ui
+          github-token: ${{ github.token }}
+          run-id: 47510974721
+          repository: gs-applabs/Opsis.UI-public
+      - name: Retain exact public binary on dedicated evidence branch only
+        shell: pwsh
+        run: |
+          $expected = '73348d684f16f508402cd488f56e71f5779a9e33e325a2518b7924d647231095'
+          $dll = (Resolve-Path canonical-ui/Opsis.UI.dll).Path
+          if ((Get-FileHash $dll -Algorithm SHA256).Hash -ne $expected -or (Get-Item $dll).Length -ne 222208) { throw 'Incorrect verified main binary' }
+          if ([Reflection.AssemblyName]::GetAssemblyName($dll).Version.ToString() -ne '0.1.0.0' -or [Diagnostics.FileVersionInfo]::GetVersionInfo($dll).FileVersion -ne '0.6.1.0') { throw 'Incorrect ABI or file version' }
+          $dir = 'evidence/verified/ui061'
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          if (Test-Path "$dir/Opsis.UI.dll") {
+            if ((Get-FileHash "$dir/Opsis.UI.dll").Hash -ne $expected) { throw 'Existing evidence differs; refusing overwrite' }
+          } else {
+            Copy-Item $dll "$dir/Opsis.UI.dll"
+          }
+          [ordered]@{schema=1;version='0.6.1';assemblyVersion='0.1.0.0';source='841bd9ac6ba26fd40cd3568a45066c66815f6a91';run=47510974721;artifact=15928438864;sha256=$expected;bytes=222208;scope='Main library CI; current U147 compatibility is separate'} | ConvertTo-Json | Set-Content "$dir/manifest.json"
+          git -C evidence config user.name 'github-actions[bot]'
+          git -C evidence config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C evidence add -f -- verified/ui061/Opsis.UI.dll verified/ui061/manifest.json
+          if ($LASTEXITCODE -ne 0) { throw 'Evidence staging failed' }
+          git -C evidence diff --cached --quiet
+          if ($LASTEXITCODE -eq 1) {
+            git -C evidence commit -m 'Retain exact Opsis.UI 0.6.1 main CI DLL and manifest'
+            if ($LASTEXITCODE -ne 0) { throw 'Evidence commit failed' }
+            git -C evidence push origin HEAD:refs/heads/evidence/ui061-main-841bd9a
+            if ($LASTEXITCODE -ne 0) { throw 'Evidence push failed' }
+          } elseif ($LASTEXITCODE -ne 0) { throw 'Evidence diff failed' }
