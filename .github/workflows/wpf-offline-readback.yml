@@ -1,0 +1,77 @@
+name: WPF 0.6.1 offline reference readback on certified public apps
+on:
+  push:
+    branches: ['candidate/wpf-0.6.1-net11']
+    paths: ['.github/workflows/wpf-offline-readback.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: GearWin
+            repo: gs-applabs/GearWin
+            ref: de3ad64c099738bd3a7656f219c59d7b7da2632c
+            project: wpf/OptimizerWpf/OptimizerWpf.csproj
+          - app: HELLENIKA
+            repo: gs-applabs/HELLENIKA
+            ref: 9a4d27c84993f9fa4f8c060dbbfa12bbde9b748c
+            project: Hellenika.Desktop.Wpf/Hellenika.Desktop.Wpf.csproj
+            fixture: hellenika
+          - app: PGK-public
+            repo: gs-applabs/Pagkosmia-Logotechnia-App
+            ref: efd5af45e9f976004e5e4a6bd399bd90db2f0440
+            project: PGK.Desktop.Wpf/PGK.Desktop.Wpf.csproj
+            fixture: pgk
+          - app: Chronikologio
+            repo: gs-applabs/san-shmera
+            ref: ff64aedc0dfa96bbd699f9b0b3c6c32ea42d71e5
+            project: src/Chronikologio.Wpf/Chronikologio.Wpf.csproj
+    name: ${{ matrix.app }} default offline WPF reference
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ matrix.repo }}
+          ref: ${{ matrix.ref }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+      - uses: actions/setup-python@v5
+        if: matrix.fixture != ''
+        with:
+          python-version: '3.12'
+      - name: Prepare existing synthetic fixture
+        if: matrix.fixture != ''
+        shell: pwsh
+        env:
+          FIXTURE: ${{ matrix.fixture }}
+        run: |
+          if ($env:FIXTURE -eq 'pgk') {
+            python -m pip install -r tools/requirements-build.txt
+            if ($LASTEXITCODE -ne 0) { throw 'Fixture dependencies failed' }
+          }
+          python tests/make_ci_fixture.py
+          if ($LASTEXITCODE -ne 0) { throw 'Fixture failed' }
+      - name: Verify vendored DLL and build with default reference (no external override)
+        shell: pwsh
+        env:
+          PROJECT: ${{ matrix.project }}
+          EXPECTED_REVISION: ${{ matrix.ref }}
+        run: |
+          if ((git rev-parse HEAD).Trim() -ne $env:EXPECTED_REVISION) { throw 'Wrong revision' }
+          $dir = (Get-Item $env:PROJECT).Directory.FullName
+          $expected = '12a60d9dd46d019bd58b94a79abc26e16524ad84f10e5371d4fa015cda51db70'
+          $dll = Join-Path $dir 'libs/Opsis.UI.Wpf.dll'
+          if ((Get-FileHash $dll -Algorithm SHA256).Hash -ne $expected) { throw 'Wrong vendored binary' }
+          dotnet build $env:PROJECT -c Release -m:1 --nologo
+          if ($LASTEXITCODE -ne 0) { throw 'Default-reference build failed' }
+          $copies = @(Get-ChildItem "$dir/bin/Release" -Recurse -Filter Opsis.UI.Wpf.dll)
+          if ($copies.Count -eq 0) { throw 'No deployed copy' }
+          foreach ($copy in $copies) { if ((Get-FileHash $copy.FullName -Algorithm SHA256).Hash -ne $expected) { throw 'Wrong deployed binary' } }
+          Write-Host "Default-reference build PASS; SHA256=$expected"
