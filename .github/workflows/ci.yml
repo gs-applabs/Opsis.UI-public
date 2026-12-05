@@ -8,11 +8,19 @@ permissions:
   actions: read
 jobs:
   ecosystem:
-    name: One UI 0.6.1 DLL in the host and two plugins
+    name: One UI 0.6.1 DLL — ${{ matrix.host.label }}
+    strategy:
+      fail-fast: false
+      matrix:
+        host:
+          - label: pinned-host
+            ref: 7442a545f13f219c19ba58da0b0f02859d894b48
+          - label: U142-host
+            ref: 0f60017c82ffa9c77da855ddceaa8f3f8f49d8cf
     runs-on: windows-2025
     timeout-minutes: 45
     env:
-      HOST_REF: 7442a545f13f219c19ba58da0b0f02859d894b48
+      HOST_REF: ${{ matrix.host.ref }}
       CRAWLER_REF: 76ba628c7f5894af282adaf9fca43e65ba3bfc9b
       CHRONIKOLOGIO_REF: 01dc4c867e2077fdc7cecc8819791d1ef450e5c1
     steps:
@@ -43,7 +51,9 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 11.0.x
+          dotnet-version: |
+            10.0.x
+            11.0.x
       - name: Stage one UI DLL and check the shared plugin contract
         shell: pwsh
         run: |
@@ -75,7 +85,7 @@ jobs:
             $c = $trx.TestRun.ResultSummary.Counters
             if ([int]$c.total -lt 1 -or [int]$c.passed -ne [int]$c.total) { throw "Incomplete tests: $label" }
           }
-          dotnet publish host/Opsis.csproj -c Release -r win-x64 --self-contained false -o host-publish -m:1 --nologo
+          dotnet publish host/Opsis.csproj -c Release -r win-x64 --self-contained false -o host-publish -m:1 --nologo -p:EnableSignatureComposition=false
           if ($LASTEXITCODE -ne 0) { throw 'Host build failed' }
           if ((Get-Item host-publish/Opsis.exe).VersionInfo.FileVersion -ne '3.0.0.3600') { throw 'Unexpected host version' }
           dotnet publish crawler/src/OpsisNewsCrawler.OpsisPlugin/OpsisNewsCrawler.OpsisPlugin.csproj -c Release -o crawler-publish -m:1 --nologo
@@ -129,6 +139,9 @@ jobs:
             schema=1
             passed=$true
             scope='exact public DLL and three pinned .NET 11 consumers'
+            hostLane='${{ matrix.host.label }}'
+            certificationRun='${{ github.run_id }}'
+            certificationSource='${{ github.sha }}'
             uiSource='461de4f7ba93cb5ed02c4798125c29614f5838b0'
             originalRun=47250066449
             originalArtifact=15799920003
@@ -142,6 +155,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ui061-exact-public-runtime-evidence
+          name: ui061-exact-public-runtime-evidence-${{ matrix.host.label }}
           path: compat-results/
           if-no-files-found: warn
