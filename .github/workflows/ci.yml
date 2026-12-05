@@ -16,16 +16,16 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 60
     env:
-      HOST_REF: 9406ade6df9b50dd61dabdc34e619f80eb09765c
+      HOST_REF: 1116ab45a1c4fcc576edad82558fc85c790f3a02
       CRAWLER_REF: 76ba628c7f5894af282adaf9fca43e65ba3bfc9b
-      CHRONIKOLOGIO_REF: f14961362b12ccc134b94f2adcc1f02f944e570e
+      CHRONIKOLOGIO_REF: e4b25db1369765a238bf2fd24a4556c52559ecb4
     steps:
       - uses: actions/download-artifact@v4
         with:
           name: Opsis.UI-dll
           path: canonical-ui
           github-token: ${{ github.token }}
-          run-id: 47250066449
+          run-id: 47510974721
           repository: gs-applabs/Opsis.UI-public
       - uses: actions/checkout@v4
         with:
@@ -56,7 +56,7 @@ jobs:
           New-Item -ItemType Directory -Force compat-results | Out-Null
           $dll = (Resolve-Path canonical-ui/Opsis.UI.dll).Path
           $hash = (Get-FileHash $dll -Algorithm SHA256).Hash
-          if ((Get-Item $dll).Length -ne 222208 -or $hash -ne '2f1f34b79ccc87e89e880484a9b8e21dc0fe9dba80a774fe08f50caaaf797122') { throw 'Exact previously tested public DLL mismatch' }
+          if ((Get-Item $dll).Length -ne 222208 -or $hash -ne '73348d684f16f508402cd488f56e71f5779a9e33e325a2518b7924d647231095') { throw 'Exact previously tested public DLL mismatch' }
           $refs = [ordered]@{host=$env:HOST_REF; crawler=$env:CRAWLER_REF; chronikologio=$env:CHRONIKOLOGIO_REF}
           foreach ($dir in $refs.Keys) { if ((git -C $dir rev-parse HEAD).Trim() -ne $refs[$dir]) { throw "Wrong consumer source: $dir" } }
           if ([Reflection.AssemblyName]::GetAssemblyName($dll).Version.ToString() -ne '0.1.0.0' -or
@@ -106,11 +106,20 @@ jobs:
           if ([int]$c.total -lt 1 -or [int]$c.passed -ne [int]$c.total) { throw 'Incomplete Chronikologio core test evidence' }
           dotnet build chronikologio/src/Chronikologio.Wpf/Chronikologio.Wpf.csproj -c Release -m:1 --nologo
           if ($LASTEXITCODE -ne 0) { throw 'Chronikologio 2.0 WPF build failed' }
+          Push-Location chronikologio
+          try {
+            $env:CHRON_VERIFY_CULTURAL_PACK = '1'
+            dotnet run --no-build --project src/Chronikologio.Wpf -c Release -- --smoke (Resolve-Path data).Path
+            if ($LASTEXITCODE -ne 0) { throw 'Chronikologio 2.0 WPF smoke failed' }
+          } finally {
+            Remove-Item Env:CHRON_VERIFY_CULTURAL_PACK -ErrorAction SilentlyContinue
+            Pop-Location
+          }
           [xml]$project = Get-Content chronikologio/src/Chronikologio.Wpf/Chronikologio.Wpf.csproj -Raw
           $version = $project.Project.PropertyGroup.Version
           if ($version -ne '2.0.0-alpha.3') { throw "Unexpected WPF preview version: $version" }
           $vendorFiles = @(Get-ChildItem chronikologio/vendor/Opsis.UI/src/Opsis.UI.Wpf -Recurse -File | Where-Object { $_.FullName -notmatch '[\\/](bin|obj)[\\/]' } | ForEach-Object { [ordered]@{path=$_.FullName.Substring((Resolve-Path chronikologio).Path.Length+1); sha256=(Get-FileHash $_.FullName -Algorithm SHA256).Hash} })
-          [ordered]@{version=$version; framework='net11.0-windows'; source=$env:CHRONIKOLOGIO_REF; vendorFiles=$vendorFiles; scope='standalone WPF build; host plugin remains WinForms'} | ConvertTo-Json -Depth 4 | Set-Content compat-results/chronikologio-wpf.json
+          [ordered]@{version=$version; framework='net11.0-windows'; source=$env:CHRONIKOLOGIO_REF; vendorFiles=$vendorFiles; scope='standalone WPF build and existing smoke; host plugin remains WinForms'} | ConvertTo-Json -Depth 4 | Set-Content compat-results/chronikologio-wpf.json
       - name: Load both plugins in the real host
         shell: pwsh
         run: |
@@ -161,13 +170,13 @@ jobs:
           [ordered]@{
             schema=1
             passed=$true
-            scope='exact public WinForms DLL and current pinned .NET 11 consumers; separate WPF build'
+            scope='exact public WinForms DLL and current pinned .NET 11 consumers; separate WPF build and smoke'
             hostLane='current-development'
             certificationRun='${{ github.run_id }}'
             certificationSource='${{ github.event.pull_request.head.sha || github.sha }}'
-            uiSource='461de4f7ba93cb5ed02c4798125c29614f5838b0'
-            originalRun=47250066449
-            originalArtifact=15799920003
+            uiSource='841bd9ac6ba26fd40cd3568a45066c66815f6a91'
+            originalRun=47510974721
+            originalArtifact=15928438864
             uiSha256=$hash
             host=$env:HOST_REF
             crawler=$env:CRAWLER_REF
