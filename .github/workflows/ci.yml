@@ -26,7 +26,7 @@ jobs:
     env:
       HOST_REF: ${{ matrix.host.ref }}
       CRAWLER_REF: 76ba628c7f5894af282adaf9fca43e65ba3bfc9b
-      CHRONIKOLOGIO_REF: 01dc4c867e2077fdc7cecc8819791d1ef450e5c1
+      CHRONIKOLOGIO_REF: ae42073fbcec0a76afea2eea706b0031fbc92f66
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -96,6 +96,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Crawler publish failed' }
           dotnet publish chronikologio/src/Chronikologio.OpsisPlugin/Chronikologio.OpsisPlugin.csproj -c Release -o chron-publish -m:1 --nologo
           if ($LASTEXITCODE -ne 0) { throw 'Chronikologio publish failed' }
+          foreach ($entrypoint in 'crawler-publish/OpsisNewsCrawler.OpsisPlugin.dll','chron-publish/Chronikologio.OpsisPlugin.dll') {
+            $identity = [Reflection.AssemblyName]::GetAssemblyName((Resolve-Path $entrypoint).Path)
+            if ($identity.Version.ToString() -ne '1.0.0.0') { throw "Unexpected plugin ABI: $entrypoint ($($identity.Version))" }
+          }
           $hash = (Get-FileHash canonical-ui/Opsis.UI.dll -Algorithm SHA256).Hash
           foreach ($dir in 'host-publish', 'crawler-publish', 'chron-publish') {
             if ((Get-FileHash "$dir/Opsis.UI.dll" -Algorithm SHA256).Hash -ne $hash) { throw "Published UI mismatch: $dir" }
@@ -114,10 +118,18 @@ jobs:
           $resultPath = (Resolve-Path compat-results).Path
           $p = Start-Process (Resolve-Path host-publish/Opsis.exe).Path -ArgumentList ('--test-plugin-widget "' + $resultPath + '"') -PassThru
           if (-not $p.WaitForExit(150000)) { Stop-Process -Id $p.Id -Force; throw 'Plugin smoke timeout' }
+          # Preserve failure evidence before checking the process exit code.
+          $log = Join-Path $appData 'plugins.log'
+          if (Test-Path $log) {
+            Copy-Item $log compat-results/plugins.log -Force
+            Get-Content $log -Tail 100 | Write-Host
+          }
+          if (Test-Path compat-results/plugin-widget.txt) { Get-Content compat-results/plugin-widget.txt | Write-Host }
+          if (Test-Path compat-results/loaded-ui.json) { Get-Content compat-results/loaded-ui.json | Write-Host }
           if ($p.ExitCode -ne 0) { throw "Host exit $($p.ExitCode)" }
           $summary = Get-Content compat-results/plugin-widget.txt -Raw
           Write-Host $summary
-          foreach ($pattern in 'replaced=True', 'chronikologio', '\.opsisnewscrawler', 'feeds=san-simera',
+          foreach ($pattern in 'plugins=2(?:\s|$)', 'replaced=True', 'chronikologio', '\.opsisnewscrawler', 'feeds=san-simera',
             'pluginDlls=.*chronikologio@1\.0\.0\.0', 'pluginDlls=.*\.opsisnewscrawler@1\.0\.0\.0') {
             if ($summary -notmatch $pattern) { throw "Missing plugin evidence: $pattern" }
           }
@@ -211,7 +223,7 @@ jobs:
             if ($gate.schema -ne 1 -or $gate.passed -isnot [bool] -or -not $gate.passed -or
                 $gate.hostLane -cne $lane -or $gate.host -ne $hosts[$lane] -or
                 $gate.crawler -ne '76ba628c7f5894af282adaf9fca43e65ba3bfc9b' -or
-                $gate.chronikologio -ne '01dc4c867e2077fdc7cecc8819791d1ef450e5c1' -or
+                $gate.chronikologio -ne 'ae42073fbcec0a76afea2eea706b0031fbc92f66' -or
                 $gate.uiSha256 -ne $expected -or $gate.certificationRun -ne $env:GITHUB_RUN_ID -or
                 $gate.certificationSource -ne $certificationSource -or
                 $gate.loadedEvidenceSha256 -ne (Get-FileHash "$dir/loaded-ui.json" -Algorithm SHA256).Hash) { throw "Invalid runtime evidence: $lane" }
@@ -235,7 +247,7 @@ jobs:
             certificationSource=$certificationSource
             hosts=$hosts
             crawler='76ba628c7f5894af282adaf9fca43e65ba3bfc9b'
-            chronikologio='01dc4c867e2077fdc7cecc8819791d1ef450e5c1'
+            chronikologio='ae42073fbcec0a76afea2eea706b0031fbc92f66'
             scope='WinForms UI library only; not a native Composition or whole OPSIS release'
           } | ConvertTo-Json -Depth 4 | Set-Content package/manifest.json
           Compress-Archive -Path package/* -DestinationPath Opsis.UI-0.6.1-NET11-VERIFIED.zip
