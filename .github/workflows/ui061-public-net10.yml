@@ -1,0 +1,121 @@
+name: UI 0.6.1 exact public source NET 10 certification
+on:
+  push:
+    branches: [cert/ui061-public-net10]
+    paths: ['.github/workflows/ui061-public-net10.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  net10:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    env:
+      UI_SOURCE: 841bd9ac6ba26fd40cd3568a45066c66815f6a91
+      BASELINE_SOURCE: 0d81bddd879be8eb7d584ad0bec5cd4b4ee62113
+      CHRON_SOURCE: 1a2ef201e7fc2748e56379aa62973f3743c3bf96
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.UI_SOURCE }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.BASELINE_SOURCE }}
+          path: baseline
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: gs-applabs/san-shmera
+          ref: ${{ env.CHRON_SOURCE }}
+          path: chron
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Verify source pins and retarget disposable projects
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ((git rev-parse HEAD).Trim() -ne $env:UI_SOURCE) { throw 'Wrong candidate source' }
+          if ((git -C baseline rev-parse HEAD).Trim() -ne $env:BASELINE_SOURCE) { throw 'Wrong baseline source' }
+          if ((git -C chron rev-parse HEAD).Trim() -ne $env:CHRON_SOURCE) { throw 'Wrong consumer source' }
+          foreach ($p in 'src/Opsis.UI/Opsis.UI.csproj', 'tests/Opsis.UI.Tests/Opsis.UI.Tests.csproj', 'baseline/src/Opsis.UI/Opsis.UI.csproj') {
+            $s = Get-Content $p -Raw
+            $old = '<TargetFramework>net11.0-windows</TargetFramework>'
+            if ([regex]::Matches($s, [regex]::Escape($old)).Count -ne 1) { throw "Unexpected target: $p" }
+            $s.Replace($old, '<TargetFramework>net10.0-windows</TargetFramework>') | Set-Content $p -NoNewline
+          }
+          New-Item -ItemType Directory -Force evidence | Out-Null
+      - name: Build and test exact public source on NET 10
+        shell: pwsh
+        run: |
+          dotnet test tests/Opsis.UI.Tests/Opsis.UI.Tests.csproj -c Release -m:1 --nologo --logger "trx;LogFileName=ui.trx" --results-directory "$PWD/evidence"
+          if ($LASTEXITCODE -ne 0) { throw 'Library tests failed' }
+          $runtime = Get-Content tests/Opsis.UI.Tests/bin/Release/net10.0-windows/Opsis.UI.Tests.runtimeconfig.json -Raw | ConvertFrom-Json
+          if ($runtime.runtimeOptions.tfm -ne 'net10.0') { throw 'Wrong runtime target' }
+          [xml]$trx = Get-Content evidence/ui.trx -Raw
+          $c = $trx.TestRun.ResultSummary.Counters
+          if ([int]$c.total -lt 221 -or [int]$c.passed -ne [int]$c.total) { throw 'Incomplete library test evidence' }
+          $dll = (Resolve-Path src/Opsis.UI/bin/Release/net10.0-windows/Opsis.UI.dll).Path
+          $tested = 'tests/Opsis.UI.Tests/bin/Release/net10.0-windows/Opsis.UI.dll'
+          $hash = (Get-FileHash $dll -Algorithm SHA256).Hash
+          if ((Get-FileHash $tested -Algorithm SHA256).Hash -ne $hash) { throw 'Tested DLL mismatch' }
+          $identity = [Reflection.AssemblyName]::GetAssemblyName($dll)
+          if ($identity.Name -ne 'Opsis.UI' -or $identity.Version.ToString() -ne '0.1.0.0' -or [Diagnostics.FileVersionInfo]::GetVersionInfo($dll).FileVersion -ne '0.6.1.0') { throw 'Wrong assembly identity' }
+          $hash | Set-Content evidence/candidate.sha256 -Encoding ascii
+      - name: Compare API against independently built public 0.6.0 baseline
+        shell: pwsh
+        run: |
+          dotnet build baseline/src/Opsis.UI/Opsis.UI.csproj -c Release -m:1 --nologo
+          if ($LASTEXITCODE -ne 0) { throw 'Baseline build failed' }
+          $old = (Resolve-Path baseline/src/Opsis.UI/bin/Release/net10.0-windows/Opsis.UI.dll).Path
+          if ([Diagnostics.FileVersionInfo]::GetVersionInfo($old).FileVersion -ne '0.6.0.0') { throw 'Wrong baseline version' }
+          $candidate = (Resolve-Path src/Opsis.UI/bin/Release/net10.0-windows/Opsis.UI.dll).Path
+          $tool = Join-Path $env:RUNNER_TEMP 'apicompat'
+          dotnet tool install Microsoft.DotNet.ApiCompat.Tool --version 10.0.100 --tool-path $tool
+          if ($LASTEXITCODE -ne 0) { throw 'API compatibility tool install failed' }
+          & (Join-Path $tool 'apicompat.exe') --left $old --right $candidate --enable-rule-cannot-change-parameter-name
+          if ($LASTEXITCODE -ne 0) { throw 'Breaking API change' }
+          (Get-FileHash $old -Algorithm SHA256).Hash | Set-Content evidence/baseline.sha256 -Encoding ascii
+      - name: Retest NET 10 consumer binaries with candidate DLL substitution
+        shell: pwsh
+        run: |
+          $old = (Resolve-Path baseline/src/Opsis.UI/bin/Release/net10.0-windows/Opsis.UI.dll).Path
+          $candidate = (Resolve-Path src/Opsis.UI/bin/Release/net10.0-windows/Opsis.UI.dll).Path
+          $project = 'chron/tests/Chronikologio.Plugin.Tests/Chronikologio.Plugin.Tests.csproj'
+          $loaded = 'chron/tests/Chronikologio.Plugin.Tests/bin/Release/net10.0-windows/Opsis.UI.dll'
+          Copy-Item $old chron/libs/Opsis.UI.dll -Force
+          dotnet test $project -c Release -m:1 --nologo -p:ChronNet=10.0 --logger "trx;LogFileName=baseline.trx" --results-directory "$PWD/evidence"
+          if ($LASTEXITCODE -ne 0) { throw 'Baseline consumer failed' }
+          if ((Get-FileHash $loaded -Algorithm SHA256).Hash -ne (Get-FileHash $old -Algorithm SHA256).Hash) { throw 'Wrong baseline consumer DLL' }
+          Copy-Item $candidate $loaded -Force
+          dotnet test $project -c Release -m:1 --nologo -p:ChronNet=10.0 --no-build --no-restore --logger "trx;LogFileName=candidate.trx" --results-directory "$PWD/evidence"
+          if ($LASTEXITCODE -ne 0) { throw 'Candidate consumer failed' }
+          [xml]$a = Get-Content evidence/baseline.trx -Raw
+          [xml]$b = Get-Content evidence/candidate.trx -Raw
+          $x = $a.TestRun.ResultSummary.Counters
+          $y = $b.TestRun.ResultSummary.Counters
+          if ([int]$x.total -lt 81 -or [int]$x.passed -ne [int]$x.total -or [int]$y.total -ne [int]$x.total -or [int]$y.passed -ne [int]$y.total) { throw 'Incomplete consumer evidence' }
+          if ((Get-FileHash $loaded -Algorithm SHA256).Hash -ne (Get-Content evidence/candidate.sha256 -Raw).Trim()) { throw 'Consumer candidate DLL mismatch' }
+      - name: Stage tested candidate with explicit scope
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force verified-net10 | Out-Null
+          Copy-Item src/Opsis.UI/bin/Release/net10.0-windows/Opsis.UI.dll verified-net10/
+          $hash = (Get-Content evidence/candidate.sha256 -Raw).Trim()
+          if ((Get-FileHash verified-net10/Opsis.UI.dll -Algorithm SHA256).Hash -ne $hash) { throw 'Package hash mismatch' }
+          "$hash  Opsis.UI.dll" | Set-Content verified-net10/Opsis.UI.dll.sha256 -Encoding ascii
+          [ordered]@{source=$env:UI_SOURCE; workflowRevision=$env:GITHUB_SHA; run=$env:GITHUB_RUN_ID; version='0.6.1'; targetFramework='net10.0-windows'; assemblyVersion='0.1.0.0'; sha256=$hash; baselineSource=$env:BASELINE_SOURCE; baselineSha256=(Get-Content evidence/baseline.sha256 -Raw).Trim(); chronikologioSource=$env:CHRON_SOURCE; scope='Library tests, API against rebuilt public 0.6.0, Chronikologio plugin test binary substitution; not legacy shipped-binary or whole ecosystem certification'} | ConvertTo-Json | Set-Content verified-net10/manifest.json -Encoding utf8
+          Copy-Item evidence/*.trx verified-net10/
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ui061-public-net10-evidence
+          path: evidence/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Opsis.UI-0.6.1-public-net10-verified-candidate
+          path: verified-net10/
+          if-no-files-found: error
