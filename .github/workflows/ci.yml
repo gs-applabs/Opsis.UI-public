@@ -17,7 +17,7 @@ jobs:
     timeout-minutes: 60
     env:
       HOST_REF: d8e8536c1b14c836396d9dec8f0ba853076fcdab
-      CRAWLER_REF: 76ba628c7f5894af282adaf9fca43e65ba3bfc9b
+      CRAWLER_REF: 215c11a3c22d8673aec4799549d0e254a0c62546
       CHRONIKOLOGIO_REF: e4b25db1369765a238bf2fd24a4556c52559ecb4
     steps:
       - uses: actions/download-artifact@v4
