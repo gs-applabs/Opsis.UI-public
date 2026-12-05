@@ -1,0 +1,38 @@
+name: Publish stable Opsis.UI 0.6.1 NET 11
+on:
+  push:
+    branches: ['release/0.6.1-net11']
+    paths: ['.github/workflows/publish-ui061-net11.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Verify frozen release and original Windows CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for run in 47510974721 47540057480; do
+            test "$(gh api repos/gs-applabs/Opsis.UI-public/actions/runs/$run --jq .conclusion)" = success
+          done
+          cd distribution/0.6.1
+          sha256sum -c Opsis.UI-0.6.1-net11.zip.sha256
+          unzip -t Opsis.UI-0.6.1-net11.zip
+          unzip -p Opsis.UI-0.6.1-net11.zip Opsis.UI.dll | sha256sum | grep -Fx '73348d684f16f508402cd488f56e71f5779a9e33e325a2518b7924d647231095  -'
+          cmp <(unzip -p Opsis.UI-0.6.1-net11.zip Opsis.UI.dll) ../../verified/ui061/Opsis.UI.dll
+      - name: Publish immutable versioned package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view v0.6.1 >/dev/null 2>&1; then
+            echo 'Release already exists; refusing to overwrite.'
+            exit 1
+          fi
+          gh release create v0.6.1 --target "$GITHUB_SHA" --title 'Opsis.UI 0.6.1 - .NET 11' --notes-file distribution/0.6.1/README.md distribution/0.6.1/Opsis.UI-0.6.1-net11.zip distribution/0.6.1/Opsis.UI-0.6.1-net11.zip.sha256 distribution/0.6.1/manifest.json --latest
