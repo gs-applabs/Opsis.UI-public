@@ -2,12 +2,16 @@ name: UI 0.6.1 exact public runtime closure
 on:
   push:
     branches: ['release/ui061-runtime-closure']
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 permissions:
   contents: read
   actions: read
 jobs:
   ecosystem:
+    if: github.event_name != 'pull_request' || github.head_ref == 'release/ui061-runtime-closure'
     name: One UI 0.6.1 DLL — ${{ matrix.host.label }}
     strategy:
       fail-fast: false
@@ -141,7 +145,7 @@ jobs:
             scope='exact public DLL and three pinned .NET 11 consumers'
             hostLane='${{ matrix.host.label }}'
             certificationRun='${{ github.run_id }}'
-            certificationSource='${{ github.sha }}'
+            certificationSource='${{ github.event.pull_request.head.sha || github.sha }}'
             uiSource='461de4f7ba93cb5ed02c4798125c29614f5838b0'
             originalRun=47250066449
             originalArtifact=15799920003
@@ -191,6 +195,7 @@ jobs:
       - name: Validate exact DLL and both successful runtime gates
         shell: pwsh
         run: |
+          $certificationSource = '${{ github.event.pull_request.head.sha || github.sha }}'
           $expected = '2f1f34b79ccc87e89e880484a9b8e21dc0fe9dba80a774fe08f50caaaf797122'
           $dll = 'canonical-ui/Opsis.UI.dll'
           if ((Get-FileHash $dll -Algorithm SHA256).Hash -ne $expected) { throw 'DLL digest mismatch' }
@@ -208,7 +213,7 @@ jobs:
                 $gate.crawler -ne '76ba628c7f5894af282adaf9fca43e65ba3bfc9b' -or
                 $gate.chronikologio -ne '01dc4c867e2077fdc7cecc8819791d1ef450e5c1' -or
                 $gate.uiSha256 -ne $expected -or $gate.certificationRun -ne $env:GITHUB_RUN_ID -or
-                $gate.certificationSource -ne $env:GITHUB_SHA -or
+                $gate.certificationSource -ne $certificationSource -or
                 $gate.loadedEvidenceSha256 -ne (Get-FileHash "$dir/loaded-ui.json" -Algorithm SHA256).Hash) { throw "Invalid runtime evidence: $lane" }
           }
           New-Item -ItemType Directory -Force package | Out-Null
@@ -227,7 +232,7 @@ jobs:
             originalArtifact=15799920003
             libraryTests=221
             certificationRun=$env:GITHUB_RUN_ID
-            certificationSource=$env:GITHUB_SHA
+            certificationSource=$certificationSource
             hosts=$hosts
             crawler='76ba628c7f5894af282adaf9fca43e65ba3bfc9b'
             chronikologio='01dc4c867e2077fdc7cecc8819791d1ef450e5c1'
