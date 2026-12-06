@@ -47,7 +47,7 @@ class PlateScene:
                 if motion_claimed is None:motion_claimed=np.zeros((h,w),bool)
                 active=m>0
                 if np.any(motion_claimed & active):raise ValueError('motion field masks overlap')
-                obj['effect']=MotionLayer(self.base,m,flow_top=layer['flow_top'],flow_bottom=layer.get('flow_bottom'),cycles=layer.get('cycles',1))
+                obj['effect']=MotionLayer(self.base,m,flow_top=layer['flow_top'],flow_bottom=layer.get('flow_bottom'),cycles=layer.get('cycles',1),second_half_scale=layer.get('second_half_scale',1.0))
                 l,t,r,b=obj['effect'].roi;motion_area+=(r-l)*(b-t)
                 if motion_area>2*w*h:raise ValueError('motion field workspace exceeds two frame areas')
                 motion_claimed|=active;motion_count+=1

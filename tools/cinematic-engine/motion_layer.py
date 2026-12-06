@@ -5,7 +5,7 @@ import numpy as np
 from motion_fields import MotionField
 
 class MotionLayer:
-    def __init__(self, plate, mask, *, flow_top, flow_bottom=None, cycles=1):
+    def __init__(self, plate, mask, *, flow_top, flow_bottom=None, cycles=1, second_half_scale=1.0):
         if plate.dtype!=np.uint8 or plate.ndim!=3 or plate.shape[2]!=3:raise ValueError('BGR8 required')
         h,w=plate.shape[:2]
         if not 1<=w<=3840 or not 1<=h<=2160 or mask.shape!=(h,w):raise ValueError('invalid dimensions')
@@ -22,7 +22,7 @@ class MotionLayer:
         self.roi=(l,t,r,b);self.shape=plate.shape;self.cycles=cycles
         v=np.linspace(0,1,b-t,dtype=np.float32)[:,None,None]
         flow=np.broadcast_to(top[None,None,:]*(1-v)+bottom[None,None,:]*v,(b-t,r-l,2)).copy()
-        self.field=MotionField(plate[t:b,l:r],mask[t:b,l:r],flow,3600)
+        self.field=MotionField(plate[t:b,l:r],mask[t:b,l:r],flow,3600,second_half_scale)
         self.active=self.field.mask>0
     def apply(self,frame,t,duration):
         if frame.shape!=self.shape or frame.dtype!=np.uint8:raise ValueError('invalid target')

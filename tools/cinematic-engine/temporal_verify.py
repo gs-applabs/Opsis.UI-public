@@ -171,7 +171,9 @@ def motion_field_period(spec, duration):
         return None
     if any(type(c) is not int or not 1 <= c <= 30 for c in cycles):
         raise VerificationError("invalid cycles")
-    period = duration / (2 * math.gcd(*cycles))
+    # A layer with second_half_scale < 1 has content period of one full cycle; scale 1 (legacy) repeats every half cycle.
+    full = [x.get("cycles", 1) * (1 if 0 < x.get("second_half_scale", 1.0) < 1 else 2) for x in layers if x.get("mode") == "motion_fields"]
+    period = duration / math.gcd(*full)
     only = len(cycles) == len(layers)
     return {"motionFieldUniqueSeconds": period, "wholeRecipeUniqueSeconds": period if only else None,
             "otherLayersPresent": not only}
