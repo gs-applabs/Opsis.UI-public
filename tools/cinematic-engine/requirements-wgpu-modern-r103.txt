@@ -1,0 +1,3 @@
+# R103 optional isolated renderer candidate, NOT production.
+-r requirements-modern-r101.txt
+wgpu==0.33.0

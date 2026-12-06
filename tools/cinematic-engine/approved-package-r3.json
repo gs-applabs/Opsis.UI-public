@@ -1,0 +1,21 @@
+{
+  "approved": true,
+  "wallpaperId": "opsis-cinematic-mechanical-time",
+  "version": "R2",
+  "mediaSHA256": "b0fb3f5b024ed6a1fc250e6e395bc08ac01dc37adb59266f50223c201bf2ab40",
+  "packageStatus": "review-overlay-not-native-certified",
+  "rejectedIds": [
+    "cinematic-03",
+    "cinematic-11"
+  ],
+  "packages": {
+    "OPSIS-Wallpapers-1.4.6-Christmas-Volos-Mechanical-REVIEW-Bundle.zip": {
+      "bytes": 327746210,
+      "sha256": "3e789f0c1dc81a5fef9021e4a571b18fcd477f7dcf8830e751da15efca7f55c6"
+    },
+    "OPSIS-Wallpapers-1.4.6-Christmas-Volos-Mechanical-Overlay.zip": {
+      "bytes": 113000826,
+      "sha256": "4bd1655db3d5709d4e462a91e2eeffff2b8a9590074f65381ffdbd41855beefe"
+    }
+  }
+}

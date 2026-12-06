@@ -1,0 +1,5 @@
+# R25 NCNN integration
+
+Upstream: https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan and https://github.com/nihui/rife-ncnn-vulkan. Reviewed public README CLI syntax, not copied neural implementation. Releases v0.2.0 and 20221029 have no API asset digest; binaries/models are not downloaded or redistributed automatically. RIFE release is >400 MB. Require explicitly reviewed local bundle with manifest of every file SHA256, upstream commit, source, executable, model, modelDir, code/model license IDs and license files; licenseReviewed must be true. Real-ESRGAN supports GPU device >=0; RIFE supports explicit -1 CPU. No GPU activation in CPU-only mode. Output WebP lossless and JSON sidecar, no approved media. Single image / midpoint only, video sequencing remains open. Mock contract tests do not certify actual inference.
+
+The GPU contract test clears CPU-only mode only inside a mock subprocess context; it never runs the binary. Separate negative test verifies actual CPU-only guard. No real GPU inference in CI.

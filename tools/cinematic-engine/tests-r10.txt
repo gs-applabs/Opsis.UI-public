@@ -1,0 +1,18 @@
+test_absolute (test_r10.RegistryTests.test_absolute) ... ok
+test_approval (test_r10.RegistryTests.test_approval) ... ok
+test_duplicate (test_r10.RegistryTests.test_duplicate) ... ok
+test_fixture_not_release (test_r10.RegistryTests.test_fixture_not_release) ... ok
+test_hold (test_r10.RegistryTests.test_hold) ... ok
+test_missing_license (test_r10.RegistryTests.test_missing_license) ... ok
+test_no_provenance (test_r10.RegistryTests.test_no_provenance) ... ok
+test_rejected (test_r10.RegistryTests.test_rejected) ... ok
+test_tampered (test_r10.RegistryTests.test_tampered) ... ok
+test_tampered_media (test_r10.RegistryTests.test_tampered_media) ... ok
+test_traversal (test_r10.RegistryTests.test_traversal) ... ok
+test_valid (test_r10.RegistryTests.test_valid) ... ok
+test_wrong_approval (test_r10.RegistryTests.test_wrong_approval) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.008s
+
+OK

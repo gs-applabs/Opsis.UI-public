@@ -1,0 +1,8 @@
+# R97 — Repository inventory and model verification gate
+
+Date: 2026-12-04. Baseline: a2ce64597d993dc24102741a400feba91467eca4.
+Repository inventory: 412 tracked blobs on the cinematic branch, 351 on UI master, 669 on OPSIS main; OPSIS R96 model evidence revision 6fdd2dcb22663a9417285071f0c954ccfb4bebae has 685 blobs. Trees were not truncated. Inventory is not a line-by-line audit.
+Observed CI: UI 47319697431, R11 47319688036, R12 47319688066 failed; job logs returned 404 BlobNotFound. OPSIS public evidence 47320483348 queued with no artifacts at inspection. No cause of CI failure established.
+Changes: make CLI verify call the structural gate, add positive/negative subprocess regression tests and include R96 structural tests in R12 workflow triggers and execution. Inventory-only verify_model remains unchanged for existing callers. No changes to application DLL, approved media, or release versions. No inference claim.
+UI 0.6.1 remains a candidate; this branch still has project Version 0.6.0 and fixed AssemblyVersion 0.1.0.0. R93 and R94 workflows build an RC through overrides; Windows consumer execution still required. Separate integration/ui061-pass57-current diverges (2 ahead, 164 behind relative to baseline); do not merge wholesale. Preserve previous net10 and net11 releases, and test actual consumers before adoption.
+Remaining work: see PROGRESS.json (55/75 historical milestones, 73.33%, cinematic scope only); no increment until new verification. CE01 glTF extensions, CE03 breaking waves, CE05 visual/physical combustion, CE06 GPU parity/VRAM, CE07/08 reviewed model and quality, CE09 actual inference, CE10 rights/originality, CE11 visual approvals, CE13 installer migration/recovery, CE14 physical AI certification.

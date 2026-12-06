@@ -1,0 +1,48 @@
+{
+  "assets": [
+    {
+      "id": "khronos-fox",
+      "path": "fixtures/external/Fox.glb",
+      "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/e124e8d8d7330a5372bc2b4d00d39a4a9d7997ea/Models/Fox",
+      "sourceCommit": "e124e8d8d7330a5372bc2b4d00d39a4a9d7997ea",
+      "gitBlobSHA1": "1ef5c0d05658caea339680fe581aa2c8302b3365",
+      "license": "CC0-1.0 (model); CC-BY-4.0 (rigging, animation, conversion)",
+      "attribution": "PixelMannen (model, 2014); tomkranis (rigging and animation, 2014); AsoboStudio and scurest (glTF conversion, 2017)",
+      "clips": [
+        "Survey",
+        "Walk",
+        "Run"
+      ],
+      "node": 1,
+      "sourceBinaryRetrievedViaGitHubConnector": true,
+      "localRenderingTested": false,
+      "installerEligible": false,
+      "scope": "test-fixture",
+      "licenseFile": "fixtures/external/LICENSE.md"
+    },
+    {
+      "id": "khronos-animated-morph-cube",
+      "path": "fixtures/morph/AnimatedMorphCube.glb",
+      "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/e124e8d8d7330a5372bc2b4d00d39a4a9d7997ea/Models/AnimatedMorphCube",
+      "sourceCommit": "e124e8d8d7330a5372bc2b4d00d39a4a9d7997ea",
+      "gitBlobSHA1": "219d2ac524060e34f13d1253729f563cf76aca97",
+      "license": "CC0-1.0 (model); CC-BY-4.0 (metadata)",
+      "attribution": "Khronos glTF Sample Assets contributors; see accompanying upstream README and LICENSE",
+      "licenseFile": "fixtures/morph/LICENSE.md",
+      "scope": "test-fixture",
+      "installerEligible": false
+    },
+    {
+      "id": "khronos-simple-sparse-accessor",
+      "path": "fixtures/sparse/SimpleSparseAccessor.gltf",
+      "gitBlobSHA1": "ca69e2fa414a7b08f92b6190dfd66d0cc4771f22",
+      "sourceCommit": "e124e8d8d7330a5372bc2b4d00d39a4a9d7997ea",
+      "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/e124e8d8d7330a5372bc2b4d00d39a4a9d7997ea/Models/SimpleSparseAccessor",
+      "license": "CC-BY-4.0 (conservative: upstream README also mentions CC0)",
+      "licenseFile": "fixtures/sparse/LICENSE.md",
+      "attribution": "Marco Hutter (javagl), 2017; KhronosGroup glTF-Sample-Assets",
+      "scope": "test-fixture",
+      "installerEligible": false
+    }
+  ]
+}

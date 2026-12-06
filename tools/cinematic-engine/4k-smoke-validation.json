@@ -1,0 +1,30 @@
+{
+  "programs": [],
+  "stream_groups": [],
+  "streams": [
+    {
+      "codec_name": "vp9",
+      "width": 3840,
+      "height": 2160,
+      "r_frame_rate": "60/1",
+      "nb_read_frames": "60"
+    }
+  ],
+  "format": {
+    "duration": "1.000000"
+  },
+  "sha256": "fac37c4249d17046a72daf2e3dce41029e5ec254a12ff54794d94e26f5db7091",
+  "cadence": {
+    "timestampCount": 60,
+    "maxTimestampErrorSeconds": 0.00033333333333340764,
+    "firstPts": 0.0,
+    "lastPts": 0.983
+  },
+  "seam": {
+    "startAdjacentMAE": 0.04693158343434334,
+    "endAdjacentMAE": 0.05609310790896416,
+    "seamMAE": 0.050221193581819534,
+    "seamToAdjacentRatio": 0.974935094238104,
+    "manualVisualReviewRequired": true
+  }
+}

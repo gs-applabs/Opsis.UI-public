@@ -1,0 +1,32 @@
+# R130 research decision — clean-room photorealistic wallpaper architecture
+Date: 2026-12-05. Baseline R129 c56e50c9d9461daa329120770c2133ada93425bb. Research decision only; no new runtime certification, no fork, no modified approved assets or release.
+
+## Requirements
+1920x1080 minimum; 3840x2160 preferred; 60 fps; 30–60 seconds (1800–3600 frames); visually seamless motion; offline production without paid APIs or API keys. Distinguish native generated/rendered resolution and frame rate from reconstructed/upscaled/interpolated output. No automatic production approval from technical metrics.
+
+## Public behavior and architecture references
+- Google Veo 3.1: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/veo/3-1-generate — start/end images, short 4/6/8 second 24fps generation, extension as separate stage. Do not infer closed architecture.
+- Runway/Firefly: https://helpx.adobe.com/firefly/web/firefly-video-editor/generate-videos/generate-videos-using-runway-video-models.html — short segments, image conditioning.
+- Kling/Firefly: https://helpx.adobe.com/firefly/web/firefly-video-editor/generate-videos/generate-videos-using-kling.html — keyframes and clip assembly.
+- Motionleap: https://apps.apple.com/us/app/motionleap-3d-photo-animator/id1381206010 — motion arrows, anchor points, frozen masks.
+- Holynski et al., Animating Pictures with Eulerian Motion Fields: https://eulerian.cs.washington.edu/ — published stationary flow field, forward/backward feature warping and loop blending. Independent numerical implementation may reproduce the principle, not claim their learned feature network.
+- Unreal: https://dev.epicgames.com/documentation/en-us/unreal-engine/movie-render-graph-nodes-in-unreal-engine — render graph, temporal/spatial samples, tiling. Existing Cycles/PBR branch should be retained, not rewritten.
+- AMD HummingbirdXT: https://github.com/AMD-AGI/HummingbirdXT and https://rocm.blogs.amd.com/artificial-intelligence/hummingbirdxt/README.html — step distillation, lightweight VAE, long-video first-chunk anchor and bounded attention. XT I2V/T2V, XTX long-video variants; verify exact task interface and revision before use. Model card https://huggingface.co/amd/HummingbirdXT labels Apache-2.0; separately review every selected checkpoint, dependencies, code license and notices.
+- Wan first/last frame: https://huggingface.co/Wan-AI/Wan2.1-FLF2V-14B-720P — Apache-2.0 model card, 720p, heavy 14B model; no 16GB guarantee.
+- LTX: https://github.com/Lightricks/LTX-2 and https://huggingface.co/Lightricks/LTX-2.5 — current open weights, custom community license, not unconditional Apache; https://github.com/Lightricks/LTX-Desktop lists NVIDIA CUDA / Apple local paths, not native AMD desktop support.
+- FramePack: https://github.com/lllyasviel/FramePack — bounded packed temporal context, stated NVIDIA requirement; not first-choice AMD implementation.
+- LightX2V: https://github.com/ModelTC/lightx2v — ROCm support stated; verify exact Wan model and target GPU, no need to fork UI.
+- Loopy: https://github.com/WeChatCV/Loopy — loop-specific research/weights on Wan 2.2, not verified 30–60 sec/16GB.
+- AMD RX 7900 GRE 16 GB: https://www.amd.com/en/products/graphics/desktops/radeon/7000-series/amd-radeon-rx-7900-gre.html. Historical R115–R117 evidence: physical Vulkan and 4K60 AV1 encoding subset, not AI. Linux ROCm 7.2.1 matrix https://rocm.docs.amd.com/projects/radeon-ryzen/en/docs-7.2.1/docs/compatibility/compatibilityrad/native_linux/native_linux_compatibility.html includes GRE. WSL historical ROCm 6.4.2/PyTorch 2.6 matrix https://rocm.docs.amd.com/projects/radeon-ryzen/en/latest/docs/compatibility/compatibilityryz/wsl/wsl_compatibility.html includes GRE with specified WSL drivers; no claim newer driver/runtime/model tuple works. Do not alter drivers or install WSL automatically.
+
+## Reuse existing OPSIS source
+offline_ai.py legacy LTX image-to-video adapter, 8n+1 frames up to 257 and 1280 max dimension; not a modern long-video backend. sd_cpp_backend.py local image generator draft. ncnn_backend.py and ncnn_sequence.py existing Real-ESRGAN/RIFE contracts; no duplicate adapters unless necessary. plate.py already supports explicit masks and motion; extend with bounded spatially varying flow, stable anchor regions and bidirectional periodic warping instead of another entire renderer. Existing PBR/Cycles, Vulkan, publication, safe_runner, resource guards, quality and media validation remain. R125–R129 are optional postprocess/resource improvements, not proof of photorealism.
+
+## Decision and acceptance
+1. First deliver a real photorealistic reference plate with rights/provenance, animate local water/cloud/steam using original flow/anchor technique and periodic physical motion; test end-to-end FHD 60fps 30 seconds, then 60 seconds and 4K. Static plate alone cannot model arbitrary camera movement/occlusion/complex objects; require review.
+2. Separately acquire a reviewed AMD model bundle (Hummingbird XT I2V first, XTX only after task support confirmed) and run a real short local inference on a verified target runtime; record peak memory, actual device, resolution, frame count, timing and model revision. No automatic download/installation or cloud fallback. Compare output to existing LTX adapter. Reject if 16 GB unsupported or artifacts unacceptable.
+3. Extend long temporal motion with original scene anchors, overlap, drift/occlusion tests and final loop closure; no repeating identical short clips as a claim of unique 60s generation. Use existing RIFE and Real-ESRGAN only after real model/quality evidence; record native vs derived frames.
+4. Production gate: actual 1800 or 3600 decoded frames at 60fps, target dimensions, correct cadence, complete decode, seam plus internal temporal checks, manual visual review and rights. Independently validate final AV1/VP9 WebM and OPSIS playback, without touching approved catalog until admission.
+5. Clean-room functional reproduction: use public docs/papers and lawful public examples as specification; test outputs with our own inputs, independently write code, preserve third-party licenses and notices, no copied proprietary binaries/weights, no service access-control bypass, no fork. Commercial output observations do not disclose proprietary implementation.
+
+No new milestone count; 55/75 remains. This pass is research, no actual inference or new video. Stop speculative optimization-only work until production evidence exists.

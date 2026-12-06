@@ -1,0 +1,53 @@
+name: Cinematic R134 verification and QA bootstrap
+on:
+  push:
+    branches: [feat/cinematic-claude-r134]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  engine:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      OPSIS_CPU_ONLY: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: FFmpeg (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: '& "$env:GITHUB_WORKSPACE/.github/scripts/install-ffmpeg-windows.ps1"'
+      - name: FFmpeg (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: python -m pip install numpy==2.2.6 opencv-python-headless==4.12.0.88
+      - name: Verification, bootstrap, host-contract and photographic motion tests
+        working-directory: tools/cinematic-engine
+        run: python -m unittest -v test_r134_temporal test_r134_qa test_r134_motion_period test_r30_host test_r131_motion_fields test_r132_motion_layer test_r132_plate_motion
+  current-host-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: gs-applabs/Opsis
+          ref: bc12af448c1e187dae786c6ce087c5499026aef8
+          path: host
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python3 tools/cinematic-engine/host_playback_contract.py --host-root host --contract tools/cinematic-engine/host-playback-u151.json
+      - run: node --test host/tests/WallpaperIdle.test.cjs

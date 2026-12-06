@@ -1,0 +1,682 @@
+{
+  "source": {
+    "scope": "112 recovered add-on entries; Standard inventory and additional preview packs not audited in this pass",
+    "sourceSHA256": "dd1f8d02f22487ceb0dfe032d64dede8439259f724efcf242eec3510626326d6",
+    "count": 112,
+    "method": "Manual semantic review of all manifest descriptions; not image similarity certification"
+  },
+  "entries": [
+    {
+      "id": "opsis-100-001",
+      "folder": "abstract-01-helix-loom",
+      "name": "OPSIS Abstract 01 — Helix Loom",
+      "description": "Luminous wire helices twist in three dimensional space. Offline, animated Canvas wallpaper; no third-party dependencies."
+    },
+    {
+      "id": "opsis-100-002",
+      "folder": "abstract-02-kinetic-origami",
+      "name": "OPSIS Abstract 02 — Kinetic Origami",
+      "description": "Folded matte-paper facets breathe, rotate and cast soft shadows. Offline, animated Canvas wallpaper; no third-party dependencies."
+    },
+    {
+      "id": "opsis-100-003",
+      "folder": "abstract-03-topographic-bloom",
+      "name": "OPSIS Abstract 03 — Topographic Bloom",
+      "description": "Contour lines undulate as a slowly changing geographic relief. Offline, animated Canvas wallpaper; no third-party dependencies."
+    },
+    {
+      "id": "opsis-100-004",
+      "folder": "abstract-04-ferrofluid-halo",
+      "name": "OPSIS Abstract 04 — Ferrofluid Halo",
+      "description": "Magnetized black-metal spikes pulse around a levitating core. Offline, animated Canvas wallpaper; no third-party dependencies."
+    },
+    {
+      "id": "opsis-100-005",
+      "folder": "abstract-05-modular-cells",
+      "name": "OPSIS Abstract 05 — Modular Cells",
+      "description": "A field of precise hexagonal modules rises in rhythmic waves. Offline, animated Canvas wallpaper; no third-party dependencies."
+    },
+    {
+      "id": "opsis-100-006",
+      "folder": "abstract-06-bauhaus-orbit",
+      "name": "OPSIS Abstract 06 — Bauhaus Orbit",
+      "description": "Bold modernist discs and geometric arcs orbit in perfect balance. Offline, animated Canvas wallpaper; no third-party dependencies."
+    },
+    {
+      "id": "opsis-100-007",
+      "folder": "abstract-07-moire-chamber",
+      "name": "OPSIS Abstract 07 — Moiré Chamber",
+      "description": "Two intricate line lattices drift into mesmerizing interference. Offline, animated Canvas wallpaper; no third-party dependencies."
+    },
+    {
+      "id": "opsis-100-008",
+      "folder": "abstract-08-liquid-mercury",
+      "name": "OPSIS Abstract 08 — Liquid Mercury",
+      "description": "Reflective chrome droplets float and merge in an impossible fluid ballet. Offline, animated Canvas wallpaper; no third-party dependencies."
+    },
+    {
+      "id": "opsis-100-009",
+      "folder": "abstract-09-particle-choreography",
+      "name": "OPSIS Abstract 09 — Particle Choreography",
+      "description": "Hundreds of tiny points draw an evolving sculptural constellation. Offline, animated Canvas wallpaper; no third-party dependencies."
+    },
+    {
+      "id": "opsis-100-010",
+      "folder": "abstract-10-cymatic-sand",
+      "name": "OPSIS Abstract 10 — Cymatic Sand",
+      "description": "Fine grains organize into mathematical standing-wave patterns. Offline, animated Canvas wallpaper; no third-party dependencies."
+    },
+    {
+      "id": "ancient-rome-320",
+      "folder": "ancient-rome-320",
+      "name": "ancient-rome-320",
+      "description": ""
+    },
+    {
+      "id": "opsis-100-041",
+      "folder": "city-41-rainlight-passage",
+      "name": "OPSIS City / Night 41 — Rainlight Passage",
+      "description": "Neon signs, atmospheric rain and living puddle reflections in a narrow midnight passage. Fully offline interactive Canvas artwork; no external dependencies, tracking or persistent storage."
+    },
+    {
+      "id": "opsis-100-042",
+      "folder": "city-42-last-tram",
+      "name": "OPSIS City / Night 42 — Last Tram",
+      "description": "A warmly lit heritage tram rolls down an imagined hillside city street. Fully offline interactive Canvas artwork; no external dependencies, tracking or persistent storage."
+    },
+    {
+      "id": "opsis-100-043",
+      "folder": "city-43-port-of-glass",
+      "name": "OPSIS City / Night 43 — Port of Glass",
+      "description": "Cargo cranes, illuminated windows and a slowly crossing ferry reflect on dark water. Fully offline interactive Canvas artwork; no external dependencies, tracking or persistent storage."
+    },
+    {
+      "id": "opsis-100-044",
+      "folder": "city-44-art-deco-midnight",
+      "name": "OPSIS City / Night 44 — Art Deco Midnight",
+      "description": "Stepped skyscrapers, a glowing moon and moving rooftop searchlight. Fully offline interactive Canvas artwork; no external dependencies, tracking or persistent storage."
+    },
+    {
+      "id": "opsis-100-045",
+      "folder": "city-45-lantern-district",
+      "name": "OPSIS City / Night 45 — Lantern District",
+      "description": "Lanterns swing over a bustling market with layered canopies and crowds. Fully offline interactive Canvas artwork; no external dependencies, tracking or persistent storage."
+    },
+    {
+      "id": "opsis-100-046",
+      "folder": "city-46-expressway-pulse",
+      "name": "OPSIS City / Night 46 — Expressway Pulse",
+      "description": "Aerial urban traffic flows along interlocking illuminated freeways. Fully offline interactive Canvas artwork; no external dependencies, tracking or persistent storage."
+    },
+    {
+      "id": "opsis-100-047",
+      "folder": "city-47-platform-zero",
+      "name": "OPSIS City / Night 47 — Platform Zero",
+      "description": "A silver subway train crosses an elegant, tiled midnight platform. Fully offline interactive Canvas artwork; no external dependencies, tracking or persistent storage."
+    },
+    {
+      "id": "opsis-100-048",
+      "folder": "city-48-canal-after-hours",
+      "name": "OPSIS City / Night 48 — Canal After Hours",
+      "description": "Tall canal houses, a low boat and dancing reflections under the moon. Fully offline interactive Canvas artwork; no external dependencies, tracking or persistent storage."
+    },
+    {
+      "id": "opsis-100-049",
+      "folder": "city-49-snowbound-square",
+      "name": "OPSIS City / Night 49 — Snowbound Square",
+      "description": "A clock tower glows above a quiet Nordic-inspired town during falling snow. Fully offline interactive Canvas artwork; no external dependencies, tracking or persistent storage."
+    },
+    {
+      "id": "opsis-100-050",
+      "folder": "city-50-skybridge-megacity",
+      "name": "OPSIS City / Night 50 — Skybridge Megacity",
+      "description": "Layered skyscrapers, aerial bridges and drifting night-time drones. Fully offline interactive Canvas artwork; no external dependencies, tracking or persistent storage."
+    },
+    {
+      "id": "eu-amsterdam",
+      "folder": "eu-amsterdam",
+      "name": "eu-amsterdam",
+      "description": ""
+    },
+    {
+      "id": "eu-berlin",
+      "folder": "eu-berlin",
+      "name": "eu-berlin",
+      "description": ""
+    },
+    {
+      "id": "eu-brussels",
+      "folder": "eu-brussels",
+      "name": "eu-brussels",
+      "description": ""
+    },
+    {
+      "id": "eu-budapest",
+      "folder": "eu-budapest",
+      "name": "eu-budapest",
+      "description": ""
+    },
+    {
+      "id": "eu-lisbon",
+      "folder": "eu-lisbon",
+      "name": "eu-lisbon",
+      "description": ""
+    },
+    {
+      "id": "eu-london",
+      "folder": "eu-london",
+      "name": "eu-london",
+      "description": ""
+    },
+    {
+      "id": "eu-prague",
+      "folder": "eu-prague",
+      "name": "eu-prague",
+      "description": ""
+    },
+    {
+      "id": "eu-vienna",
+      "folder": "eu-vienna",
+      "name": "eu-vienna",
+      "description": ""
+    },
+    {
+      "id": "opsis-100-081",
+      "folder": "fantasy-81-astral-gate",
+      "name": "OPSIS 81 — Astral Gate",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Fantasy. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-100-082",
+      "folder": "fantasy-82-crystal-kingdom",
+      "name": "OPSIS 82 — Crystal Kingdom",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Fantasy. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-100-083",
+      "folder": "fantasy-83-floating-isles",
+      "name": "OPSIS 83 — Floating Isles",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Fantasy. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-100-084",
+      "folder": "fantasy-84-starlit-portal",
+      "name": "OPSIS 84 — Starlit Portal",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Fantasy. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-100-085",
+      "folder": "fantasy-85-moonstone-citadel",
+      "name": "OPSIS 85 — Moonstone Citadel",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Fantasy. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-100-086",
+      "folder": "fantasy-86-enchanted-spires",
+      "name": "OPSIS 86 — Enchanted Spires",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Fantasy. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-100-087",
+      "folder": "fantasy-87-arcane-gyroscope",
+      "name": "OPSIS 87 — Arcane Gyroscope",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Fantasy. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-100-088",
+      "folder": "fantasy-88-celestial-palace",
+      "name": "OPSIS 88 — Celestial Palace",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Fantasy. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-100-089",
+      "folder": "fantasy-89-dream-forest",
+      "name": "OPSIS 89 — Dream Forest",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Fantasy. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-100-090",
+      "folder": "fantasy-90-dragon-crown",
+      "name": "OPSIS 90 — Dragon Crown",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Fantasy. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-100-100",
+      "folder": "greek3d-100-santorini-oia",
+      "name": "OPSIS 100 — Santorini Oia",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Greek Landmarks. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-100-091",
+      "folder": "greek3d-91-athens-parthenon",
+      "name": "OPSIS 91 — Athens Parthenon",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Greek Landmarks. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-100-092",
+      "folder": "greek3d-92-thessaloniki-white-tower",
+      "name": "OPSIS 92 — Thessaloniki White Tower",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Greek Landmarks. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-100-093",
+      "folder": "greek3d-93-rio-antirrio-bridge",
+      "name": "OPSIS 93 — Rio Antirrio Bridge",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Greek Landmarks. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-100-094",
+      "folder": "greek3d-94-patras-lighthouse",
+      "name": "OPSIS 94 — Patras Lighthouse",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Greek Landmarks. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-100-095",
+      "folder": "greek3d-95-delphi-sanctuary",
+      "name": "OPSIS 95 — Delphi Sanctuary",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Greek Landmarks. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-100-096",
+      "folder": "greek3d-96-meteora-monasteries",
+      "name": "OPSIS 96 — Meteora Monasteries",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Greek Landmarks. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-100-097",
+      "folder": "greek3d-97-rhodes-fortress",
+      "name": "OPSIS 97 — Rhodes Fortress",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Greek Landmarks. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-100-098",
+      "folder": "greek3d-98-chania-venetian-lighthouse",
+      "name": "OPSIS 98 — Chania Venetian Lighthouse",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Greek Landmarks. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-100-099",
+      "folder": "greek3d-99-mykonos-windmills",
+      "name": "OPSIS 99 — Mykonos Windmills",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Greek Landmarks. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-100-051",
+      "folder": "minimal-51-porcelain-balance",
+      "name": "OPSIS 51 — Porcelain Balance",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Minimal. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-100-052",
+      "folder": "minimal-52-obsidian-monoliths",
+      "name": "OPSIS 52 — Obsidian Monoliths",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Minimal. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-100-053",
+      "folder": "minimal-53-orbiting-pebbles",
+      "name": "OPSIS 53 — Orbiting Pebbles",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Minimal. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-100-054",
+      "folder": "minimal-54-folded-horizon",
+      "name": "OPSIS 54 — Folded Horizon",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Minimal. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-100-055",
+      "folder": "minimal-55-zen-resonance",
+      "name": "OPSIS 55 — Zen Resonance",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Minimal. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-100-056",
+      "folder": "minimal-56-floating-arches",
+      "name": "OPSIS 56 — Floating Arches",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Minimal. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-100-057",
+      "folder": "minimal-57-paper-helix",
+      "name": "OPSIS 57 — Paper Helix",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Minimal. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-100-058",
+      "folder": "minimal-58-glass-stacks",
+      "name": "OPSIS 58 — Glass Stacks",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Minimal. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-100-059",
+      "folder": "minimal-59-sandstone-totems",
+      "name": "OPSIS 59 — Sandstone Totems",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Minimal. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-100-060",
+      "folder": "minimal-60-eclipse-geometry",
+      "name": "OPSIS 60 — Eclipse Geometry",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Minimal. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-100-011",
+      "folder": "nature-11-alpine-mist",
+      "name": "OPSIS Nature 11 — Alpine Mist",
+      "description": "Layered blue alpine peaks, drifting valley fog and distant birds. Offline Canvas landscape; no third-party dependencies."
+    },
+    {
+      "id": "opsis-100-012",
+      "folder": "nature-12-coral-cathedral",
+      "name": "OPSIS Nature 12 — Coral Cathedral",
+      "description": "Underwater reef architecture, floating particles and swimming tropical fish. Offline Canvas landscape; no third-party dependencies."
+    },
+    {
+      "id": "opsis-100-013",
+      "folder": "nature-13-desert-wind",
+      "name": "OPSIS Nature 13 — Desert Wind",
+      "description": "Sunset dune sea with moving wind-carved sand and drifting dust. Offline Canvas landscape; no third-party dependencies."
+    },
+    {
+      "id": "opsis-100-014",
+      "folder": "nature-14-redwood-canopy",
+      "name": "OPSIS Nature 14 — Redwood Canopy",
+      "description": "Towering forest trunks, foliage, sunbeams and slowly falling leaves. Offline Canvas landscape; no third-party dependencies."
+    },
+    {
+      "id": "opsis-100-015",
+      "folder": "nature-15-glacier-cavern",
+      "name": "OPSIS Nature 15 — Glacier Cavern",
+      "description": "Translucent ice cave, shimmering frozen surfaces and rippling water. Offline Canvas landscape; no third-party dependencies."
+    },
+    {
+      "id": "opsis-100-016",
+      "folder": "nature-16-mangrove-moonrise",
+      "name": "OPSIS Nature 16 — Mangrove Moonrise",
+      "description": "Moonlit mangrove roots and drifting fireflies above reflective tidal water. Offline Canvas landscape; no third-party dependencies."
+    },
+    {
+      "id": "opsis-100-017",
+      "folder": "nature-17-waterfall-gorge",
+      "name": "OPSIS Nature 17 — Waterfall Gorge",
+      "description": "Cascading water through a moss-green gorge with drifting spray. Offline Canvas landscape; no third-party dependencies."
+    },
+    {
+      "id": "opsis-100-018",
+      "folder": "nature-18-lotus-wetland",
+      "name": "OPSIS Nature 18 — Lotus Wetland",
+      "description": "Lotus flowers, pond ripples, reeds and colorful dragonflies at dawn. Offline Canvas landscape; no third-party dependencies."
+    },
+    {
+      "id": "opsis-100-019",
+      "folder": "nature-19-volcanic-crater",
+      "name": "OPSIS Nature 19 — Volcanic Crater",
+      "description": "Glowing lava fissures, volcanic plumes and floating embers. Offline Canvas landscape; no third-party dependencies."
+    },
+    {
+      "id": "opsis-100-020",
+      "folder": "nature-20-savanna-dawn",
+      "name": "OPSIS Nature 20 — Savanna Dawn",
+      "description": "Distant acacia silhouettes, golden grass and a slow-moving animal herd. Offline Canvas landscape; no third-party dependencies."
+    },
+    {
+      "id": "opsis-100-071",
+      "folder": "neon3d-71-photon-arcade",
+      "name": "OPSIS 71 — Photon Arcade",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Neon. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-100-072",
+      "folder": "neon3d-72-luminous-cathedral",
+      "name": "OPSIS 72 — Luminous Cathedral",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Neon. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-100-073",
+      "folder": "neon3d-73-laser-bloom",
+      "name": "OPSIS 73 — Laser Bloom",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Neon. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-100-074",
+      "folder": "neon3d-74-vector-tunnel",
+      "name": "OPSIS 74 — Vector Tunnel",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Neon. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-100-075",
+      "folder": "neon3d-75-ultraviolet-city",
+      "name": "OPSIS 75 — Ultraviolet City",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Neon. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-100-076",
+      "folder": "neon3d-76-prismatic-pulse",
+      "name": "OPSIS 76 — Prismatic Pulse",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Neon. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-100-077",
+      "folder": "neon3d-77-neon-lattice",
+      "name": "OPSIS 77 — Neon Lattice",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Neon. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-100-078",
+      "folder": "neon3d-78-electric-bloom",
+      "name": "OPSIS 78 — Electric Bloom",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Neon. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-100-079",
+      "folder": "neon3d-79-synthwave-matrix",
+      "name": "OPSIS 79 — Synthwave Matrix",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Neon. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-100-080",
+      "folder": "neon3d-80-hologram-cascade",
+      "name": "OPSIS 80 — Hologram Cascade",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Neon. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-christmas-spectrum",
+      "folder": "opsis-christmas-spectrum",
+      "name": "opsis-christmas-spectrum",
+      "description": ""
+    },
+    {
+      "id": "opsis-glass-signature",
+      "folder": "opsis-glass-signature",
+      "name": "opsis-glass-signature",
+      "description": ""
+    },
+    {
+      "id": "opsis-spectrum-water-ripples",
+      "folder": "opsis-spectrum-water-ripples",
+      "name": "opsis-spectrum-water-ripples",
+      "description": ""
+    },
+    {
+      "id": "opsis-100-031",
+      "folder": "space-31-event-horizon",
+      "name": "OPSIS Space 31 — Event Horizon",
+      "description": "Lens-bending glow, orbiting accretion rings and gravitational particle arcs. Fully offline interactive Canvas artwork; no network, analytics, tracking or persistent storage."
+    },
+    {
+      "id": "opsis-100-032",
+      "folder": "space-32-nebula-nursery",
+      "name": "OPSIS Space 32 — Nebula Nursery",
+      "description": "Turbulent lavender, cyan and rose nebula cloud with bright newborn stars. Fully offline interactive Canvas artwork; no network, analytics, tracking or persistent storage."
+    },
+    {
+      "id": "opsis-100-033",
+      "folder": "space-33-ringed-exoplanet",
+      "name": "OPSIS Space 33 — Ringed Exoplanet",
+      "description": "Ringed gas giant with cloud bands, moving moons and parallax. Fully offline interactive Canvas artwork; no network, analytics, tracking or persistent storage."
+    },
+    {
+      "id": "opsis-100-034",
+      "folder": "space-34-asteroid-ballet",
+      "name": "OPSIS Space 34 — Asteroid Ballet",
+      "description": "Hundreds of drifting asteroids with perspective, shading and cursor repulsion. Fully offline interactive Canvas artwork; no network, analytics, tracking or persistent storage."
+    },
+    {
+      "id": "opsis-100-035",
+      "folder": "space-35-titan-aurora",
+      "name": "OPSIS Space 35 — Titan Aurora",
+      "description": "Curtains of polar light reflect over a dark alien lake. Fully offline interactive Canvas artwork; no network, analytics, tracking or persistent storage."
+    },
+    {
+      "id": "opsis-100-036",
+      "folder": "space-36-orbital-station",
+      "name": "OPSIS Space 36 — Orbital Station",
+      "description": "Rotating orbital station, photovoltaic wings and atmospheric Earthrise. Fully offline interactive Canvas artwork; no network, analytics, tracking or persistent storage."
+    },
+    {
+      "id": "opsis-100-037",
+      "folder": "space-37-binary-suns",
+      "name": "OPSIS Space 37 — Binary Suns",
+      "description": "Twin luminous stellar bodies with flowing matter streams. Fully offline interactive Canvas artwork; no network, analytics, tracking or persistent storage."
+    },
+    {
+      "id": "opsis-100-038",
+      "folder": "space-38-comet-passage",
+      "name": "OPSIS Space 38 — Comet Passage",
+      "description": "Turquoise comet and streaming dust approaching a distant star. Fully offline interactive Canvas artwork; no network, analytics, tracking or persistent storage."
+    },
+    {
+      "id": "opsis-100-039",
+      "folder": "space-39-lunar-gateway",
+      "name": "OPSIS Space 39 — Lunar Gateway",
+      "description": "Exploration rover beneath dramatic Earthrise above lunar ridgelines. Fully offline interactive Canvas artwork; no network, analytics, tracking or persistent storage."
+    },
+    {
+      "id": "opsis-100-040",
+      "folder": "space-40-cosmic-web",
+      "name": "OPSIS Space 40 — Cosmic Web",
+      "description": "Cosmic filaments, luminous galaxy nodes and flowing photons. Fully offline interactive Canvas artwork; no network, analytics, tracking or persistent storage."
+    },
+    {
+      "id": "opsis-100-021",
+      "folder": "tech-21-silicon-nexus",
+      "name": "OPSIS Tech 21 — Silicon Nexus",
+      "description": "A luminous microprocessor dispatches packets through an intricate multilayer printed circuit board. Animated, entirely offline Canvas scene with no tracking."
+    },
+    {
+      "id": "opsis-100-022",
+      "folder": "tech-22-neural-atlas",
+      "name": "OPSIS Tech 22 — Neural Atlas",
+      "description": "Biological-inspired dendrites pass glowing neural impulses between synthetic neurons. Animated, entirely offline Canvas scene with no tracking."
+    },
+    {
+      "id": "opsis-100-023",
+      "folder": "tech-23-datacenter-afterglow",
+      "name": "OPSIS Tech 23 — Datacenter Afterglow",
+      "description": "Perspective server racks, cooling fans and reactive LEDs in a nocturnal data hall. Animated, entirely offline Canvas scene with no tracking."
+    },
+    {
+      "id": "opsis-100-024",
+      "folder": "tech-24-holographic-engine",
+      "name": "OPSIS Tech 24 — Holographic Engine",
+      "description": "A transparent rotating engine blueprint floats inside engineering hologram projections. Animated, entirely offline Canvas scene with no tracking."
+    },
+    {
+      "id": "opsis-100-025",
+      "folder": "tech-25-quantum-register",
+      "name": "OPSIS Tech 25 — Quantum Register",
+      "description": "Three glowing Bloch spheres show dynamic qubit vectors, entanglement links and gate pulses. Animated, entirely offline Canvas scene with no tracking."
+    },
+    {
+      "id": "opsis-100-026",
+      "folder": "tech-26-radar-observatory",
+      "name": "OPSIS Tech 26 — Radar Observatory",
+      "description": "An emerald rotating radar sweep discovers moving targets across a technical tracking grid. Animated, entirely offline Canvas scene with no tracking."
+    },
+    {
+      "id": "opsis-100-027",
+      "folder": "tech-27-mechanical-logic",
+      "name": "OPSIS Tech 27 — Mechanical Logic",
+      "description": "Interlocking brass and gunmetal gears transfer energy through kinetic pistons. Animated, entirely offline Canvas scene with no tracking."
+    },
+    {
+      "id": "opsis-100-028",
+      "folder": "tech-28-optical-backbone",
+      "name": "OPSIS Tech 28 — Optical Backbone",
+      "description": "Colour-coded photon packets fly through curved glass-fibre routes between network hubs. Animated, entirely offline Canvas scene with no tracking."
+    },
+    {
+      "id": "opsis-100-029",
+      "folder": "tech-29-terminal-observatory",
+      "name": "OPSIS Tech 29 — Terminal Observatory",
+      "description": "A modular mission control console displays live commands, data matrices and scrolling metrics. Animated, entirely offline Canvas scene with no tracking."
+    },
+    {
+      "id": "opsis-100-030",
+      "folder": "tech-30-nanofactory",
+      "name": "OPSIS Tech 30 — Nanofactory",
+      "description": "Tiny precision robot arms assemble illuminated microchips across a silicon production bed. Animated, entirely offline Canvas scene with no tracking."
+    },
+    {
+      "id": "opsis-100-061",
+      "folder": "weather3d-61-thunderhead-observatory",
+      "name": "OPSIS 61 — Thunderhead Observatory",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Weather. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-100-062",
+      "folder": "weather3d-62-crystal-snowstorm",
+      "name": "OPSIS 62 — Crystal Snowstorm",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Weather. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-100-063",
+      "folder": "weather3d-63-cyclone-eye",
+      "name": "OPSIS 63 — Cyclone Eye",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Weather. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-100-064",
+      "folder": "weather3d-64-rainfront-coast",
+      "name": "OPSIS 64 — Rainfront Coast",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Weather. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-100-065",
+      "folder": "weather3d-65-aurora-curtain",
+      "name": "OPSIS 65 — Aurora Curtain",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Weather. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-100-066",
+      "folder": "weather3d-66-fog-valley",
+      "name": "OPSIS 66 — Fog Valley",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Weather. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-100-067",
+      "folder": "weather3d-67-hailstorm-laboratory",
+      "name": "OPSIS 67 — Hailstorm Laboratory",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Weather. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-100-068",
+      "folder": "weather3d-68-sunrise-cloudburst",
+      "name": "OPSIS 68 — Sunrise Cloudburst",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Weather. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-100-069",
+      "folder": "weather3d-69-monsoon-glass",
+      "name": "OPSIS 69 — Monsoon Glass",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Weather. Real mesh geometry; no online assets."
+    },
+    {
+      "id": "opsis-100-070",
+      "folder": "weather3d-70-dust-devil",
+      "name": "OPSIS 70 — Dust Devil",
+      "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Weather. Real mesh geometry; no online assets."
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "baselineRevision": "339b7d772e054cbdf2356501d08bb41b8c759bd6",
+  "sourceRevision": "c1692fc5c8a9d10b7105fb60f658384aba223684",
+  "newTestsImplemented": 18,
+  "ci": [
+    {
+      "run_id": 46859583872,
+      "jobs": [
+        {
+          "id": 143384990433,
+          "name": "runner (ubuntu-latest)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 143384990798,
+          "name": "runner (windows-latest)",
+          "status": "in_progress",
+          "conclusion": null
+        }
+      ]
+    },
+    {
+      "run_id": 46859832618,
+      "jobs": [
+        {
+          "id": 143385872020,
+          "name": "runner (windows-latest)",
+          "status": "queued",
+          "conclusion": null
+        },
+        {
+          "id": 143385872498,
+          "name": "runner (ubuntu-latest)",
+          "status": "queued",
+          "conclusion": null
+        }
+      ]
+    }
+  ],
+  "fixture": {
+    "id": "khronos-simple-sparse-accessor",
+    "sourceCommit": "e124e8d8d7330a5372bc2b4d00d39a4a9d7997ea",
+    "verifiedGitBlobSHA1": "ca69e2fa414a7b08f92b6190dfd66d0cc4771f22",
+    "licenseBlobSHA1": "acf84878f5f50fc21592e761327426749017c250",
+    "readmeBlobSHA1": "fb9395245598a0638eaa1c3859abc1b3c34eacde",
+    "scope": "test-fixture",
+    "installerEligible": false,
+    "license": "CC-BY-4.0 retained conservatively due inconsistent upstream metadata"
+  },
+  "physicalGPUCertified": false,
+  "productionMediaChanged": false
+}

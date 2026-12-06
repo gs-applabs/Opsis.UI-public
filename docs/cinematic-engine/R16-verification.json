@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "sourceRevision": "27edd43cc87bdaa5ec4aeef6014a9b531b34dbf1",
+  "workflowRun": 46858464757,
+  "previousR15Run": 46857099386,
+  "results": [
+    {
+      "platform": "Windows",
+      "job": 143381095548,
+      "artifact": 15592162705,
+      "archiveCRCVerified": true,
+      "tests": 171,
+      "skipped": 0,
+      "testsElapsedSeconds": 6.116,
+      "requiredChecksPassed": 7,
+      "optionalChecksPassed": 1,
+      "availableRAMBytes": 5565095936,
+      "fhd": {
+        "width": 1920,
+        "height": 1080,
+        "fps": 60,
+        "decodedFrames": 60,
+        "durationSeconds": 1,
+        "elapsedSeconds": 6.75,
+        "sha256": "8d6e3225ce2ce72299312ba168c28674fccbbed8cc7b66b9e04ba99b18dd950e"
+      }
+    },
+    {
+      "platform": "Linux",
+      "job": 143381094720,
+      "artifact": 15592351857,
+      "archiveCRCVerified": true,
+      "tests": 171,
+      "skipped": 0,
+      "testsElapsedSeconds": 4.037,
+      "requiredChecksPassed": 7,
+      "availableRAMBytes": 7352795136,
+      "fhd": {
+        "width": 1920,
+        "height": 1080,
+        "fps": 60,
+        "decodedFrames": 60,
+        "durationSeconds": 1,
+        "elapsedSeconds": 7.88,
+        "sha256": "fc3772cb403954a54268c31ef095e3e92f0a032fae5bef50a60fcc72b096569d"
+      }
+    }
+  ],
+  "tile": {
+    "width": 256,
+    "height": 256,
+    "maxPixelsPerTile": 65536,
+    "full4KPixels": 8294400,
+    "wholeFrameCoverageTestPassed": true,
+    "peakProcessMemoryMeasured": false
+  },
+  "scope": {
+    "cpuOnly": true,
+    "physicalAMD": false,
+    "actualAIInference": false,
+    "nativePlayback": false,
+    "nativeInstaller": false,
+    "newFullDuration4K": false,
+    "approvedMediaChanged": false
+  }
+}
