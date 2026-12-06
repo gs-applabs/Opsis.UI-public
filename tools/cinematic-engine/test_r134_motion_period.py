@@ -48,7 +48,9 @@ class RealMotionPeriodTests(unittest.TestCase):
         new = dict(mode="motion_fields", cycles=1, second_half_scale=0.6)
         self.assertEqual(motion_field_period(dict(layers=[new]), 30)["wholeRecipeUniqueSeconds"], 30)
         legacy = dict(mode="motion_fields", cycles=3)
-        self.assertEqual(motion_field_period(dict(layers=[new, legacy]), 30)["wholeRecipeUniqueSeconds"], 5)
+        self.assertEqual(motion_field_period(dict(layers=[new, legacy]), 30)["wholeRecipeUniqueSeconds"], 30)
+        two = dict(mode="motion_fields", cycles=2, second_half_scale=0.6)
+        self.assertEqual(motion_field_period(dict(layers=[two, legacy]), 30)["wholeRecipeUniqueSeconds"], 15)
 
 if __name__ == "__main__":
     unittest.main()

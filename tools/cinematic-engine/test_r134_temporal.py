@@ -160,7 +160,7 @@ class MotionPeriodTests(unittest.TestCase):
             spec.loader.exec_module(module)
         field = object.__new__(module.MotionField)
         field.plate = None; field.x = _Value(3); field.y = _Value(0); field.flow = _Value(2.5)
-        field.base = _Value(40); field.mask = _Value(1)
+        field.base = _Value(40); field.mask = _Value(1); field.second_half_scale = 1.0
         return field
 
     def test_actual_motion_field_repeats_every_half_cycle(self):
