@@ -51,3 +51,32 @@ jobs:
           node-version: '22'
       - run: python3 tools/cinematic-engine/host_playback_contract.py --host-root host --contract tools/cinematic-engine/host-playback-u151.json
       - run: node --test host/tests/WallpaperIdle.test.cjs
+  quick-suite:
+    # Informational: full CPU-only discovery of every test_*.py; optional native-backend tests are expected to skip or fail on missing tools.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    continue-on-error: true
+    env:
+      OPSIS_CPU_ONLY: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: FFmpeg (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: '& "$env:GITHUB_WORKSPACE/.github/scripts/install-ffmpeg-windows.ps1"'
+      - name: FFmpeg (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: python -m pip install numpy==2.2.6 opencv-python-headless==4.12.0.88 scipy
+      - name: Discover all tests
+        working-directory: tools/cinematic-engine
+        run: python -m unittest discover -p "test_*.py"
