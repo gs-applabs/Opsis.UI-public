@@ -26,7 +26,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Build and execute independent STA WPF smoke
-        shell: pwsh
+        shell: powershell
         run: |
           New-Item -ItemType Directory -Force wpf-evidence | Out-Null
           dotnet build tests/Opsis.UI.Wpf.Smoke/Opsis.UI.Wpf.Smoke.csproj -c Release -m:1 --nologo
@@ -41,7 +41,7 @@ jobs:
           if (!(Select-String -Path wpf-evidence/smoke.txt -SimpleMatch 'Visual audit: 40 render captures and contrast/automation PASS' -Quiet)) { throw 'Missing visual audit evidence' }
           if (@(Get-ChildItem wpf-evidence/visual/*.png).Count -ne 40) { throw 'Incomplete DPI evidence' }
       - name: Verify tested DLL identity and stage candidate
-        shell: pwsh
+        shell: powershell
         run: |
           $dll = (Resolve-Path src/Opsis.UI.Wpf/bin/Release/net11.0-windows/Opsis.UI.Wpf.dll).Path
           $tested = 'tests/Opsis.UI.Wpf.Smoke/bin/Release/net11.0-windows/Opsis.UI.Wpf.dll'
@@ -60,7 +60,7 @@ jobs:
           path: consumer
           persist-credentials: false
       - name: Build Chronikologio 2.0 against exact candidate binary
-        shell: pwsh
+        shell: powershell
         run: |
           if ((git -C consumer rev-parse HEAD).Trim() -ne $env:CHRON_REF) { throw 'Wrong consumer source' }
           $p = 'consumer/src/Chronikologio.Wpf/Chronikologio.Wpf.csproj'
@@ -72,7 +72,7 @@ jobs:
           if ((Get-FileHash "$out/Opsis.UI.Wpf.dll" -Algorithm SHA256).Hash -ne $hash) { throw 'Consumer DLL mismatch' }
           if (Test-Path "$out/Opsis.UI.dll") { throw 'Unexpected WinForms shared library in WPF output' }
       - name: Execute actual WPF consumer smoke
-        shell: pwsh
+        shell: powershell
         run: |
           $env:CHRON_WPF_RENDER_DIR = Join-Path $PWD 'consumer-render'
           $env:CHRON_VERIFY_CULTURAL_PACK = '1'
@@ -125,7 +125,7 @@ jobs:
             tests: wpf/OptimizerWpf.Tests/OptimizerWpf.Tests.csproj
           - app: Kombos-development
             repository: gs-applabs/Kombos
-            revision: 840f68e7e3bb6fc7e278d7df11e587edabd8cc22
+            revision: 3d7050baa0546f68e3b31c1ad50c5388dec7a1b0
             project: Kombos.csproj
             tests: Kombos.Tests/Kombos.Tests.csproj
           - app: HELLENIKA-development
@@ -154,7 +154,7 @@ jobs:
         with:
           dotnet-version: 11.0.x
       - name: Validate exact source and tested DLL package
-        shell: pwsh
+        shell: powershell
         env:
           EXPECTED_REVISION: ${{ matrix.revision }}
         run: |
@@ -173,7 +173,7 @@ jobs:
           python-version: '3.12'
       - name: Prepare existing PGK synthetic fixture
         if: matrix.pgk == true
-        shell: pwsh
+        shell: powershell
         working-directory: consumer
         run: |
           python -m pip install -r tools/requirements-build.txt
@@ -189,7 +189,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'HELLENIKA fixture failed' }
           if (!(Test-Path Hellenika.Desktop.Wpf/Data/hellenika-content.zip)) { throw 'Missing generated corpus' }
       - name: Build actual application adoption branch
-        shell: pwsh
+        shell: powershell
         env:
           PROJECT: ${{ matrix.project }}
         run: |
@@ -207,7 +207,7 @@ jobs:
           [ordered]@{source=(git -C consumer rev-parse HEAD).Trim();sha256=$hash;copies=$copies.Count;scope='Consumer build and exact binary copy checks'} | ConvertTo-Json | Set-Content integration-evidence/build.json
       - name: Run PGK native WPF reader smoke with exact candidate
         if: matrix.pgk == true
-        shell: pwsh
+        shell: powershell
         run: |
           $exe = Get-ChildItem consumer/PGK.Desktop.Wpf/bin/Release -Recurse -Filter PGK.Desktop.Wpf.exe |
             Where-Object { $_.DirectoryName -notmatch '[\\/]ref[\\/]' } | Select-Object -First 1
@@ -221,7 +221,7 @@ jobs:
           }
       - name: Run existing application tests
         if: matrix.tests != ''
-        shell: pwsh
+        shell: powershell
         env:
           TEST_PROJECT: ${{ matrix.tests }}
         run: |
