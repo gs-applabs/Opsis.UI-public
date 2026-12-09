@@ -11,13 +11,23 @@ public class GlassSettingsPage : SettingsPage
     private readonly FlatComboBox mode = new(), baseTheme = new(), tier = new();
     private readonly FlatButton tint = new() { AutoSize = false }, accent = new() { AutoSize = false }, useThemeAccent = new() { AutoSize = false };
     private readonly FlatSlider intensity = new(), blur = new(), radius = new(), rim = new(), shadow = new(), glossy = new();
-    private readonly FlatComboBox preset = new();
+    private readonly FlatComboBox preset = new(), materialPreset = new();
+    private readonly FlatSlider dispersion = new(), microtexture = new(), interactive = new();
+    private readonly CheckBox adaptiveAccent = new() { AutoSize = true };
+    private readonly FlatButton importProfile = new() { Text = "Import", AutoSize = false },
+        exportProfile = new() { Text = "Export", AutoSize = false };
+    private readonly GlassPanel materialSample = new() { Height = 68, Dock = DockStyle.Top };
     private readonly SettingsRow modeRow = new();
-    private readonly string[] baseKeys = { "dark", "light", "midnight", "forest", "dawn", "contrast" };
+    private readonly string[] baseKeys = { "dark", "light", "midnight", "forest", "dawn", "contrast", "signatureglass" };
     private bool loading;
+    private readonly bool applyGlobally;
 
-    public GlassSettingsPage(GlassSettings settings)
+    public GlassSettingsPage(GlassSettings settings) : this(settings, true) { }
+
+    /// <summary>False provides a staged editor with a local live preview.</summary>
+    public GlassSettingsPage(GlassSettings settings, bool applyGlobally)
     {
+        this.applyGlobally = applyGlobally;
         this.settings = settings ?? throw new ArgumentNullException(nameof(settings));
         Build();
         Load();
@@ -59,6 +69,28 @@ public class GlassSettingsPage : SettingsPage
         effects.Add(adv);
         AddPageCard(effects);
 
+        var materials = new SettingsCard { Title = "Signature material" };
+        materials.Add(new SettingsRow { Title = "Material preset", Editor = Sized(materialPreset) });
+        materials.Add(new SettingsRow { Title = "Chromatic rim", Editor = Range(dispersion, 0, 100) });
+        materials.Add(new SettingsRow { Title = "Microtexture", Editor = Range(microtexture, 0, 100) });
+        materials.Add(new SettingsRow { Title = "Interactive light", Editor = Range(interactive, 0, 100) });
+        materials.Add(new SettingsRow { Title = "Wallpaper accent", Editor = adaptiveAccent });
+        materials.Add(new SettingsRow { Title = "Profile JSON", Editor = Pair(importProfile, exportProfile) });
+        materials.Add(new SettingsRow { Title = "Surface preview", Editor = materialSample });
+        AddPageCard(materials);
+        materialPreset.SelectedIndexChanged += (_, _) =>
+        {
+            if (loading || materialPreset.SelectedIndex <= 0) return;
+            GlassMaterialProfiles.ApplyTo(settings, GlassMaterialProfiles.Create(GlassMaterialProfiles.Names[materialPreset.SelectedIndex - 1]));
+            Load(); Commit();
+        };
+        Hook(dispersion, v => settings.Dispersion = v);
+        Hook(microtexture, v => settings.Microtexture = v);
+        Hook(interactive, v => settings.InteractiveLight = v);
+        adaptiveAccent.CheckedChanged += (_, _) => { if (!loading) { settings.AdaptiveAccent = adaptiveAccent.Checked; Commit(); } };
+        importProfile.Click += (_, _) => TransferProfile(false);
+        exportProfile.Click += (_, _) => TransferProfile(true);
+
         mode.SelectedIndexChanged += (_, _) => { if (!loading) { settings.Mode = mode.SelectedIndex == 1 ? "Glass" : "Solid"; Commit(); } };
         baseTheme.SelectedIndexChanged += (_, _) => { if (!loading && baseTheme.SelectedIndex >= 0) { settings.BaseTheme = baseKeys[baseTheme.SelectedIndex]; Commit(); } };
         tier.SelectedIndexChanged += (_, _) => { if (!loading) { settings.Tier = new[] { "Auto", "Low", "Medium", "High" }[Math.Max(0, tier.SelectedIndex)]; Commit(); } };
@@ -72,6 +104,30 @@ public class GlassSettingsPage : SettingsPage
         Hook(radius, v => settings.CornerRadius = v);
         Hook(rim, v => settings.RimLight = v);
         Hook(shadow, v => settings.Shadow = v);
+    }
+
+    private void TransferProfile(bool export)
+    {
+        using FileDialog dialog = export ? new SaveFileDialog { FileName = "signature-material.json", OverwritePrompt = true } : new OpenFileDialog { CheckFileExists = true };
+        dialog.Filter = "Material profile (*.json)|*.json";
+        if (dialog.ShowDialog(FindForm()) != DialogResult.OK) return;
+        try
+        {
+            if (export) File.WriteAllText(dialog.FileName, GlassMaterialProfiles.Export(settings));
+            else
+            {
+                using var stream = File.OpenRead(dialog.FileName);
+                if (stream.Length > 16384) throw new InvalidDataException("Material profile exceeds 16 KiB.");
+                using var reader = new StreamReader(stream);
+                var chars = new char[16385];
+                int count = reader.ReadBlock(chars, 0, chars.Length);
+                var imported = GlassMaterialProfiles.Import(new string(chars, 0, count));
+                GlassMaterialProfiles.ApplyTo(settings, imported);
+                Load(); Commit();
+            }
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or System.Text.Json.JsonException)
+        { ThemedMessageBox.Show(ex.Message, "Material profile", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
     }
 
     private void AddPageCard(SettingsCard c) => AddCard(c);
@@ -115,10 +171,10 @@ public class GlassSettingsPage : SettingsPage
         try
         {
             mode.SetItems(new[] { OpsisStrings.T("ui.theme.solid"), OpsisStrings.T("ui.theme.glass") }, settings.ModeValue == GlassMode.Glass ? 1 : 0);
-            var names = new[] { OpsisStrings.T("ui.theme.dark"), OpsisStrings.T("ui.theme.light"), "Midnight", "Forest", "Dawn", "Contrast" };
-            baseTheme.SetItems(names, Math.Max(0, Array.IndexOf(baseKeys, settings.BaseTheme.ToLowerInvariant())));
+            var names = new[] { OpsisStrings.T("ui.theme.dark"), OpsisStrings.T("ui.theme.light"), "Midnight", "Forest", "Dawn", "Contrast", "Signature Glass" };
+            baseTheme.SetItems(names, Math.Max(0, Array.IndexOf(baseKeys, (settings.BaseTheme ?? "dark").ToLowerInvariant())));
             tier.SetItems(new[] { OpsisStrings.T("ui.auto"), OpsisStrings.T("ui.low"), OpsisStrings.T("ui.balanced"), OpsisStrings.T("ui.high") },
-                Math.Max(0, Array.IndexOf(new[] { "auto", "low", "medium", "high" }, settings.Tier.ToLowerInvariant())));
+                Math.Max(0, Array.IndexOf(new[] { "auto", "low", "medium", "high" }, (settings.Tier ?? "Auto").ToLowerInvariant())));
             tint.Text = settings.TintColor;
             tint.BackColor = GlassSettings.ParseColor(settings.TintColor, Color.Gray);
             accent.Text = settings.AccentColor ?? OpsisStrings.T("ui.auto");
@@ -130,6 +186,12 @@ public class GlassSettingsPage : SettingsPage
             radius.Value = Math.Clamp(settings.CornerRadius, 0, 24);
             rim.Value = Math.Clamp(settings.RimLight, 0, 100);
             shadow.Value = Math.Clamp(settings.Shadow, 0, 100);
+            materialPreset.SetItems(new[] { "Custom" }.Concat(GlassMaterialProfiles.Names).ToArray(), 0);
+            dispersion.Value = Math.Clamp(settings.Dispersion, 0, 100);
+            microtexture.Value = Math.Clamp(settings.Microtexture, 0, 100);
+            interactive.Value = Math.Clamp(settings.InteractiveLight, 0, 100);
+            adaptiveAccent.Checked = settings.AdaptiveAccent;
+            RefreshSample();
             UpdateReason();
         }
         finally { loading = false; }
@@ -143,9 +205,17 @@ public class GlassSettingsPage : SettingsPage
             : "";
     }
 
+    private void RefreshSample()
+    {
+        var state = GlassState.Resolve(settings);
+        var palette = OpsisThemes.TryGet(settings.BaseTheme) ?? OpsisPalette.Dark;
+        materialSample.PreviewTheme = state.Active ? new GlassTheme(palette, settings,state) : palette;
+    }
+
     private void Commit()
     {
-        GlassManager.Apply(settings);
+        if (applyGlobally) GlassManager.Apply(settings);
+        RefreshSample();
         UpdateReason();
         SettingsChanged?.Invoke(this, EventArgs.Empty);
     }

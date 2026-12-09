@@ -1,0 +1,157 @@
+using System.Runtime.InteropServices;
+
+namespace Opsis.UI.Composition;
+
+/// <summary>
+/// Optional binding for an existing desktop widget/form. Does not change its TransparencyKey,
+/// BackColor, Opacity, input handling, or settings. The caller must switch its own foreground
+/// to transparent pixels only while Active is true and restore the previous opaque look on false.
+/// One host owns one binding per form; never use alongside the legacy pane binder.
+/// All methods, events and disposal belong to the creating UI thread.
+/// </summary>
+public sealed class CompositionPaneBinding : IDisposable
+{
+    private readonly Form form;
+    private readonly CompositionGlassRenderer renderer;
+    private readonly Func<GlassState> state;
+    private readonly Func<GlassState, CompositionGlassStyle> style;
+    private readonly Func<bool> enabled;
+    private PaneWindow? window;
+    private CompositionGlassPane? pane;
+    private bool disposed, active;
+    private long lastFrame;
+    private int queued;
+
+    public CompositionPaneBinding(Form form, CompositionGlassRenderer renderer,
+        Func<GlassState> state, Func<GlassState, CompositionGlassStyle> style, Func<bool> enabled)
+    {
+        this.form = form ?? throw new ArgumentNullException(nameof(form));
+        this.renderer = renderer ?? throw new ArgumentNullException(nameof(renderer));
+        this.state = state ?? throw new ArgumentNullException(nameof(state));
+        this.style = style ?? throw new ArgumentNullException(nameof(style));
+        this.enabled = enabled ?? throw new ArgumentNullException(nameof(enabled));
+        renderer.CheckThread();
+        form.HandleCreated += Changed;
+        form.HandleDestroyed += HandleDestroyed;
+        form.LocationChanged += Changed;
+        form.SizeChanged += Changed;
+        form.VisibleChanged += Changed;
+        form.Disposed += FormDisposed;
+    }
+
+    public bool Active => active;
+    public event Action<bool>? ActiveChanged;
+
+    private void SetActive(bool value)
+    {
+        if (active == value) return;
+        active = value;
+        ActiveChanged?.Invoke(value);
+    }
+
+    private void Changed(object? sender, EventArgs args) => QueueSync();
+    private void HandleDestroyed(object? sender, EventArgs args) => Release();
+    private void FormDisposed(object? sender, EventArgs args) => Dispose();
+
+    // Geometry changes can arrive in a burst during drag or DPI changes.
+    private void QueueSync()
+    {
+        if (disposed || form.IsDisposed || !form.IsHandleCreated ||
+            Interlocked.Exchange(ref queued, 1) != 0) return;
+        try { form.BeginInvoke(new Action(() => { Interlocked.Exchange(ref queued, 0); Sync(); })); }
+        catch (InvalidOperationException) { Interlocked.Exchange(ref queued, 0); }
+    }
+
+    /// <summary>Call after host quality/visibility changes; no polling is performed.</summary>
+    public bool Sync()
+    {
+        renderer.CheckThread();
+        if (disposed) return false;
+        var current = state();
+        if (form.IsDisposed || form.Disposing || !form.IsHandleCreated || !form.Visible ||
+            form.WindowState == FormWindowState.Minimized || !enabled() || !current.Active ||
+            current.Tier == GlassTier.Low || GlassEnvironment.HighContrast)
+        { Release(); return false; }
+
+        if (!renderer.IsReady)
+        {
+            Release();
+            if (!renderer.TryRecover()) return false;
+        }
+        if (pane is not { IsAttached: true })
+        {
+            Release();
+            window = new PaneWindow();
+            pane = renderer.Attach(window.Handle);
+            if (pane == null) { Release(); return false; }
+        }
+        var bounds = form.Bounds;
+        if (!pane.Render(bounds.Size, style(current))) { Release(); return false; }
+        // Insert immediately below the foreground form, without activation.
+        if (!SetWindowPos(window!.Handle, form.Handle, bounds.X, bounds.Y, bounds.Width, bounds.Height,
+            0x0010u | 0x0040u)) { Release(); return false; }
+        SetActive(true);
+        return true;
+    }
+
+    /// <summary>Optional host-supplied crop of the wallpaper behind this form.
+    /// Returns false when throttled, inactive, or unavailable. No ownership transfer.</summary>
+    public bool SubmitBackdrop(Image? frame)
+    {
+        renderer.CheckThread();
+        if (!Active || pane == null) return false;
+        var current = state();
+        if (!current.Active || current.Tier == GlassTier.Low) { Release(); return false; }
+        long now = Environment.TickCount64;
+        if (frame != null && now - lastFrame < (current.Tier == GlassTier.High ? 100 : 200)) return false;
+        lastFrame = now;
+        if (!pane.SetBackdrop(frame)) { Release(); return false; }
+        return Sync();
+    }
+
+    private void Release()
+    {
+        SetActive(false); // restore foreground first
+        pane?.Dispose(); pane = null;
+        window?.Dispose(); window = null;
+        lastFrame = 0;
+        Interlocked.Exchange(ref queued, 0);
+    }
+
+    public void Dispose()
+    {
+        renderer.CheckThread();
+        if (disposed) return;
+        disposed = true;
+        form.HandleCreated -= Changed;
+        form.HandleDestroyed -= HandleDestroyed;
+        form.LocationChanged -= Changed;
+        form.SizeChanged -= Changed;
+        form.VisibleChanged -= Changed;
+        form.Disposed -= FormDisposed;
+        Release();
+    }
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int width, int height, uint flags);
+
+    private sealed class PaneWindow : NativeWindow, IDisposable
+    {
+        public PaneWindow() => CreateHandle(new CreateParams
+        {
+            Caption = "Opsis Signature Glass",
+            Style = unchecked((int)0x80000000),
+            // NOREDIRECTIONBITMAP, NOACTIVATE, TOOLWINDOW, TRANSPARENT.
+            ExStyle = 0x00200000 | 0x08000000 | 0x00000080 | 0x00000020,
+            Width = 1, Height = 1
+        });
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == 0x84) { m.Result = (IntPtr)(-1); return; } // HTTRANSPARENT
+            if (m.Msg == 0x21) { m.Result = (IntPtr)3; return; } // MA_NOACTIVATE
+            base.WndProc(ref m);
+        }
+        public void Dispose() { if (Handle != IntPtr.Zero) DestroyHandle(); }
+    }
+}

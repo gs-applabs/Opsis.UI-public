@@ -112,6 +112,22 @@
   --opsis-radius: 10px;
 }
 
+:root[data-opsis-ui-theme="signatureglass"] {
+  --opsis-background: #071424;
+  --opsis-surface: #112B43;
+  --opsis-border: #4782A9;
+  --opsis-text: #F5FAFF;
+  --opsis-text-muted: #9EBFD6;
+  --opsis-accent: #7EDBFF;
+  --opsis-space-1: 4px;
+  --opsis-space-2: 8px;
+  --opsis-space-3: 12px;
+  --opsis-space-4: 16px;
+  --opsis-space-5: 24px;
+  --opsis-space-6: 32px;
+  --opsis-radius: 10px;
+}
+
 /* The host opts in using classes; these never style bare HTML elements. */
 .opsis-ui6-card { background: var(--opsis-surface); color: var(--opsis-text);
   border: 1px solid var(--opsis-border); border-radius: var(--opsis-radius);

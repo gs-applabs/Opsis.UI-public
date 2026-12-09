@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PALETTE_SOURCE = ROOT / "src/Opsis.UI/OpsisTheme.cs"
 NAMED_SOURCE = ROOT / "src/Opsis.UI/OpsisThemes.cs"
 OUT = ROOT / "design"
-NAMES = ("dark", "light", "midnight", "forest", "dawn", "contrast")
+NAMES = ("dark", "light", "midnight", "forest", "dawn", "contrast", "signatureglass")
 FIELDS = ("background", "surface", "border", "text", "textMuted", "accent")
 VERSION = "0.6.0"
 

@@ -64,6 +64,15 @@
       "text": "#FFFFFF",
       "textMuted": "#C8C8C8",
       "accent": "#FFDD00"
+    },
+    "signatureglass": {
+      "isDark": true,
+      "background": "#071424",
+      "surface": "#112B43",
+      "border": "#4782A9",
+      "text": "#F5FAFF",
+      "textMuted": "#9EBFD6",
+      "accent": "#7EDBFF"
     }
   }
 }

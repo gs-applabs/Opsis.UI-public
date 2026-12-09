@@ -19,12 +19,16 @@ public static class OpsisThemes
     public static OpsisPalette Contrast { get; } = new(true, Color.Black, Color.FromArgb(14, 14, 14), Color.White,
         Color.White, Color.FromArgb(200, 200, 200), Color.FromArgb(255, 221, 0));
 
+    public static OpsisPalette SignatureGlass { get; } = new(true, Color.FromArgb(7, 20, 36), Color.FromArgb(17, 43, 67), Color.FromArgb(71, 130, 169),
+        Color.FromArgb(245, 250, 255), Color.FromArgb(158, 191, 214), Color.FromArgb(126, 219, 255));
+
     /// <summary>The names of the full palettes with their own accent (besides plain dark and light).</summary>
-    public static IReadOnlyList<string> Named { get; } = new[] { "Midnight", "Forest", "Dawn", "Contrast" };
+    public static IReadOnlyList<string> Named { get; } = new[] { "Midnight", "Forest", "Dawn", "Contrast", "SignatureGlass" };
 
     /// <summary>The palette of a name (case-insensitive: "midnight", "Dark", "light"), or null.</summary>
     public static OpsisPalette? TryGet(string? name) => name?.ToLowerInvariant() switch
     {
+        "signatureglass" => SignatureGlass,
         "midnight" => Midnight,
         "forest" => Forest,
         "dawn" => Dawn,

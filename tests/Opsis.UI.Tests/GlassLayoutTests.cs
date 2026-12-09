@@ -165,6 +165,95 @@ public sealed class GlassLayoutTests
         Assert.Equal("Glass", s.Mode); // the choice itself is not part of either reset
     }
 
+    [Fact]
+    public void SignaturePresetUsesExistingGlassPolicyAndContrast() => WithEnv(true, false, true, GlassTier.High, () =>
+    {
+        var settings = GlassSettings.CreateSignature();
+        Assert.Same(OpsisThemes.SignatureGlass, OpsisThemes.TryGet(settings.BaseTheme));
+        var state = GlassState.Resolve(settings);
+        Assert.True(state.Active);
+        Assert.Equal(BackdropKind.Acrylic, state.Backdrop);
+        var theme = new GlassTheme(OpsisThemes.SignatureGlass, settings, state);
+        Assert.True(Contrast.Ratio(theme.Text, theme.Surface) >= 4.5);
+        Assert.True(Contrast.Ratio(theme.OnAccent, theme.Accent) >= 4.5);
+        settings.ReducedEffects = true;
+        Assert.False(GlassState.Resolve(settings).Active);
+    });
+
+    [Fact]
+    public void InvalidNumericTierCannotBypassMachinePolicy() => WithEnv(true, false, true, GlassTier.Medium, () =>
+    {
+        Assert.Equal(GlassTier.Medium, GlassState.Resolve(Glass("-99")).Tier);
+        Assert.Equal(GlassTier.Medium, GlassState.Resolve(Glass("99")).Tier);
+    });
+
+    [Fact]
+    public void LayeredFormDoesNotEnableSystemBackdrop() => WithEnv(true, false, true, GlassTier.High, () => Sta.Run(() =>
+    {
+        var calls = new List<int>();
+        GlassBackdrop.Recorder = (_, a, v) => { if (a == 38) calls.Add(v); };
+        try
+        {
+            using var form = new Form { TransparencyKey = Color.Magenta };
+            var original = form.BackColor;
+            Assert.False(GlassBackdrop.Apply(form, GlassState.Resolve(Glass()), true));
+            Assert.Equal(1, calls.Last());
+            Assert.Equal(original, form.BackColor);
+        }
+        finally { GlassBackdrop.Recorder = null; }
+    }));
+
+    [Fact]
+    public void RuntimeCeilingsOverrideExplicitHighTier() => WithEnv(true, false, true, GlassTier.High, () =>
+    {
+        try
+        {
+            GlassEnvironment.RuntimeLimitsProvider = () => new(BatterySaver: true);
+            Assert.Equal(GlassTier.Low, GlassState.Resolve(Glass("High")).Tier);
+            Assert.Equal(BackdropKind.None, GlassState.Resolve(Glass("High")).Backdrop);
+            GlassEnvironment.RuntimeLimitsProvider = () => new(Fullscreen: true);
+            Assert.Equal(GlassTier.Low, GlassState.Resolve(Glass("High")).Tier);
+            GlassEnvironment.RuntimeLimitsProvider = () => new(GpuUnavailable: true);
+            Assert.Equal(GlassTier.Medium, GlassState.Resolve(Glass("High")).Tier);
+            GlassEnvironment.RuntimeLimitsProvider = () => new(Locked: true);
+            Assert.Equal(GlassOffReason.SessionUnavailable, GlassState.Resolve(Glass()).Reason);
+            GlassEnvironment.RuntimeLimitsProvider = () => throw new InvalidOperationException();
+            Assert.False(GlassState.Resolve(Glass()).Active);
+            GlassEnvironment.RuntimeLimitsProvider = () => new();
+            Assert.Equal(GlassTier.High, GlassState.Resolve(Glass()).Tier);
+        }
+        finally { GlassEnvironment.RuntimeLimitsProvider = null; }
+    });
+
+    [Fact]
+    public void RunningAnimationHonorsReducedMotion() => Sta.Run(() =>
+    {
+        var old = OpsisMotion.EnabledOverride;
+        var tween = new Tween();
+        try
+        {
+            OpsisMotion.EnabledOverride = true;
+            tween.Loop(100, true, .25f);
+            Assert.True(tween.Running);
+            OpsisMotion.Step(225);
+            Assert.InRange(tween.Value, .57f, .59f);
+            OpsisMotion.EnabledOverride = false;
+            OpsisMotion.Step(16);
+            Assert.False(tween.Running);
+            Assert.Equal(.25f, tween.Value);
+        }
+        finally { tween.Stop(); OpsisMotion.EnabledOverride = old; }
+    });
+
+    [Fact]
+    public void SmallRoundedControlsKeepValidGeometry() => Sta.Run(() =>
+    {
+        using var shape = FlatDraw.Rounded(new Rectangle(0, 0, 4, 3), 36);
+        var bounds = shape.GetBounds();
+        Assert.InRange(bounds.Width, 0f, 4.01f);
+        Assert.InRange(bounds.Height, 0f, 3.01f);
+    });
+
     // ---- backdrop
     [Theory]
     [InlineData(GlassTier.High, 3)]
