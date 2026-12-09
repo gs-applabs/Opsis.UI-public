@@ -125,12 +125,12 @@ jobs:
             tests: wpf/OptimizerWpf.Tests/OptimizerWpf.Tests.csproj
           - app: Kombos-development
             repository: gs-applabs/Kombos
-            revision: fdd54a203cc9af10679566294b0a9de67fcde6b7
+            revision: 840f68e7e3bb6fc7e278d7df11e587edabd8cc22
             project: Kombos.csproj
             tests: Kombos.Tests/Kombos.Tests.csproj
           - app: HELLENIKA-development
             repository: gs-applabs/HELLENIKA
-            revision: cf806052c10d79253aa539e01ac34928a302e63c
+            revision: b032babbd49d1a767d283e123d93402e4bc4ba0f
             project: Hellenika.Desktop.Wpf/Hellenika.Desktop.Wpf.csproj
             tests: tests/Hellenika.Tests/Hellenika.Tests.csproj
           - app: PGK-public-development
@@ -165,10 +165,10 @@ jobs:
           Expand-Archive $zip candidate
           $manifest = Get-Content candidate/manifest.json -Raw | ConvertFrom-Json
           $dll = (Resolve-Path candidate/Opsis.UI.Wpf.dll).Path
-          if ($manifest.targetFramework -ne 'net11.0-windows' -or $manifest.version -ne '0.6.1' -or (Get-FileHash $dll -Algorithm SHA256).Hash -ne $manifest.sha256) { throw 'Wrong candidate DLL' }
+          if ($manifest.source -ne $env:GITHUB_SHA -or [string]$manifest.run -ne $env:GITHUB_RUN_ID -or $manifest.targetFramework -ne 'net11.0-windows' -or $manifest.version -ne '0.6.1' -or (Get-FileHash $dll -Algorithm SHA256).Hash -ne $manifest.sha256) { throw 'Wrong candidate DLL' }
           New-Item -ItemType Directory -Force integration-evidence | Out-Null
       - uses: actions/setup-python@v5
-        if: matrix.pgk == true
+        if: matrix.pgk == true || matrix.app == 'HELLENIKA-development'
         with:
           python-version: '3.12'
       - name: Prepare existing PGK synthetic fixture
@@ -180,13 +180,22 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'PGK build dependencies failed' }
           python tests/make_ci_fixture.py
           if ($LASTEXITCODE -ne 0) { throw 'PGK fixture failed' }
+      - name: Prepare HELLENIKA synthetic CI corpus
+        if: matrix.app == 'HELLENIKA-development'
+        shell: powershell
+        working-directory: consumer
+        run: |
+          python tests/make_ci_fixture.py
+          if ($LASTEXITCODE -ne 0) { throw 'HELLENIKA fixture failed' }
+          if (!(Test-Path Hellenika.Desktop.Wpf/Data/hellenika-content.zip)) { throw 'Missing generated corpus' }
       - name: Build actual application adoption branch
         shell: pwsh
         env:
           PROJECT: ${{ matrix.project }}
         run: |
           $dll = (Resolve-Path candidate/Opsis.UI.Wpf.dll).Path
-          dotnet build "consumer/$env:PROJECT" -c Release "-p:OpsisWpfDll=$dll" -m:1 --nologo
+          $hash = (Get-FileHash $dll -Algorithm SHA256).Hash
+          dotnet build "consumer/$env:PROJECT" -c Release "-p:OpsisWpfDll=$dll" -p:OpsisWpfCertification=true "-p:OpsisWpfExpectedSha256=$hash" -m:1 --nologo
           if ($LASTEXITCODE -ne 0) { throw 'Consumer build failed' }
           $project = Get-Item "consumer/$env:PROJECT"
           $hash = (Get-FileHash $dll -Algorithm SHA256).Hash
@@ -218,8 +227,13 @@ jobs:
         run: |
           $dll = (Resolve-Path candidate/Opsis.UI.Wpf.dll).Path
           $out = (Resolve-Path integration-evidence).Path
-          dotnet test "consumer/$env:TEST_PROJECT" -c Release "-p:OpsisWpfDll=$dll" -m:1 --nologo --logger "trx;LogFileName=consumer.trx" --results-directory $out
+          $hash = (Get-FileHash $dll -Algorithm SHA256).Hash
+          dotnet test "consumer/$env:TEST_PROJECT" -c Release "-p:OpsisWpfDll=$dll" -p:OpsisWpfCertification=true "-p:OpsisWpfExpectedSha256=$hash" -m:1 --nologo --logger "trx;LogFileName=consumer.trx" --results-directory $out
           if ($LASTEXITCODE -ne 0) { throw 'Consumer tests failed' }
+          $testDir = (Get-Item "consumer/$env:TEST_PROJECT").Directory.FullName
+          $copies = @(Get-ChildItem "$testDir/bin/Release" -Recurse -Filter Opsis.UI.Wpf.dll)
+          if ($copies.Count -eq 0) { throw 'Missing WPF DLL in test output' }
+          foreach ($copy in $copies) { if ((Get-FileHash $copy.FullName -Algorithm SHA256).Hash -ne $hash) { throw 'Test DLL mismatch' } }
           [xml]$trx = Get-Content integration-evidence/consumer.trx -Raw
           $c = $trx.TestRun.ResultSummary.Counters
           if ([int]$c.total -lt 1 -or [int]$c.passed -ne [int]$c.total) { throw 'Incomplete test evidence' }

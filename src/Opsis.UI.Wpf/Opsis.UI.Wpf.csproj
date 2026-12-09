@@ -11,7 +11,7 @@
     <PackageId>Opsis.UI.Wpf</PackageId>
     <IsPackable>true</IsPackable>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <RepositoryUrl>https://github.com/gs-applabs/Opsis.UI</RepositoryUrl>
+    <RepositoryUrl>https://github.com/gs-applabs/Opsis.UI-public</RepositoryUrl>
     <Description>Shared WPF design resources for the Opsis family.</Description>
   </PropertyGroup>
   <ItemGroup>
