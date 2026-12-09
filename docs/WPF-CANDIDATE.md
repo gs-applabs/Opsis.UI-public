@@ -1,0 +1,3 @@
+# Opsis.UI.Wpf 0.6.1 (.NET 11) candidate
+
+The WPF library is based on the already public MIT-licensed vendored WPF sources in gs-applabs/san-shmera at c1b0814b16ec66357533e8322e42361aa9a8cb2b, with additive WPF improvements authored for the 0.6.1 development. The public WinForms main branch and 0.6.1 release are unchanged. This branch builds only WPF and tests public consumer adoption branches. The final candidate requires private consumer certification before stable status. No private source, logs, credentials or application data are included. Offscreen render and churn measurements are not physical monitor or application idle performance certificates.

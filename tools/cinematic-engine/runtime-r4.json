@@ -1,0 +1,12 @@
+{
+  "ffmpeg": true,
+  "ffprobe": true,
+  "blender": false,
+  "cv2": true,
+  "numpy": true,
+  "trimesh": true,
+  "torch": true,
+  "diffusers": false,
+  "cuda": false,
+  "local_ai_ready": false
+}

@@ -1,0 +1,33 @@
+{
+  "programs": [],
+  "stream_groups": [],
+  "streams": [
+    {
+      "codec_name": "vp9",
+      "width": 1920,
+      "height": 1080,
+      "r_frame_rate": "60/1",
+      "nb_read_frames": "120"
+    }
+  ],
+  "format": {
+    "duration": "2.000000"
+  },
+  "sha256": "f88de8f3dcd4ee146b06ef637295539b8aca52533c5628e12f8ed6fa5256657b",
+  "cadence": {
+    "timestampCount": 120,
+    "maxTimestampErrorSeconds": 0.00033333333333351867,
+    "firstPts": 0.0,
+    "lastPts": 1.983
+  },
+  "seam": {
+    "startAdjacentMAE": 0.002463991753757,
+    "endAdjacentMAE": 0.006710391025990248,
+    "seamMAE": 0.009400719776749611,
+    "seamToAdjacentRatio": 0.9400719776749611,
+    "manualVisualReviewRequired": true
+  },
+  "fixture": "locally constructed multi-primitive textured skinned model and HDR map",
+  "elapsedSeconds": 3.74,
+  "wallpaperApproved": false
+}

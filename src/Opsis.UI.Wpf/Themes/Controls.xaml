@@ -1,0 +1,452 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Explicit opt-in; never restyle native controls globally. -->
+  <Style x:Key="OpsisWpfKeyboardFocus" TargetType="Control">
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Control">
+          <Border BorderBrush="{DynamicResource OpsisFocusBrush}" BorderThickness="2"
+                  CornerRadius="3" Margin="1" IsHitTestVisible="False"/>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+  <Style x:Key="OpsisWpfButton" TargetType="Button">
+    <Setter Property="UseLayoutRounding" Value="True"/>
+    <Setter Property="SnapsToDevicePixels" Value="True"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource OpsisWpfKeyboardFocus}"/>
+    <Setter Property="Background" Value="{DynamicResource OpsisSurfaceBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource OpsisTextBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource OpsisBorderBrush}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="Padding" Value="14,8"/>
+    <Setter Property="MinHeight" Value="36"/>
+    <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Grid>
+          <Border x:Name="Chrome" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8" Padding="{TemplateBinding Padding}">
+            <ContentPresenter RecognizesAccessKey="True" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+          </Border>
+          <Border x:Name="FocusRing" IsHitTestVisible="False" BorderBrush="{TemplateBinding Foreground}" BorderThickness="2" CornerRadius="8" Visibility="Collapsed"/>
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource OpsisAccentBrush}"/></Trigger>
+            <Trigger Property="IsPressed" Value="True"><Setter TargetName="Chrome" Property="Opacity" Value="0.85"/></Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="FocusRing" Property="Visibility" Value="Visible"/></Trigger>
+            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Chrome" Property="Opacity" Value="0.55"/></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+  <Style x:Key="OpsisWpfPrimaryButton" TargetType="Button" BasedOn="{StaticResource OpsisWpfButton}">
+    <Setter Property="Background" Value="{DynamicResource OpsisAccentBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource OpsisOnAccentBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource OpsisAccentBrush}"/>
+  </Style>
+  <Style x:Key="OpsisWpfNavigationButton" TargetType="Button" BasedOn="{StaticResource OpsisWpfButton}">
+    <Setter Property="HorizontalContentAlignment" Value="Left"/>
+    <Setter Property="Padding" Value="12,9"/>
+    <Setter Property="BorderBrush" Value="Transparent"/>
+    <Setter Property="MinHeight" Value="40"/>
+  </Style>
+  <Style x:Key="OpsisWpfTextBox" TargetType="TextBox">
+    <Setter Property="UseLayoutRounding" Value="True"/>
+    <Setter Property="SnapsToDevicePixels" Value="True"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource OpsisWpfKeyboardFocus}"/>
+    <Setter Property="Background" Value="{DynamicResource OpsisSurfaceBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource OpsisTextBrush}"/>
+    <Setter Property="CaretBrush" Value="{DynamicResource OpsisTextBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource OpsisBorderBrush}"/>
+    <Setter Property="Padding" Value="10,7"/>
+    <Setter Property="MinHeight" Value="36"/>
+    <Style.Triggers><Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="BorderBrush" Value="{DynamicResource OpsisAccentBrush}"/></Trigger></Style.Triggers>
+  </Style>
+  <!-- Native templates deliberately retained for complex controls: keyboard, selection,
+       IME, dropdown and automation semantics stay with WPF. -->
+  <Style x:Key="OpsisWpfCheckBox" TargetType="CheckBox">
+    <Setter Property="UseLayoutRounding" Value="True"/>
+    <Setter Property="SnapsToDevicePixels" Value="True"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource OpsisWpfKeyboardFocus}"/>
+    <Setter Property="Foreground" Value="{DynamicResource OpsisTextBrush}"/>
+    <Setter Property="Padding" Value="6,4"/>
+    <Setter Property="MinHeight" Value="32"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
+  </Style>
+  <Style x:Key="OpsisWpfRadioButton" TargetType="RadioButton">
+    <Setter Property="UseLayoutRounding" Value="True"/>
+    <Setter Property="SnapsToDevicePixels" Value="True"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource OpsisWpfKeyboardFocus}"/>
+    <Setter Property="Foreground" Value="{DynamicResource OpsisTextBrush}"/>
+    <Setter Property="Padding" Value="6,4"/>
+    <Setter Property="MinHeight" Value="32"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
+  </Style>
+  <Style x:Key="OpsisWpfToggle" TargetType="ToggleButton">
+    <Setter Property="UseLayoutRounding" Value="True"/>
+    <Setter Property="SnapsToDevicePixels" Value="True"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource OpsisWpfKeyboardFocus}"/>
+    <Setter Property="Foreground" Value="{DynamicResource OpsisTextBrush}"/>
+    <Setter Property="Background" Value="{DynamicResource OpsisSurfaceBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource OpsisBorderBrush}"/>
+    <Setter Property="MinHeight" Value="36"/>
+    <Setter Property="Padding" Value="8,4"/>
+    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ToggleButton">
+          <Grid>
+            <Border x:Name="ToggleFocus" BorderBrush="{TemplateBinding Foreground}" BorderThickness="2" CornerRadius="8" Visibility="Collapsed" IsHitTestVisible="False"/>
+            <Grid Margin="{TemplateBinding Padding}">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+              <Border x:Name="Track" Width="42" Height="24" CornerRadius="12" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" VerticalAlignment="Center">
+                <Ellipse x:Name="Thumb" Width="16" Height="16" Margin="3,0" HorizontalAlignment="Left" VerticalAlignment="Center" Fill="{DynamicResource OpsisTextBrush}"/>
+              </Border>
+              <ContentPresenter x:Name="ToggleContent" Grid.Column="1" Margin="8,0,0,0" RecognizesAccessKey="True"
+                                HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+            </Grid>
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsChecked" Value="True">
+              <Setter TargetName="Track" Property="Background" Value="{DynamicResource OpsisAccentBrush}"/>
+              <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource OpsisAccentBrush}"/>
+              <Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right"/>
+              <Setter TargetName="Thumb" Property="Fill" Value="{DynamicResource OpsisOnAccentBrush}"/>
+            </Trigger>
+            <Trigger Property="IsChecked" Value="{x:Null}">
+              <Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Center"/>
+            </Trigger>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource OpsisTextBrush}"/></Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="ToggleFocus" Property="Visibility" Value="Visible"/></Trigger>
+            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.55"/></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+  <Style x:Key="OpsisWpfComboItem" TargetType="ComboBoxItem">
+    <Setter Property="Foreground" Value="{DynamicResource OpsisTextBrush}"/>
+    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+    <Setter Property="Padding" Value="9,6"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ComboBoxItem">
+          <Border x:Name="Item" Background="{DynamicResource OpsisSurfaceBrush}" BorderBrush="Transparent" BorderThickness="1" CornerRadius="4" Padding="{TemplateBinding Padding}">
+            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsSelected" Value="True"><Setter TargetName="Item" Property="BorderBrush" Value="{DynamicResource OpsisAccentBrush}"/></Trigger>
+            <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Item" Property="Background" Value="{DynamicResource OpsisAccentBrush}"/><Setter Property="Foreground" Value="{DynamicResource OpsisOnAccentBrush}"/></Trigger>
+            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.55"/></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+  <Style x:Key="OpsisWpfComboBox" TargetType="ComboBox">
+    <Setter Property="UseLayoutRounding" Value="True"/>
+    <Setter Property="SnapsToDevicePixels" Value="True"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource OpsisWpfKeyboardFocus}"/>
+    <Setter Property="MinHeight" Value="36"/>
+    <Setter Property="Padding" Value="8,4"/>
+    <!-- Editable combos retain native IME/editing template. -->
+    <Style.Triggers>
+      <Trigger Property="IsEditable" Value="False">
+        <Setter Property="Background" Value="{DynamicResource OpsisSurfaceBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource OpsisTextBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource OpsisBorderBrush}"/>
+        <Setter Property="ItemContainerStyle" Value="{StaticResource OpsisWpfComboItem}"/>
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="ComboBox">
+              <Grid>
+                <ToggleButton x:Name="DropToggle" Focusable="False" ClickMode="Press" IsChecked="{Binding IsDropDownOpen,Mode=TwoWay,RelativeSource={RelativeSource TemplatedParent}}" Background="{TemplateBinding Background}" Foreground="{TemplateBinding Foreground}" BorderBrush="{TemplateBinding BorderBrush}">
+                  <ToggleButton.Template>
+                    <ControlTemplate TargetType="ToggleButton">
+                      <Border x:Name="DropChrome" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="7">
+                        <Path Data="M0,0 L4,4 8,0" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.5" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                      </Border>
+                      <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="DropChrome" Property="BorderBrush" Value="{DynamicResource OpsisAccentBrush}"/></Trigger></ControlTemplate.Triggers>
+                    </ControlTemplate>
+                  </ToggleButton.Template>
+                </ToggleButton>
+                <ContentPresenter IsHitTestVisible="False" Margin="9,4,30,4" VerticalAlignment="Center" Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"/>
+                <Border x:Name="ComboFocus" BorderBrush="{DynamicResource OpsisFocusBrush}" BorderThickness="2" CornerRadius="7" IsHitTestVisible="False" Visibility="Collapsed"/>
+                <Popup x:Name="PART_Popup" Placement="Bottom" IsOpen="{Binding IsDropDownOpen,Mode=TwoWay,RelativeSource={RelativeSource TemplatedParent}}" AllowsTransparency="True" Focusable="False" PopupAnimation="None">
+                  <Border x:Name="PopupChrome" Background="{DynamicResource OpsisSurfaceBrush}" BorderBrush="{DynamicResource OpsisBorderBrush}" BorderThickness="1" CornerRadius="5" Padding="3" MinWidth="{Binding ActualWidth,RelativeSource={RelativeSource TemplatedParent}}" MaxHeight="{TemplateBinding MaxDropDownHeight}">
+                    <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                      <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
+                    </ScrollViewer>
+                  </Border>
+                </Popup>
+              </Grid>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="ComboFocus" Property="Visibility" Value="Visible"/></Trigger>
+                <Trigger Property="IsDropDownOpen" Value="True"><Setter TargetName="ComboFocus" Property="Visibility" Value="Visible"/></Trigger>
+                <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.55"/></Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+  <!-- Selection uses an accent outline and stripe rather than a system-colored fill:
+       data templates with explicit OpsisTextBrush retain their contrast. -->
+  <Style x:Key="OpsisWpfListItem" TargetType="ListBoxItem">
+    <Setter Property="Foreground" Value="{DynamicResource OpsisTextBrush}"/>
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
+    <Setter Property="MinHeight" Value="30"/>
+    <Setter Property="Padding" Value="6,4"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ListBoxItem">
+          <Grid Margin="2,1">
+            <Border x:Name="ItemChrome" Background="{TemplateBinding Background}" BorderBrush="Transparent" BorderThickness="1" CornerRadius="5">
+              <DockPanel>
+                <Border x:Name="SelectionStripe" Width="3" DockPanel.Dock="Left" Background="{DynamicResource OpsisAccentBrush}" Visibility="Hidden" Margin="0,3"/>
+                <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" SnapsToDevicePixels="True"/>
+              </DockPanel>
+            </Border>
+            <Border x:Name="ItemFocus" BorderBrush="{DynamicResource OpsisTextBrush}" BorderThickness="2" CornerRadius="5" Margin="2" Visibility="Collapsed" IsHitTestVisible="False"/>
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ItemChrome" Property="BorderBrush" Value="{DynamicResource OpsisBorderBrush}"/></Trigger>
+            <Trigger Property="IsSelected" Value="True">
+              <Setter TargetName="ItemChrome" Property="BorderBrush" Value="{DynamicResource OpsisAccentBrush}"/>
+              <Setter TargetName="SelectionStripe" Property="Visibility" Value="Visible"/>
+            </Trigger>
+            <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="ItemFocus" Property="Visibility" Value="Visible"/></Trigger>
+            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.55"/></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+  <Style x:Key="OpsisWpfListBox" TargetType="ListBox">
+    <Setter Property="UseLayoutRounding" Value="True"/>
+    <Setter Property="SnapsToDevicePixels" Value="True"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource OpsisWpfKeyboardFocus}"/>
+    <Setter Property="ItemContainerStyle" Value="{StaticResource OpsisWpfListItem}"/>
+    <Setter Property="Background" Value="{DynamicResource OpsisSurfaceBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource OpsisTextBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource OpsisBorderBrush}"/>
+    <Setter Property="ScrollViewer.CanContentScroll" Value="True"/>
+    <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True"/>
+    <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling"/>
+  </Style>
+  <Style x:Key="OpsisWpfTabItem" TargetType="TabItem">
+    <Setter Property="Background" Value="{DynamicResource OpsisBackgroundBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource OpsisTextBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource OpsisBorderBrush}"/>
+    <Setter Property="Padding" Value="12,7"/>
+    <Setter Property="MinHeight" Value="34"/>
+    <Setter Property="UseLayoutRounding" Value="True"/>
+    <Setter Property="SnapsToDevicePixels" Value="True"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource OpsisWpfKeyboardFocus}"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="TabItem">
+          <Grid>
+            <Border x:Name="HeaderChrome" Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="6"
+                    Padding="{TemplateBinding Padding}">
+              <ContentPresenter ContentSource="Header" RecognizesAccessKey="True"
+                                HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+            </Border>
+            <Border x:Name="SelectedMarker" Height="3" Margin="4,0" VerticalAlignment="Bottom"
+                    Background="{DynamicResource OpsisAccentBrush}" CornerRadius="1"
+                    Visibility="Collapsed" IsHitTestVisible="False"/>
+            <Border x:Name="TabFocus" BorderBrush="{DynamicResource OpsisFocusBrush}" BorderThickness="2"
+                    CornerRadius="6" Visibility="Collapsed" IsHitTestVisible="False"/>
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="HeaderChrome" Property="BorderBrush" Value="{DynamicResource OpsisFocusBrush}"/>
+            </Trigger>
+            <Trigger Property="IsSelected" Value="True">
+              <Setter TargetName="HeaderChrome" Property="Background" Value="{DynamicResource OpsisSurfaceBrush}"/>
+              <Setter TargetName="SelectedMarker" Property="Visibility" Value="Visible"/>
+            </Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True">
+              <Setter TargetName="TabFocus" Property="Visibility" Value="Visible"/>
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.55"/></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+  <Style x:Key="OpsisWpfTabControl" TargetType="TabControl">
+    <Setter Property="ItemContainerStyle" Value="{StaticResource OpsisWpfTabItem}"/>
+    <Setter Property="UseLayoutRounding" Value="True"/>
+    <Setter Property="SnapsToDevicePixels" Value="True"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource OpsisWpfKeyboardFocus}"/>
+    <Setter Property="Background" Value="{DynamicResource OpsisSurfaceBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource OpsisTextBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource OpsisBorderBrush}"/>
+  </Style>
+  <Style x:Key="OpsisWpfMenu" TargetType="Menu">
+    <Setter Property="UseLayoutRounding" Value="True"/>
+    <Setter Property="SnapsToDevicePixels" Value="True"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource OpsisWpfKeyboardFocus}"/>
+    <Setter Property="Background" Value="{DynamicResource OpsisSurfaceBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource OpsisTextBrush}"/>
+  </Style>
+  <!-- Additive styles: keep native control templates and their keyboard, automation, editing and scrolling contracts. -->
+  <Style x:Key="OpsisWpfSlider" TargetType="Slider">
+    <Setter Property="UseLayoutRounding" Value="True"/>
+    <Setter Property="SnapsToDevicePixels" Value="True"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource OpsisWpfKeyboardFocus}"/>
+    <Setter Property="Foreground" Value="{DynamicResource OpsisAccentBrush}"/>
+    <Setter Property="MinHeight" Value="30"/>
+    <Setter Property="IsMoveToPointEnabled" Value="True"/>
+  </Style>
+  <Style x:Key="OpsisWpfProgressBar" TargetType="ProgressBar">
+    <Setter Property="Background" Value="{DynamicResource OpsisSurfaceBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource OpsisAccentBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource OpsisBorderBrush}"/>
+    <Setter Property="MinHeight" Value="12"/>
+    <Setter Property="MinWidth" Value="12"/>
+    <Setter Property="UseLayoutRounding" Value="True"/>
+    <Setter Property="SnapsToDevicePixels" Value="True"/>
+  </Style>
+  <Style x:Key="OpsisWpfScrollBar" TargetType="ScrollBar">
+    <Setter Property="UseLayoutRounding" Value="True"/>
+    <Setter Property="SnapsToDevicePixels" Value="True"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource OpsisWpfKeyboardFocus}"/>
+    <Setter Property="Background" Value="{DynamicResource OpsisSurfaceBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource OpsisReadableMutedBrush}"/>
+  </Style>
+  <Style x:Key="OpsisWpfScrollViewer" TargetType="ScrollViewer">
+    <Setter Property="HorizontalScrollBarVisibility" Value="Auto"/>
+    <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
+  </Style>
+  <Style x:Key="OpsisWpfToolTip" TargetType="ToolTip">
+    <Setter Property="Background" Value="{DynamicResource OpsisSurfaceBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource OpsisTextBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource OpsisBorderBrush}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="Padding" Value="10,6"/>
+  </Style>
+  <Style x:Key="OpsisWpfContextMenu" TargetType="ContextMenu">
+    <Setter Property="Background" Value="{DynamicResource OpsisSurfaceBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource OpsisTextBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource OpsisBorderBrush}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+  </Style>
+  <Style x:Key="OpsisWpfMenuItem" TargetType="MenuItem">
+    <Setter Property="UseLayoutRounding" Value="True"/>
+    <Setter Property="SnapsToDevicePixels" Value="True"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource OpsisWpfKeyboardFocus}"/>
+    <Setter Property="Padding" Value="8,5"/>
+  </Style>
+  <Style x:Key="OpsisWpfPasswordBox" TargetType="PasswordBox">
+    <Setter Property="UseLayoutRounding" Value="True"/>
+    <Setter Property="SnapsToDevicePixels" Value="True"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource OpsisWpfKeyboardFocus}"/>
+    <Setter Property="Background" Value="{DynamicResource OpsisSurfaceBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource OpsisTextBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource OpsisBorderBrush}"/>
+    <Setter Property="CaretBrush" Value="{DynamicResource OpsisTextBrush}"/>
+    <Setter Property="Padding" Value="10,7"/>
+    <Setter Property="MinHeight" Value="36"/>
+  </Style>
+  <Style x:Key="OpsisWpfRichTextBox" TargetType="RichTextBox">
+    <Setter Property="UseLayoutRounding" Value="True"/>
+    <Setter Property="SnapsToDevicePixels" Value="True"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource OpsisWpfKeyboardFocus}"/>
+    <Setter Property="Background" Value="{DynamicResource OpsisSurfaceBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource OpsisTextBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource OpsisBorderBrush}"/>
+    <Setter Property="CaretBrush" Value="{DynamicResource OpsisTextBrush}"/>
+    <Setter Property="Padding" Value="10,7"/>
+  </Style>
+  <Style x:Key="OpsisWpfDataGrid" TargetType="DataGrid">
+    <Setter Property="UseLayoutRounding" Value="True"/>
+    <Setter Property="SnapsToDevicePixels" Value="True"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource OpsisWpfKeyboardFocus}"/>
+    <Setter Property="Background" Value="{DynamicResource OpsisSurfaceBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource OpsisTextBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource OpsisBorderBrush}"/>
+    <Setter Property="RowBackground" Value="{DynamicResource OpsisSurfaceBrush}"/>
+    <Setter Property="AlternatingRowBackground" Value="{DynamicResource OpsisBackgroundBrush}"/>
+    <Setter Property="AlternationCount" Value="2"/>
+    <Setter Property="GridLinesVisibility" Value="Horizontal"/>
+    <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource OpsisBorderBrush}"/>
+    <Setter Property="RowHeaderWidth" Value="Auto"/>
+    <Setter Property="EnableRowVirtualization" Value="True"/>
+    <Setter Property="EnableColumnVirtualization" Value="True"/>
+  </Style>
+  <Style x:Key="OpsisWpfDataGridColumnHeader" TargetType="DataGridColumnHeader">
+    <Setter Property="Background" Value="{DynamicResource OpsisSurfaceBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource OpsisTextBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource OpsisBorderBrush}"/>
+    <Setter Property="Padding" Value="8,6"/>
+  </Style>
+  <Style x:Key="OpsisWpfTreeView" TargetType="TreeView">
+    <Setter Property="UseLayoutRounding" Value="True"/>
+    <Setter Property="SnapsToDevicePixels" Value="True"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource OpsisWpfKeyboardFocus}"/>
+    <Setter Property="Background" Value="{DynamicResource OpsisSurfaceBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource OpsisTextBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource OpsisBorderBrush}"/>
+    <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True"/>
+    <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling"/>
+    <Setter Property="ScrollViewer.CanContentScroll" Value="True"/>
+  </Style>
+  <Style x:Key="OpsisWpfExpander" TargetType="Expander">
+    <Setter Property="UseLayoutRounding" Value="True"/>
+    <Setter Property="SnapsToDevicePixels" Value="True"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource OpsisWpfKeyboardFocus}"/>
+    <Setter Property="Background" Value="{DynamicResource OpsisSurfaceBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource OpsisTextBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource OpsisBorderBrush}"/>
+    <Setter Property="Padding" Value="8"/>
+  </Style>
+  <Style x:Key="OpsisWpfGroupBox" TargetType="GroupBox">
+    <Setter Property="Foreground" Value="{DynamicResource OpsisTextBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource OpsisBorderBrush}"/>
+    <Setter Property="Padding" Value="10"/>
+  </Style>
+  <Style x:Key="OpsisWpfSeparator" TargetType="Separator">
+    <Setter Property="Background" Value="{DynamicResource OpsisBorderBrush}"/>
+  </Style>
+  <Style x:Key="OpsisWpfDialog" TargetType="Window">
+    <Setter Property="Background" Value="{DynamicResource OpsisBackgroundBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource OpsisTextBrush}"/>
+    <Setter Property="SizeToContent" Value="WidthAndHeight"/>
+    <Setter Property="ShowInTaskbar" Value="False"/>
+  </Style>
+  <Style x:Key="OpsisWpfLabel" TargetType="Label">
+    <Setter Property="Foreground" Value="{DynamicResource OpsisTextBrush}"/>
+    <Setter Property="Padding" Value="4"/>
+  </Style>
+  <Style x:Key="OpsisWpfStatusBar" TargetType="StatusBar">
+    <Setter Property="Background" Value="{DynamicResource OpsisSurfaceBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource OpsisTextBrush}"/>
+  </Style>
+  <Style x:Key="OpsisWpfTextBlock" TargetType="TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource OpsisTextBrush}"/>
+  </Style>
+  <Style x:Key="OpsisWpfMutedText" TargetType="TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource OpsisReadableMutedBrush}"/>
+  </Style>
+  <Style x:Key="OpsisWpfDatePicker" TargetType="DatePicker">
+    <Setter Property="UseLayoutRounding" Value="True"/>
+    <Setter Property="SnapsToDevicePixels" Value="True"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource OpsisWpfKeyboardFocus}"/>
+    <Setter Property="MinHeight" Value="36"/>
+  </Style>
+  <Style x:Key="OpsisWpfHyperlink" TargetType="Hyperlink">
+    <Setter Property="Foreground" Value="{DynamicResource OpsisAccentBrush}"/>
+  </Style>
+</ResourceDictionary>

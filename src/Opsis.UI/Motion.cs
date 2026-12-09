@@ -90,6 +90,7 @@ public sealed class Tween
     private float from, target;
     private int duration, elapsed;
     private bool loop, pingPong, forward = true;
+    private float loopStaticValue;
 
     /// <summary>Called after every change of <see cref="Value"/> (usually <c>Invalidate</c>).</summary>
     public Action? Changed { get; set; }
@@ -122,6 +123,7 @@ public sealed class Tween
     public void Loop(int ms, bool pingPong, float staticValue)
     {
         if (!OpsisMotion.Enabled) { Snap(staticValue); return; }
+        loopStaticValue = staticValue;
         loop = true; this.pingPong = pingPong; forward = true;
         from = 0; target = 1; duration = Math.Max(1, ms); elapsed = 0; Value = 0;
         Start();
@@ -147,18 +149,27 @@ public sealed class Tween
     /// <summary>Advances by <paramref name="ms"/>; false when finished (the engine drops it).</summary>
     internal bool Advance(int ms)
     {
-        elapsed += ms;
+        if (!OpsisMotion.Enabled)
+        {
+            Value = loop ? loopStaticValue : target;
+            Running = false;
+            Changed?.Invoke();
+            return Running;
+        }
+        long total = (long)elapsed + Math.Max(0, ms);
         if (loop)
         {
-            if (elapsed >= duration) { elapsed %= duration; if (pingPong) forward = !forward; }
+            if (pingPong && (total / duration) % 2 != 0) forward = !forward;
+            elapsed = (int)(total % duration);
             var p = (float)elapsed / duration;
             if (pingPong) p = Ease(p);
             Value = pingPong ? (forward ? p : 1f - p) : p;
             Changed?.Invoke();
             return true;
         }
+        elapsed = (int)Math.Min(total, duration);
         var t = (float)elapsed / duration;
-        if (t >= 1f) { Value = target; Running = false; Changed?.Invoke(); return false; }
+        if (t >= 1f) { Value = target; Running = false; Changed?.Invoke(); return Running; }
         Value = from + (target - from) * Ease(t);
         Changed?.Invoke();
         return true;

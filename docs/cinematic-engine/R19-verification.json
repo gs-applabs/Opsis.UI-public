@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "sourceRevision": "19b9ed302888e189b9a2784acc4650a7e6267d47",
+  "r18": {
+    "revision": "33b1e56285f66d12b4b50123e6d8bfa4aa133724",
+    "run": 46861197699,
+    "results": [
+      {
+        "platform": "Ubuntu",
+        "job": 143390643248,
+        "artifact": 15593502691,
+        "tests": 202,
+        "skipped": 0,
+        "conclusion": "success",
+        "unitSeconds": 3.017
+      },
+      {
+        "platform": "Windows",
+        "job": 143390643778,
+        "artifact": 15593956042,
+        "tests": 202,
+        "skipped": 0,
+        "conclusion": "success",
+        "unitSeconds": 4.698
+      }
+    ]
+  },
+  "r19": {
+    "newTestsImplemented": 10,
+    "expectedSuiteCount": 212,
+    "run": 46862341509,
+    "jobs": [
+      {
+        "id": 143394616527,
+        "name": "runner (ubuntu-latest)",
+        "status": "queued",
+        "conclusion": null
+      },
+      {
+        "id": 143394617125,
+        "name": "runner (windows-latest)",
+        "status": "queued",
+        "conclusion": null
+      }
+    ]
+  },
+  "scope": {
+    "cpuOnly": true,
+    "physicalAMD": false,
+    "actualAIInference": false,
+    "productionMediaChanged": false,
+    "fullGltfConformance": false
+  }
+}

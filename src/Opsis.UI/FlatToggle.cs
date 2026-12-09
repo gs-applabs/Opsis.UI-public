@@ -100,8 +100,8 @@ public class FlatToggle : FlatCheckBox
             }
             else
             {
-                using var off = new SolidBrush(t.Surface);
-                g.FillPath(off, pill);
+                if (Enabled) FlatDraw.FillSurface(g, pill, sw, t.Surface);
+                else { using var off = new SolidBrush(t.Surface); g.FillPath(off, pill); }
                 using var pen = new Pen(Enabled ? t.TextMuted : t.Border, Math.Max(1.5f, 1.5f * ScaleFactor));
                 g.DrawPath(pen, pill);
             }

@@ -1,0 +1,54 @@
+name: Signature DirectComposition smoke
+on:
+  push:
+    branches: ['integration/r3-glass-composition']
+  pull_request:
+    paths:
+      - 'src/Opsis.UI.Composition*/**'
+      - 'tests/Opsis.UI.Composition.Smoke/**'
+      - 'src/Opsis.UI/**'
+      - '.github/workflows/composition-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: composition-smoke-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native-windows:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+      - name: Build native renderer with Windows SDK
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force artifacts | Out-Null
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (!$vs) { throw 'Visual C++ tools missing' }
+          $devcmd = Join-Path $vs 'Common7\Tools\VsDevCmd.bat'
+          $build = 'call "' + $devcmd + '" -arch=x64 && cl /nologo /std:c++17 /EHsc /O2 /MT /LD src\Opsis.UI.Composition.Native\CompositionGlass.cpp /Fo:artifacts\CompositionGlass.obj /link /OUT:artifacts\Opsis.UI.Composition.Native.dll d3d11.lib dcomp.lib d2d1.lib dxgi.lib dxguid.lib user32.lib'
+          cmd.exe /d /c $build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Compile managed renderer and run lifecycle smoke
+        shell: powershell
+        run: |
+          dotnet build tests/Opsis.UI.Composition.Smoke -c Release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $output = 'tests/Opsis.UI.Composition.Smoke/bin/Release/net11.0-windows'
+          Copy-Item artifacts/Opsis.UI.Composition.Native.dll $output -Force
+          dotnet run --project tests/Opsis.UI.Composition.Smoke -c Release --no-build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signature-composition-preview
+          path: |
+            artifacts/Opsis.UI.Composition.Native.dll
+            src/Opsis.UI.Composition/bin/Release/net11.0-windows/Opsis.UI.Composition.dll
+          if-no-files-found: error

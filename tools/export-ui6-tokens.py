@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PALETTE_SOURCE = ROOT / "src/Opsis.UI/OpsisTheme.cs"
 NAMED_SOURCE = ROOT / "src/Opsis.UI/OpsisThemes.cs"
 OUT = ROOT / "design"
-NAMES = ("dark", "light", "midnight", "forest", "dawn", "contrast")
+NAMES = ("dark", "light", "midnight", "forest", "dawn", "contrast", "signatureglass")
 FIELDS = ("background", "surface", "border", "text", "textMuted", "accent")
 VERSION = "0.6.0"
 
@@ -94,6 +94,33 @@ def xaml_export(name: str, p: dict) -> str:
         title = key[0].upper() + key[1:]
         rows.append(f'  <Color x:Key="Opsis{title}Color">{p[key]}</Color>')
         rows.append(f'  <SolidColorBrush x:Key="Opsis{title}Brush" Color="{{StaticResource Opsis{title}Color}}"/>')
+    # Raw pack-URI consumers need the same accent contrast brush as ThemeScope.
+    rgb = [int(p["accent"][i:i+2], 16) / 255.0 for i in (1, 3, 5)]
+    linear = [v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in rgb]
+    lum = sum(v * w for v, w in zip(linear, (0.2126, 0.7152, 0.0722)))
+    on_accent = "#000000" if lum > 0.179 else "#FFFFFF"
+    rows.append(f'  <SolidColorBrush x:Key="OpsisOnAccentBrush" Color="{on_accent}"/>')
+    # WPF-only readable muted text: retain canonical palette tokens unchanged.
+    def channels(value):
+        return [int(value[i:i+2], 16) for i in (1, 3, 5)]
+    def luminance(values):
+        unit = [v / 255.0 for v in values]
+        return sum((v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4) * w
+                   for v, w in zip(unit, (0.2126, 0.7152, 0.0722)))
+    def ratio(a, b):
+        a, b = luminance(a), luminance(b)
+        return (max(a, b) + 0.05) / (min(a, b) + 0.05)
+    muted, text = channels(p["textMuted"]), channels(p["text"])
+    backgrounds = [channels(p["background"]), channels(p["surface"])]
+    for step in range(101):
+        readable = [int(a + (b - a) * step / 100 + 0.5) for a, b in zip(muted, text)]
+        if min(ratio(readable, b) for b in backgrounds) >= 4.5:
+            break
+    else:
+        raise ValueError(f"No readable muted color for {name}")
+    readable_hex = "#" + "".join(f"{v:02X}" for v in readable)
+    rows.append(f'  <SolidColorBrush x:Key="OpsisReadableMutedBrush" Color="{readable_hex}"/>')
+    rows.append('  <SolidColorBrush x:Key="OpsisFocusBrush" Color="{StaticResource OpsisTextColor}"/>')
     rows += ['  <CornerRadius x:Key="OpsisCardRadius">10</CornerRadius>',
              '  <Thickness x:Key="OpsisCardPadding">16</Thickness>',
              '  <Style x:Key="OpsisCardStyle" TargetType="{x:Type Border}">',

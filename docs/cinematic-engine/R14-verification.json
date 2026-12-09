@@ -1,0 +1,101 @@
+{
+  "schema": 1,
+  "sourceRevision": "a506b9876a1ab3c96e38c10ffee154fdfafa1764",
+  "run": 46855619042,
+  "results": [
+    {
+      "job_id": 143371284438,
+      "tests": 6,
+      "conclusion": "success",
+      "report": {
+        "schema": 1,
+        "vendor": "amd",
+        "productionCodec": "vp9",
+        "hardwareVP9Certified": false,
+        "gpuInferenceCertified": false,
+        "checks": [
+          {
+            "encoder": "libvpx-vp9",
+            "codec": "vp9",
+            "status": "PASS",
+            "productionEligible": false,
+            "decodedFrames": 24
+          },
+          {
+            "encoder": "h264_amf",
+            "status": "BLOCKED",
+            "reason": "Not advertised by FFmpeg",
+            "productionEligible": false
+          },
+          {
+            "encoder": "hevc_amf",
+            "status": "BLOCKED",
+            "reason": "Not advertised by FFmpeg",
+            "productionEligible": false
+          },
+          {
+            "encoder": "av1_amf",
+            "status": "BLOCKED",
+            "reason": "Not advertised by FFmpeg",
+            "productionEligible": false
+          }
+        ]
+      }
+    },
+    {
+      "job_id": 143371284955,
+      "tests": 6,
+      "conclusion": "success",
+      "report": {
+        "schema": 1,
+        "vendor": "amd",
+        "productionCodec": "vp9",
+        "hardwareVP9Certified": false,
+        "gpuInferenceCertified": false,
+        "checks": [
+          {
+            "encoder": "libvpx-vp9",
+            "codec": "vp9",
+            "status": "PASS",
+            "productionEligible": false,
+            "decodedFrames": 24
+          },
+          {
+            "encoder": "h264_amf",
+            "codec": "h264",
+            "status": "FAIL",
+            "productionEligible": false,
+            "reason": "[AMF @ <address>] DLL amfrt64.dll failed to open\n[h264_amf @ <address>] Failed to create  hardware device context (AMF) : Unknown error occurred\n[vost#0:0/h264_amf @ <address>] [enc:h264_amf @ <address>] Error while opening encoder - maybe incorrect parameters such as bit_rate, rate, width or height.\n[vf#0:0 @ <address>] Error sending frames to consumers: Unknown error occurred\n[vf#0:0 @ <address>] Task finished with error: Unknown error occurred\n[vf#0:0 @ <address>] Terminating thread with error: Unknown error occurred\n[vost#0:0/h264_amf @ <address>] [enc:h264_amf @ <address>] Could not open encoder before EOF\n[vost#0:0/h264_amf @ <address>] Task finished with error: Invalid argument\n[vost#0:0/h264_amf @ <address>] Terminating thread with error: Invalid argument\n[out#0/matroska @ <address>] Nothing was written into output file, because at least one of its streams received no packets.\n"
+          },
+          {
+            "encoder": "hevc_amf",
+            "codec": "hevc",
+            "status": "FAIL",
+            "productionEligible": false,
+            "reason": "[AMF @ <address>] DLL amfrt64.dll failed to open\n[hevc_amf @ <address>] Failed to create  hardware device context (AMF) : Unknown error occurred\n[vost#0:0/hevc_amf @ <address>] [enc:hevc_amf @ <address>] Error while opening encoder - maybe incorrect parameters such as bit_rate, rate, width or height.\n[vf#0:0 @ <address>] Error sending frames to consumers: Unknown error occurred\n[vf#0:0 @ <address>] Task finished with error: Unknown error occurred\n[vf#0:0 @ <address>] Terminating thread with error: Unknown error occurred\n[vost#0:0/hevc_amf @ <address>] [enc:hevc_amf @ <address>] Could not open encoder before EOF\n[vost#0:0/hevc_amf @ <address>] Task finished with error: Invalid argument\n[vost#0:0/hevc_amf @ <address>] Terminating thread with error: Invalid argument\n[out#0/matroska @ <address>] Nothing was written into output file, because at least one of its streams received no packets.\n"
+          },
+          {
+            "encoder": "av1_amf",
+            "codec": "av1",
+            "status": "FAIL",
+            "productionEligible": false,
+            "reason": "[AMF @ <address>] DLL amfrt64.dll failed to open\n[av1_amf @ <address>] Failed to create  hardware device context (AMF) : Unknown error occurred\n[vost#0:0/av1_amf @ <address>] [enc:av1_amf @ <address>] Error while opening encoder - maybe incorrect parameters such as bit_rate, rate, width or height.\n[vf#0:0 @ <address>] Error sending frames to consumers: Unknown error occurred\n[vf#0:0 @ <address>] Task finished with error: Unknown error occurred\n[vf#0:0 @ <address>] Terminating thread with error: Unknown error occurred\n[vost#0:0/av1_amf @ <address>] [enc:av1_amf @ <address>] Could not open encoder before EOF\n[vost#0:0/av1_amf @ <address>] Task finished with error: Invalid argument\n[vost#0:0/av1_amf @ <address>] Terminating thread with error: Invalid argument\n[out#0/matroska @ <address>] Nothing was written into output file, because at least one of its streams received no packets.\n"
+          }
+        ]
+      }
+    }
+  ],
+  "rocmPhysicalDeviceCertified": false,
+  "amfPhysicalDeviceCertified": false,
+  "followup": {
+    "revision": "0e51a48ba3fba71d0421f7eacd4837bfeeecdca4",
+    "run": 46855783505,
+    "status": "queued-at-check"
+  },
+  "previousAMDRunner": {
+    "run": 46855246484,
+    "windows": "success",
+    "ubuntu": "success"
+  },
+  "scope": "Actual CPU VP9 encode/decode, AMF availability/failure diagnostics in hosted VMs; not proof of working AMD GPU or AI."
+}

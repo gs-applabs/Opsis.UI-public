@@ -1,0 +1,7 @@
+# R111 — completion session 2/5: bathymetry and fire optics
+
+New optional `waves.model=bore2d, waves.bed_height=0.1` (maximum half right_depth) uses hydrostatic reconstruction on a smooth periodic bed. It preserves a lake at rest, includes bed potential energy and audits mass (momentum is not globally conserved with bed forces). Surface normals use free-surface elevation. Default flat bed remains unchanged. New `fire_optics=exact` for combustion integrates emission and absorption through each homogeneous cell in linear RGB, with a zero-opacity limit and bounded inputs; legacy default is unchanged. Palette remains artistic, not calibrated flame spectra.
+
+Local Python/NumPy 2.3.5: 19/19 tests passed (9 R109 and 10 new), 0.306 s. Tested blob hashes: hydro_bed.py 56823a4ba7e94c3a9d43db77cdab32b941220891; fire_optics.py 585a2a34f556950116ba0dab79171a6abea3dfd1; test_r111_physics.py e8c0d25d9806517b6692f26013a0c691a7bb54b3; bore2d.py 39311654717217257019231d566db4ee43f45eb7. Additional variable-bed smoke: 48x48, 58 substeps, 0.8 s pingpong, mass absolute error 1.3145040611561853e-13; energy 67.689 -> 60.30677439385197. Homogeneous optical slab agrees with analytic result at 1, 8 and 64 layers.
+
+PlateScene wiring added, full checkout rendering and real production scene validation pending. Fully wet hydraulic fronts only; no wet/dry, overturning or spray. No engineering CFD/physical flame validation claim. No change to approved assets or DLL identity. No promotion of CE03/CE05 until full original milestones met.

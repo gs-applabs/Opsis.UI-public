@@ -1,0 +1,5 @@
+# R107 CPU dependency profile and UI release gate
+
+The default isolated Python 3.15 CPU setup now points to requirements-cpu.txt, referencing the unchanged R101 exact pins. R106 user-provided evidence verifies Python 3.15.2 on Windows: 637/637 engine unit tests, 8/8 quick gates and three dependency smoke tests. The modern default venv also checks direct package versions and interpreter before reuse, with no silent upgrade/downgrade. Legacy and explicitly supplied interpreters remain supported. No transitive lock or Linux runtime certification is claimed. WGPU 0.33.0 remains separate: only API/contract tests passed; native renderer not yet certified. AI requirements remain separate.
+
+UI release integration branch: e8a3322a48e100fd0427d4a7813340c3d4156689. R107 adds a private, live-plugin-gated candidate artifact pipeline; no source or tests changed in the tested UI library. Actual workflow execution still required. No cross-branch merge, public private-source transfer or installed binary modification. R106 CPU evidence is not counted twice in PROGRESS.json. New verifier tests need execution independently; no new milestone claimed.

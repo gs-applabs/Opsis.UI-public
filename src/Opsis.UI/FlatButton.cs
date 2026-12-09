@@ -8,6 +8,7 @@ public enum ButtonKind { Secondary, Primary, Danger }
 /// <summary>Pill-shaped button. Primary = filled with the accent colour, Danger (0.5.0) = filled red. Tab reaches it, Space / Enter press it, a focus ring shows for keyboard focus. The hover colour fades in 120 ms (instant with reduce motion).</summary>
 public class FlatButton : Button, IScaledControl
 {
+    private bool hot;
     private ButtonKind kind;
     private readonly Tween hover = new();
 
@@ -55,8 +56,8 @@ public class FlatButton : Button, IScaledControl
         return new Size(text.Width + Padding.Horizontal, Math.Max((int)Math.Round(32 * ScaleFactor), text.Height + Padding.Vertical));
     }
 
-    protected override void OnMouseEnter(EventArgs e) { base.OnMouseEnter(e); hover.To(1f, OpsisTokens.DurationFast); }
-    protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); hover.To(0f, OpsisTokens.DurationFast); }
+    protected override void OnMouseEnter(EventArgs e) { base.OnMouseEnter(e); hot = true; hover.To(1f, OpsisTokens.DurationFast); }
+    protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); hot = false; hover.To(0f, OpsisTokens.DurationFast); }
     protected override void OnGotFocus(EventArgs e) { base.OnGotFocus(e); Invalidate(); }
     protected override void OnLostFocus(EventArgs e) { base.OnLostFocus(e); Invalidate(); }
 
@@ -79,7 +80,8 @@ public class FlatButton : Button, IScaledControl
         var h = hover.Value;
         var baseFill = kind == ButtonKind.Danger ? OpsisTokens.Danger(t) : t.Accent;
         var fill = filled ? FlatDraw.Blend(baseFill, Color.White, 0.15 * h) : FlatDraw.Blend(t.Surface, FlatDraw.SurfaceHover, h);
-        using (var brush = new SolidBrush(Enabled ? fill : t.Surface)) g.FillPath(brush, path);
+        if (Enabled && !filled) FlatDraw.FillSurface(g, path, rect, fill);
+        else { using var brush = new SolidBrush(Enabled ? fill : t.Surface); g.FillPath(brush, path); }
         if (!filled)
         {
             using var pen = new Pen(Enabled ? FlatDraw.Blend(t.Border, t.Accent, h) : t.Border);

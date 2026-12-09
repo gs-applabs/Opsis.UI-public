@@ -317,7 +317,6 @@ public class FlatTextBox : Control, IScaledControl
     /// <summary>The wrapped text box (for apps that need the full API).</summary>
     public TextBox InnerTextBox => inner;
 
-    [System.Diagnostics.CodeAnalysis.AllowNull]
     public override string Text { get => inner.Text; set => inner.Text = value; }
     public bool ReadOnly { get => inner.ReadOnly; set { inner.ReadOnly = value; ApplyTheme(); } }
     public char PasswordChar { get => inner.PasswordChar; set => inner.PasswordChar = value; }
@@ -379,7 +378,9 @@ public class FlatToolTip : ToolTip
         Draw += (_, e) =>
         {
             var t = OpsisTheme.Current;
-            using (var b = new SolidBrush(t.Surface)) e.Graphics.FillRectangle(b, e.Bounds);
+            using var shape = new GraphicsPath();
+            shape.AddRectangle(e.Bounds);
+            FlatDraw.FillSurface(e.Graphics, shape, e.Bounds, t.Surface);
             using (var pen = new Pen(OpsisTokens.HighContrast ? t.Text : t.Border)) e.Graphics.DrawRectangle(pen, 0, 0, e.Bounds.Width - 1, e.Bounds.Height - 1);
             var pad = OpsisTokens.Px(8, (e.AssociatedControl?.DeviceDpi ?? 96) / 96f);
             var rect = new Rectangle(pad, pad, e.Bounds.Width - pad * 2, e.Bounds.Height - pad * 2);

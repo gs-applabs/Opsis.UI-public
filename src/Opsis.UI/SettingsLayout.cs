@@ -30,6 +30,7 @@ public class SettingsRow : Panel
     private readonly Label description = new() { AutoSize = false, AutoEllipsis = true, UseMnemonic = false };
     private readonly ToolTip tip = new();
     private Control? editor;
+    private string? inheritedName, inheritedDescription;
     private Font? titleFont;
     private string moreText = "";
     private readonly List<string> keywords = new();
@@ -43,8 +44,8 @@ public class SettingsRow : Panel
         live = OpsisLive.Bind(this, ApplyColors);
     }
 
-    public string Title { get => title.Text; set { title.Text = value; Relayout(); } }
-    public string Description { get => description.Text; set { description.Text = value; Relayout(); } }
+    public string Title { get => title.Text; set { title.Text = value; UpdateEditorAccessibility(); Relayout(); } }
+    public string Description { get => description.Text; set { description.Text = value; UpdateEditorAccessibility(); Relayout(); } }
 
     /// <summary>The long explanation (tooltip on the title and the description).</summary>
     public string MoreText { get => moreText; set { moreText = value ?? ""; tip.SetToolTip(title, moreText); tip.SetToolTip(description, moreText); } }
@@ -57,10 +58,30 @@ public class SettingsRow : Panel
         get => editor;
         set
         {
+            if (ReferenceEquals(editor, value)) return;
             if (editor != null) Controls.Remove(editor);
             editor = value;
+            inheritedName = inheritedDescription = null;
             if (editor != null) Controls.Add(editor);
+            UpdateEditorAccessibility();
             Relayout();
+        }
+    }
+
+    // Supply accessible labels for native editors when the consumer has not provided its own.
+    // Do not replace caller-supplied names or descriptions, including plugin-specific context.
+    private void UpdateEditorAccessibility()
+    {
+        if (editor == null) return;
+        if (string.IsNullOrWhiteSpace(editor.AccessibleName) || editor.AccessibleName == inheritedName)
+        {
+            inheritedName = string.IsNullOrWhiteSpace(Title) ? null : Title;
+            editor.AccessibleName = inheritedName;
+        }
+        if (string.IsNullOrWhiteSpace(editor.AccessibleDescription) || editor.AccessibleDescription == inheritedDescription)
+        {
+            inheritedDescription = string.IsNullOrWhiteSpace(Description) ? null : Description;
+            editor.AccessibleDescription = inheritedDescription;
         }
     }
 
@@ -162,12 +183,14 @@ public class AdvancedSection : Panel
     private readonly List<SettingsRow> rows = new();
     private bool expanded;
     private string title = "";
+    private bool customTitle;
 
     public AdvancedSection()
     {
         Controls.Add(header);
         header.Click += (_, _) => Expanded = !Expanded;
-        Title = OpsisStrings.T("ui.advanced");
+        title = OpsisStrings.T("ui.advanced");
+        UpdateHeader();
         OpsisStrings.LanguageChanged += OnLanguage;
         live = OpsisLive.Bind(this, () => BackColor = OpsisTheme.Current.Surface);
     }
@@ -176,7 +199,16 @@ public class AdvancedSection : Panel
 
     public event EventHandler? ExpandedChanged;
 
-    public string Title { get => title; set { title = value; UpdateHeader(); } }
+    public string Title
+    {
+        get => title;
+        set
+        {
+            customTitle = !string.IsNullOrWhiteSpace(value);
+            title = customTitle ? value : OpsisStrings.T("ui.advanced");
+            UpdateHeader();
+        }
+    }
 
     public bool Expanded
     {
@@ -199,9 +231,15 @@ public class AdvancedSection : Panel
 
     private void OnLanguage()
     {
-        if (IsDisposed) return;
-        if (InvokeRequired) { try { BeginInvoke(new Action(() => Title = OpsisStrings.T("ui.advanced"))); } catch (InvalidOperationException) { } }
-        else Title = OpsisStrings.T("ui.advanced");
+        if (IsDisposed || customTitle) return;
+        void RefreshDefault()
+        {
+            if (IsDisposed || customTitle) return;
+            title = OpsisStrings.T("ui.advanced");
+            UpdateHeader();
+        }
+        if (InvokeRequired) { try { BeginInvoke(new Action(RefreshDefault)); } catch (InvalidOperationException) { } }
+        else RefreshDefault();
     }
 
     public int LayoutFor(int width)
@@ -400,7 +438,7 @@ public class SettingsCard : Panel
         g.Clear(Parent?.BackColor ?? t.Background);
         var rect = new Rectangle(0, 0, Width - 1, Height - 1);
         using var path = FlatDraw.Rounded(rect, Math.Max(4, FlatDraw.Radius(8, DeviceDpi / 96f)));
-        using (var brush = new SolidBrush(t.Surface)) g.FillPath(brush, path);
+        FlatDraw.FillSurface(g, path, rect, t.Surface);
         using (var pen = new Pen(t.Border)) g.DrawPath(pen, path);
         FlatDraw.GlassRim(g, path, rect);
     }

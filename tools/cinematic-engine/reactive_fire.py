@@ -1,0 +1,109 @@
+"""Optional reduced two-reactant fire model for cinematic authoring, not CFD.
+Dimensionless two-stage species mass, conservative periodic transport, thermal buoyancy.
+"""
+import numpy as np
+
+
+def reaction(fuel, oxygen, heat, dt):
+    """One mass-balanced step: F + O -> products, with unit mass ratio."""
+    fuel, oxygen, heat = (np.asarray(x, dtype=np.float64) for x in (fuel, oxygen, heat))
+    if fuel.shape != oxygen.shape or fuel.shape != heat.shape or any(not np.isfinite(x).all() or np.any(x < 0) for x in (fuel, oxygen, heat)) or not np.isfinite(dt) or not 0 < dt <= .2:
+        raise ValueError('invalid reaction state')
+    rate = 3 * np.clip((heat-.25)/.75, 0, 1)
+    burned = np.minimum(fuel, oxygen) * (-np.expm1(-rate*dt))
+    return fuel-burned, oxygen-burned, 2*burned, heat+3*burned
+
+
+def oxidize_intermediate(intermediate, oxygen, heat, dt):
+    """Reduced second reaction: intermediate + O -> final products."""
+    intermediate, oxygen, heat = (np.asarray(x, dtype=np.float64) for x in (intermediate, oxygen, heat))
+    if intermediate.shape != oxygen.shape or intermediate.shape != heat.shape or any(not np.isfinite(x).all() or np.any(x < 0) for x in (intermediate, oxygen, heat)) or not np.isfinite(dt) or not 0 < dt <= .2:
+        raise ValueError('invalid intermediate state')
+    rate = np.clip((heat-.5)/1.5, 0, 1)
+    converted = np.minimum(intermediate, oxygen) * (-np.expm1(-rate*dt))
+    return intermediate-converted, oxygen-converted, 2*converted, heat+converted
+
+
+def transport(q, velocity, dt):
+    """Conservative donor-cell transport, periodic cell-centred unit grid."""
+    q = np.asarray(q, dtype=np.float64)
+    u = np.asarray(velocity, dtype=np.float64)
+    if q.ndim != 3 or u.shape != (3,*q.shape) or not np.isfinite(q).all() or np.any(q < 0) or not np.isfinite(u).all() or not np.isfinite(dt) or not 0 < dt <= .2:
+        raise ValueError('invalid transport state')
+    faces = [(u[a]+np.roll(u[a],-1,axis=a))*.5 for a in range(3)]
+    outgoing = sum(np.maximum(v,0)+np.maximum(-np.roll(v,1,axis=a),0) for a,v in enumerate(faces))
+    if dt*outgoing.max() > .9:
+        raise ValueError('transport CFL exceeded')
+    result = q.copy()
+    for a,v in enumerate(faces):
+        flux = np.maximum(v,0)*q+np.minimum(v,0)*np.roll(q,-1,axis=a)
+        result -= dt*(flux-np.roll(flux,1,axis=a))
+    if np.min(result) < -1e-10 or not np.isfinite(result).all():
+        raise RuntimeError('invalid transported state')
+    return np.maximum(result,0)
+
+
+class ReactiveFire:
+    def __init__(self, shape=(12,16,16), dt=.08):
+        if len(shape)!=3 or any(type(n) is not int or n<8 for n in shape) or np.prod(shape)>65536 or not np.isfinite(dt) or not 0<dt<=.1:
+            raise ValueError('invalid reactive grid')
+        self.shape=tuple(shape);self.dt=dt
+        self.fuel=np.zeros(shape);self.oxygen=np.ones(shape);self.intermediate=np.zeros(shape);self.products=np.zeros(shape);self.heat=np.zeros(shape)
+        self.u=np.zeros((3,*shape));self.coords=np.indices(shape,dtype=np.float64)
+        self.k=[]
+        for axis,n in enumerate(shape):
+            k=2*np.pi*np.fft.fftfreq(n)
+            if n%2==0:k[n//2]=0
+            self.k.append(k.reshape(tuple(n if i==axis else 1 for i in range(3))))
+        self.k2=sum(k*k for k in self.k)
+        self.initial_mass=float(self.oxygen.sum());self.injected=0.;self.max_mass_error=0.
+
+    def project(self,u):
+        modes=np.fft.fftn(u,axes=(1,2,3));dot=sum(k*v for k,v in zip(self.k,modes))
+        correction=np.divide(dot,self.k2,out=np.zeros_like(dot),where=self.k2>0)
+        return np.stack([np.fft.ifftn(v-k*correction).real for k,v in zip(self.k,modes)])
+
+    def step(self, source, ignition):
+        source, ignition=(np.asarray(q,dtype=np.float64) for q in (source,ignition))
+        if any(q.shape!=self.shape or not np.isfinite(q).all() or np.any(q<0) or np.any(q>4) for q in (source,ignition)):
+            raise ValueError('invalid source')
+        dt=self.dt
+        fuel=self.fuel+source*dt;heat=self.heat+ignition*dt
+        fuel,oxygen,intermediate,heat=reaction(fuel,self.oxygen,heat,dt)
+        intermediate,oxygen,products,heat=oxidize_intermediate(self.intermediate+intermediate,oxygen,heat,dt)
+        products=self.products+products
+        u=self.u*np.exp(-.4*dt);u[1]-=dt*(.7*heat-.1*(intermediate+products))
+        u=self.project(u)
+        # Bounded global substeps instead of velocity clipping or hidden mass loss.
+        sub=max(1,int(np.ceil(dt*np.max(np.sum(np.abs(u),axis=0))*2/.9)))
+        if sub>32:raise RuntimeError('transport substep budget exceeded')
+        for _ in range(sub):
+            fuel,oxygen,intermediate,products,heat=(transport(q,u,dt/sub) for q in (fuel,oxygen,intermediate,products,heat))
+        heat*=np.exp(-.55*dt)
+        injected=self.injected+float(source.sum()*dt)
+        err=abs(float(fuel.sum()+oxygen.sum()+intermediate.sum()+products.sum())-self.initial_mass-injected)
+        if err>1e-9*max(self.initial_mass+injected,1):raise RuntimeError('species mass audit failed')
+        self.fuel,self.oxygen,self.intermediate,self.products,self.heat,self.u=fuel,oxygen,intermediate,products,heat,u
+        self.injected=injected;self.max_mass_error=max(self.max_mass_error,err)
+        return np.stack([.18*intermediate+.04*products,heat]).astype(np.float32)
+
+
+class ReactiveFireLoop:
+    """Explicit artistic crossfade loop, compatible with project_fire's two channels."""
+    def __init__(self,shape=(12,16,16),frames=48,seed=1):
+        if type(frames) is not int or not 16<=frames<=120 or len(shape)!=3 or any(type(n) is not int or n<8 for n in shape) or np.prod(shape)*frames*2>4_000_000:
+            raise ValueError('reactive cache budget')
+        f=ReactiveFire(shape);z,y,x=f.coords;nz,ny,nx=shape
+        rng=np.random.default_rng(seed);cx=nx*(.5+rng.uniform(-.05,.05))
+        source=np.exp(-((x-cx)/(nx*.13))**2-((y-ny*.76)/(ny*.1))**2-((z-nz*.5)/(nz*.18))**2)
+        overlap=frames//4;warm=frames//2;clip=[]
+        for i in range(warm+frames+overlap):
+            q=f.step(source*(1+.2*np.sin(i*.27)),source*2)
+            if i>=warm:clip.append(q)
+        self.cache=np.stack(clip[:frames]);a=np.linspace(0,1,overlap,dtype=np.float32);a=(a*a*(3-2*a))[:,None,None,None,None]
+        self.cache[:overlap]=np.stack(clip[frames:])*(1-a)+self.cache[:overlap]*a
+        self.mass_error=f.max_mass_error
+    def sample(self,t,duration):
+        if not np.isfinite([t,duration]).all() or duration<=0:raise ValueError('invalid fire time')
+        p=t/duration%1*len(self.cache);i=int(p);a=p-i
+        return self.cache[i]*(1-a)+self.cache[(i+1)%len(self.cache)]*a

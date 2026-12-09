@@ -13,6 +13,9 @@
   <SolidColorBrush x:Key="OpsisTextMutedBrush" Color="{StaticResource OpsisTextMutedColor}"/>
   <Color x:Key="OpsisAccentColor">#D66028</Color>
   <SolidColorBrush x:Key="OpsisAccentBrush" Color="{StaticResource OpsisAccentColor}"/>
+  <SolidColorBrush x:Key="OpsisOnAccentBrush" Color="#000000"/>
+  <SolidColorBrush x:Key="OpsisReadableMutedBrush" Color="#7C6858"/>
+  <SolidColorBrush x:Key="OpsisFocusBrush" Color="{StaticResource OpsisTextColor}"/>
   <CornerRadius x:Key="OpsisCardRadius">10</CornerRadius>
   <Thickness x:Key="OpsisCardPadding">16</Thickness>
   <Style x:Key="OpsisCardStyle" TargetType="{x:Type Border}">

@@ -1,0 +1,5 @@
+# R102 — optional AI dependency candidate
+
+R101 public and private Python 3.15 workflows completed with failure and zero jobs; no package compatibility conclusion follows. The existing public R87 video recovery CI 47324998426 succeeded independently.
+R102 adds a separate pinned candidate for Diffusers 0.43.0, Transformers 4.57.6 (stay on 4.x until API migration verified), Accelerate 1.16.0, Safetensors 0.8.0, SentencePiece 0.2.3 and Pillow 13.0.0. PyTorch 2.15.0 and WGPU 0.33.0 are upstream candidates, not automatically installed or promoted. GPU backend selection and renderer migration remain separate. Existing requirements-ai.txt and legacy CPU environments unchanged.
+Install candidate only in a dedicated environment with a manually selected compatible torch build; the resolver may otherwise select a default torch distribution. Run pip check and python ai_dependency_smoke_r102.py in that environment. Smoke explicitly disables GPU and network model access and checks LTX call signature, tensor roundtrip and CPU arithmetic. No real weights, inference or redistribution approval. Do not equate available wheels with a working pipeline.

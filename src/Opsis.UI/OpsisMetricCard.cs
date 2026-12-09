@@ -122,12 +122,13 @@ public sealed class OpsisMetricCard : Control
         g.Clear(Parent?.BackColor ?? t.Background);
         if (Width < 4 || Height < 4) return;
 
-        using (var shape = FlatDraw.Rounded(new Rectangle(0, 0, Width - 1, Height - 1), FlatDraw.Radius(10)))
-        using (var surface = new SolidBrush(t.Surface))
+        var cardBounds = new Rectangle(0, 0, Width - 1, Height - 1);
+        using (var shape = FlatDraw.Rounded(cardBounds, FlatDraw.Radius(10, DeviceDpi / 96f)))
         using (var border = new Pen(t.Border))
         {
-            g.FillPath(surface, shape);
+            FlatDraw.FillSurface(g, shape, cardBounds, t.Surface);
             g.DrawPath(border, shape);
+            FlatDraw.GlassRim(g, shape, cardBounds);
         }
 
         var scale = DeviceDpi / 96f;

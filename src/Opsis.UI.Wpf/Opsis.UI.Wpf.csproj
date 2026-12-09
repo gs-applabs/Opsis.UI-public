@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Version>0.6.1</Version>
+    <AssemblyName>Opsis.UI.Wpf</AssemblyName>
+    <AssemblyVersion>0.6.1.0</AssemblyVersion>
+    <FileVersion>0.6.1.0</FileVersion>
+    <PackageId>Opsis.UI.Wpf</PackageId>
+    <IsPackable>true</IsPackable>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/gs-applabs/Opsis.UI-public</RepositoryUrl>
+    <Description>Shared WPF design resources for the Opsis family.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <Page Include="../../design/wpf/opsis-ui6-*.xaml" Link="Themes/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

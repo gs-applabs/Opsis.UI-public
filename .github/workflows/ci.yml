@@ -1,7 +1,7 @@
 name: ci
 on:
   push:
-    branches: [main, 'candidate/ui-0.6.1']
+    branches: [main, 'candidate/ui-0.6.1', 'integration/r3-one-public-ui']
   pull_request:
   workflow_dispatch:
 permissions:
@@ -52,7 +52,7 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 45
     env:
-      HOST_REF: a87fba342d1afbeddf8136fb48702eeb15297b2d
+      HOST_REF: e2387591908d1c6a4b4eecc1d9eb4406af48d2b2
       CRAWLER_REF: 76ba628c7f5894af282adaf9fca43e65ba3bfc9b
       CHRONIKOLOGIO_REF: ae42073fbcec0a76afea2eea706b0031fbc92f66
     steps:
@@ -115,7 +115,11 @@ jobs:
             $counters = $trx.TestRun.ResultSummary.Counters
             if ([int]$counters.total -lt 1 -or [int]$counters.passed -ne [int]$counters.total) { throw "Incomplete consumer test evidence: $label" }
           }
-          dotnet publish host/Opsis.csproj -c Release -r win-x64 --self-contained false -o host-publish -m:1 --nologo
+          # CI-only candidate hash supplied as an MSBuild global property; keep ValidateCertifiedSharedUi active.
+          # The production source pin remains unchanged and publication is not authorized by this job.
+          $candidateHash = (Get-FileHash canonical-ui/Opsis.UI.dll -Algorithm SHA256).Hash
+          if ((Get-FileHash host/lib/Opsis.UI.dll -Algorithm SHA256).Hash -ne $candidateHash) { throw 'Host staged UI differs from verified artifact' }
+          dotnet publish host/Opsis.csproj -c Release -r win-x64 --self-contained false -o host-publish -m:1 --nologo "-p:OpsisCertifiedUiSha256=$candidateHash"
           if ($LASTEXITCODE -ne 0) { throw 'Host build failed' }
           if ((Get-Item host-publish/Opsis.exe).VersionInfo.FileVersion -ne '3.0.0.3600') { throw 'Unexpected host version' }
           dotnet publish crawler/src/OpsisNewsCrawler.OpsisPlugin/OpsisNewsCrawler.OpsisPlugin.csproj -c Release -o crawler-publish -m:1 --nologo
@@ -150,6 +154,31 @@ jobs:
           if (-not (Test-Path $log)) { throw 'Missing plugin log' }
           Copy-Item $log compat-results/plugins.log
           if (Select-String $log -Pattern 'Failed to load|failed to start|MissingMethodException|ReflectionTypeLoadException|FileLoadException' -Quiet) { throw 'Host compatibility error' }
+          # Reuse the host's existing live diagnostic, not a second loader or a disk-only proxy.
+          $evidencePath = 'compat-results/loaded-ui.json'
+          $loaded = Get-Content $evidencePath -Raw | ConvertFrom-Json
+          $mvid = [guid]::Empty
+          $hash = (Get-FileHash canonical-ui/Opsis.UI.dll -Algorithm SHA256).Hash
+          $hostUi = (Resolve-Path host-publish/Opsis.UI.dll).Path
+          if ($loaded.schema -ne 1 -or $loaded.assemblyName -cne 'Opsis.UI' -or
+              $loaded.assemblyVersion -ne '0.1.0.0' -or $loaded.fileVersion -ne '0.6.1.0' -or
+              $loaded.loadedAssemblyCount -ne 1 -or
+              $loaded.isDefaultLoadContext -isnot [bool] -or -not $loaded.isDefaultLoadContext -or
+              $loaded.sha256 -ne $hash -or
+              -not [guid]::TryParse([string]$loaded.mvid, [ref]$mvid) -or $mvid -eq [guid]::Empty -or
+              [IO.Path]::GetFullPath([string]$loaded.location) -ne $hostUi) {
+            throw 'The host did not load exactly one canonical Opsis.UI assembly in the default context'
+          }
+          [ordered]@{
+            schema=1
+            candidateSource=$env:GITHUB_SHA
+            hostSource=$env:HOST_REF
+            crawlerSource=$env:CRAWLER_REF
+            chronikologioSource=$env:CHRONIKOLOGIO_REF
+            uiSha256=$hash
+            loadedUiMvid=$mvid.ToString()
+            loadedUiEvidenceSha256=(Get-FileHash $evidencePath -Algorithm SHA256).Hash
+          } | ConvertTo-Json | Set-Content compat-results/runtime-gate.json
       - uses: actions/upload-artifact@v7
         if: always()
         with:

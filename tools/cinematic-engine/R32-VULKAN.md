@@ -1,0 +1,2 @@
+# R32 optional Vulkan raster
+Uses public wgpu-py 0.19.3 API (https://wgpu-py.readthedocs.io/en/v0.19.3/wgpu.html). Original shader; software or hardware adapter explicitly selected. Only opaque unlit geometry and vertex colors; no textures/shadows/lighting/transparency, no PlateScene backend selection yet. API: vulkan_raster.render(scene, background, 'software') returns BGR frame, depth, adapter report. No silent CPU fallback; use existing PBRScene.render separately. Software CI is not physical GPU certification. No changes to approved wallpapers or frozen CPU package.

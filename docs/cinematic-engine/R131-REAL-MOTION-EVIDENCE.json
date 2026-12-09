@@ -1,0 +1,97 @@
+{
+  "pass": "R131",
+  "session": 1,
+  "totalSessions": 10,
+  "planTargetPercent": 76,
+  "actualMilestones": {
+    "done": 55,
+    "total": 75
+  },
+  "gpuProbe": {
+    "deviceNodesPresent": false,
+    "torch": "2.10.0+cpu",
+    "torchCudaAvailable": false,
+    "torchHip": null,
+    "hummingbirdInference": "BLOCKED",
+    "externalPhotographDownload": "failed: DNS unavailable"
+  },
+  "source": {
+    "name": "scikit-image 0.26.0 rocket.jpg",
+    "credit": "SpaceX",
+    "license": "public domain per scikit-image documentation",
+    "reference": "https://scikit-image.org/docs/stable/api/skimage.data.html#skimage.data.rocket",
+    "sha256": "c2dd0de7c538df8d111e479619b129464d0269d0ae5fd18ca91d33a7fdfea95c",
+    "dimensions": [
+      640,
+      427
+    ],
+    "crop": [
+      0,
+      67,
+      640,
+      360
+    ],
+    "upscale": "bicubic to 1920x1080"
+  },
+  "algorithm": {
+    "motionFieldsBlob": "036dcdfee2a82c7a0169882db86c9d63ac56e621",
+    "testsBlob": "4247d49e7755b29df81b376181236c930c5b4fbb",
+    "losslessRendererBlob": "c6f71af5bbcb5b9b1abec382546f586cf292e0fc",
+    "compactRunnerOriginalLocalBlob": "b8288e7f27b3908d8df399d5c638a94e98758907",
+    "localTests": "8/8 PASS",
+    "scope": "two-phase periodic masked advection, manually specified flow; not trained Eulerian network; limited cloud motion"
+  },
+  "outputs": {
+    "compact": {
+      "sha256": "1e02407e61fc298189a23bbd50885100de4568b10848741ff13de7531484cdad",
+      "bytes": 1347126,
+      "width": 1920,
+      "height": 1080,
+      "fps": 60,
+      "seconds": 30,
+      "decodedFrames": 1800,
+      "codec": "VP9",
+      "renderSeconds": 33.182589978000124,
+      "cadenceMaxErrorSeconds": 0.0003333333333337407,
+      "rawLoopEndpointExact": true,
+      "decodedSeamMAE": 0.2164512574672699,
+      "decodedStartAdjacentMAE": 0.0743061974644661,
+      "decodedEndAdjacentMAE": 0.00003375771484570578,
+      "decodedQuarterMotionMAE": 0.27329716086387634
+    },
+    "losslessYUV420P": {
+      "sha256": "b02aad937e436e580a7791aeadb44bceab165ddade25792e16eaba2df72a0b92",
+      "bytes": 9883636,
+      "width": 1920,
+      "height": 1080,
+      "fps": 60,
+      "seconds": 30,
+      "decodedFrames": 1800,
+      "codec": "VP9",
+      "renderSeconds": 27.50102120800011,
+      "cadenceMaxErrorSeconds": 0.0003333333333337407,
+      "rawLoopEndpointExact": true,
+      "decodedSeamMAE": 0.0008270640391856432,
+      "decodedStartAdjacentMAE": 0.0008633937686681747,
+      "decodedEndAdjacentMAE": 0.001088605960831046,
+      "decodedQuarterMotionMAE": 0.0925888940691948
+    }
+  },
+  "limitations": [
+    "Upscaled low-resolution photograph; not native Full HD source.",
+    "Both files are actual CPU render outputs, not AI or physically simulated atmosphere.",
+    "Motion is limited to authored masks; no full 3D camera or occlusion reconstruction.",
+    "Lossless refers to encoded YUV420P, not source RGB.",
+    "Video files delivered separately in chat; not added to approved repository media.",
+    "Motion module is not yet wired into general PlateScene recipes; demo runner only.",
+    "No 60-second or 4K run, no native Vulkan or AMD AI certification, no visual approval.",
+    "Review runner uses assertions and is not production admission pipeline; use ordinary Python, not -O."
+  ],
+  "approved": false,
+  "installerEligible": false,
+  "priorCI": {
+    "run": 47555729981,
+    "result": "all three jobs failed, steps absent"
+  },
+  "milestoneClosure": false
+}

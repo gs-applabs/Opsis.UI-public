@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "baseline": {
+    "revision": "feaab7d3bc253adfbd16cb1025a2621728c8f6cd",
+    "run": 46853038704,
+    "job": 143362386631,
+    "conclusion": "success",
+    "tests": 15
+  },
+  "integration": {
+    "revision": "2352c11c6f4e4e49f89fea538e87defcb1ec3802",
+    "run": 46853150622,
+    "job": 143362776569,
+    "status": "in_progress",
+    "conclusion": null,
+    "verifiedLogLines": null
+  },
+  "scope": "Synthetic tests and actual short WebM rejection; no AI inference or approved production media certification."
+}

@@ -1,0 +1,40 @@
+name: Stage exact WPF DLL for offline consumer references
+on:
+  push:
+    branches: ['candidate/wpf-0.6.1-net11']
+    paths: ['.github/workflows/wpf-stage-binary.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: c5f73a7c01d9e99d806de8648b87bb585c2d2e57
+          persist-credentials: true
+      - uses: actions/download-artifact@v8
+        with:
+          name: Opsis.UI.Wpf-0.6.1-net11-verified-candidate
+          run-id: 47565068097
+          github-token: ${{ github.token }}
+          path: delivery
+      - name: Record exact bytes on isolated evidence branch (no rebuild)
+        shell: bash
+        run: |
+          set -euo pipefail
+          zip=$(find delivery -name Opsis.UI.Wpf-0.6.1-net11.zip -print -quit)
+          echo "16306b7360bae05f5039c651e04d5dba0b511e915d1c0a556f5859a365ee33eb  $zip" | sha256sum -c -
+          mkdir -p verified/wpf061
+          unzip -p "$zip" Opsis.UI.Wpf.dll > verified/wpf061/Opsis.UI.Wpf.dll
+          unzip -p "$zip" manifest.json > verified/wpf061/manifest.json
+          echo "12a60d9dd46d019bd58b94a79abc26e16524ad84f10e5371d4fa015cda51db70  verified/wpf061/Opsis.UI.Wpf.dll" | sha256sum -c -
+          jq -e '.source=="c5f73a7c01d9e99d806de8648b87bb585c2d2e57" and .targetFramework=="net11.0-windows"' verified/wpf061/manifest.json
+          git switch -c evidence/wpf061-frozen-c5f73a7
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f verified/wpf061/Opsis.UI.Wpf.dll verified/wpf061/manifest.json
+          git commit -m "Preserve exact certified WPF DLL from run 47565068097"
+          git push origin HEAD:refs/heads/evidence/wpf061-frozen-c5f73a7

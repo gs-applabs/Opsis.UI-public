@@ -31,7 +31,6 @@ public class Badge : Control, IScaledControl
     /// <summary>True = filled with the kind colour.</summary>
     public bool Active { get => active; set { active = value; Invalidate(); } }
 
-    [System.Diagnostics.CodeAnalysis.AllowNull]
     public override string Text { get => base.Text; set { base.Text = value; if (AutoSize) Size = GetPreferredSize(Size.Empty); Invalidate(); } }
 
     public override Size GetPreferredSize(Size proposedSize)

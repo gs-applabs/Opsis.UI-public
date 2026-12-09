@@ -1,0 +1,99 @@
+{
+  "pass": "R132",
+  "session": 2,
+  "totalSessions": 10,
+  "targetPercent": 80,
+  "actualMilestones": {
+    "done": 55,
+    "total": 75
+  },
+  "source": {
+    "credit": "Cleverpix / Pixabay image 1373173",
+    "url": "https://pixabay.com/photos/jetty-beach-sunset-sea-ocean-sky-1373173/",
+    "originalReportedDimensions": [
+      4949,
+      2784
+    ],
+    "localCopy": "TeX Live beamertheme-npbt/images/NPBT_SC_background.jpg",
+    "localDimensions": [
+      1920,
+      1080
+    ],
+    "sha256": "19d5cb3d5cfadffcf2e3493db0d9356a693b45f9e2ff3788f9dfc529cd8e8dd4",
+    "upscaled": false,
+    "rights": "Historical package CC0 statement refers to hintergrund.jpg; visually matched current Pixabay source and EXIF camera; current Pixabay Content License; distribution approval withheld pending exact historical license review."
+  },
+  "motion": {
+    "algorithmBlob": "dec7d452ce4cde6766feb4ba721bc1f409910b43",
+    "adapterBlob": "888d8a69d5c9e7018b9ba850dc012fc67d2264be",
+    "testBlob": "cfe0ab40f6147f12247f2041dfa3d611f4f73e34",
+    "recipeGeneratorBlob": "dbd4327e26eda246db12f2fb83742634fe31b0fc",
+    "executedReviewRendererBlob": "60388efdd310525e2b3a98c60be9e57324df9c15",
+    "cloudMaskSHA256": "1b523a7480316761242397202589c085ed3ff12cf278b7fd59b746af860538aa",
+    "waterMaskSHA256": "d29738688463be4f1fe1fada1671600d6c24b7beb9cbb6a132f0d11a34fc08e7",
+    "localTests": "17/17 R131 and R132 PASS, exact source and tests verified",
+    "recipeGenerator": "executed; both mask hashes identical to render",
+    "generalPlateScene": "source integrated, five integration tests authored; full PlateScene execution not independently performed locally",
+    "scope": "two-phase spatially varying masked photo advection; long-exposure water and clouds; no physically simulated fluid or new learned model"
+  },
+  "actualOutput": {
+    "file": "OPSIS-R132-Sea-and-Clouds.webm",
+    "sha256": "4e241758a30ca61b6c52e9e67fe7d6a7ce27ca0c033e41b559dad8b01a9091c2",
+    "bytes": 23490653,
+    "width": 1920,
+    "height": 1080,
+    "fps": 60,
+    "seconds": 30,
+    "decodedFrames": 1800,
+    "codec": "VP9",
+    "losslessYUV420P": true,
+    "renderSeconds": 134.0612960999997,
+    "cadenceMaxErrorSeconds": 0.0003333333333337407,
+    "rawLoopEndpointExact": true,
+    "rawAnchorsExactAtStart": true,
+    "animatedMaskFraction": 0.2924098186728395,
+    "decodedSeamMAE": 0,
+    "decodedStartAdjacentMAE": 4.822530854653451e-7,
+    "decodedEndAdjacentMAE": 0.00003793724317802116,
+    "decodedQuarterMotionMAE": 0.15249083936214447,
+    "decodedQuarterMotionCloudMaskMAE": 0.4952218532562256,
+    "decodedQuarterMotionWaterMaskMAE": 0.5447972416877747,
+    "gpu": false,
+    "aiInference": false
+  },
+  "ai": {
+    "torch": "2.10.0+cpu",
+    "torchCudaAvailable": false,
+    "torchHip": null,
+    "externalDownload": "DNS / download blocked",
+    "hummingbirdXT": "not executed",
+    "alternative": "AMD-Hummingbird-I2V 0.9B (https://huggingface.co/amd/AMD-Hummingbird-I2V), AMD public RX 7900 XTX demonstration; RX 7900 GRE 16 GB not verified; no runtime or weights acquired"
+  },
+  "ci": {
+    "run": 47559085493,
+    "jobs": [
+      {
+        "name": "contract (ubuntu-latest)",
+        "status": "queued",
+        "conclusion": null,
+        "stepsAvailable": false
+      },
+      {
+        "name": "contract (windows-latest)",
+        "status": "queued",
+        "conclusion": null,
+        "stepsAvailable": false
+      }
+    ]
+  },
+  "limitations": [
+    "One genuine FHD photographic draft with water and clouds, no separately sourced smoke draft, no UHD/60s render.",
+    "Motion is subtle and periodic; no proof of natural fluid or cloud dynamics; zero decoded seam does not establish visual approval.",
+    "Actual lossless render used standalone MotionLayer review driver; general PlateScene integration source and tests are committed but not executed locally.",
+    "Original photo license mismatch requires review; no media added to approved catalog.",
+    "No GPU model inference possible here; no milestone closure. Two-session go/no-go gate remains unmet."
+  ],
+  "approved": false,
+  "installerEligible": false,
+  "goNoGo": "NO-GO for claiming final production roadmap on current environment; continue only when actual GPU/runtime/model and rights-cleared smoke/scene evidence are available."
+}

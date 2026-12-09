@@ -1,0 +1,64 @@
+"""Delivery receipt contract: ties one verified render to declared native/reconstructed provenance.
+
+Fails closed. A receipt never grants approval, rights clearance, catalogue admission or installation.
+"""
+import hashlib, re
+from pathlib import Path
+
+SHA256 = re.compile(r"[0-9a-f]{64}")
+KEYS = {"nativeWidth", "nativeHeight", "nativeFps", "upscaler", "interpolator", "aiModel", "claimedUniqueSeconds", "sources"}
+
+def _tool(value, label):
+    if value is None:
+        return None
+    if not isinstance(value, dict) or set(value) != {"name", "revision", "license"} or not all(isinstance(v, str) and v.strip() for v in value.values()):
+        raise ValueError(label + " requires name, revision and license")
+    return dict(value)
+
+def build_receipt(report, media, provenance):
+    if report.get("schema") != 1 or report.get("technicalVerdict") != "PASS" or report.get("failures") != []:
+        raise ValueError("only a technically passing temporal report can be packaged")
+    media = Path(media)
+    if media.is_symlink() or not media.is_file():
+        raise ValueError("media must be a regular file")
+    with media.open("rb") as f:
+        digest = hashlib.file_digest(f, "sha256").hexdigest()
+    if digest != report.get("mediaSHA256"):
+        raise ValueError("media differs from the verified bytes")
+    if not isinstance(provenance, dict) or set(provenance) != KEYS:
+        raise ValueError("provenance keys must be exactly " + ", ".join(sorted(KEYS)))
+    out = report["expected"]
+    native = [provenance[k] for k in ("nativeWidth", "nativeHeight", "nativeFps")]
+    if any(type(v) is not int or v <= 0 for v in native):
+        raise ValueError("invalid native profile")
+    upscaler = _tool(provenance["upscaler"], "upscaler")
+    interpolator = _tool(provenance["interpolator"], "interpolator")
+    model = _tool(provenance["aiModel"], "aiModel")
+    upscaled = native[0] < out["width"] or native[1] < out["height"]
+    interpolated = native[2] < out["fps"]
+    if upscaled != (upscaler is not None):
+        raise ValueError("upscaler declaration contradicts native dimensions")
+    if interpolated != (interpolator is not None):
+        raise ValueError("interpolator declaration contradicts native frame rate")
+    unique = report["metrics"]["uniqueSeconds"]
+    claimed = provenance["claimedUniqueSeconds"]
+    if type(claimed) not in (int, float) or not 0 < claimed <= unique + 1e-6:
+        raise ValueError("claimed unique duration exceeds the measured unique duration")
+    sources = provenance["sources"]
+    if not isinstance(sources, list) or not sources:
+        raise ValueError("at least one source is required")
+    for s in sources:
+        if (not isinstance(s, dict) or set(s) != {"sha256", "license", "rights"} or not SHA256.fullmatch(str(s["sha256"]))
+                or not str(s["license"]).strip() or s["rights"] not in ("cleared", "pending")):
+            raise ValueError("source requires sha256, license and rights cleared|pending")
+    return {
+        "schema": 1, "mediaSHA256": digest, "output": dict(out),
+        "resolutionProvenance": "reconstructed" if upscaled else "native",
+        "frameRateProvenance": "interpolated" if interpolated else "native",
+        "nativeProfile": {"width": native[0], "height": native[1], "fps": native[2]},
+        "upscaler": upscaler, "interpolator": interpolator, "aiModel": model,
+        "measuredUniqueSeconds": unique, "claimedUniqueSeconds": claimed,
+        "sources": [dict(s) for s in sources],
+        "declaredRightsPending": any(s["rights"] == "pending" for s in sources),
+        "rightsReviewed": False, "visualReviewApproved": False, "approved": False, "installerEligible": False,
+    }

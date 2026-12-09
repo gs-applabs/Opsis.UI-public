@@ -1,0 +1,209 @@
+name: WPF 0.6.1 frozen DLL certification on current public applications
+on:
+  push:
+    branches: ['candidate/wpf-0.6.1-net11']
+    paths: ['.github/workflows/wpf-frozen-retry.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  freeze_candidate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Confirm exact original artifact and successful library job
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GITHUB_REPOSITORY/actions/jobs/145814847079 --jq .conclusion)" = success
+          test "$(gh api repos/$GITHUB_REPOSITORY/actions/artifacts/15951506883 --jq .digest)" = sha256:b52113d8b3140ee3f0c76c61a8d0e69cd95c56e77acabbec82c16af3ecbefd81
+          test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/47565068097 --jq .head_sha)" = c5f73a7c01d9e99d806de8648b87bb585c2d2e57
+      - uses: actions/download-artifact@v8
+        with:
+          name: Opsis.UI.Wpf-0.6.1-net11-verified-candidate
+          run-id: 47565068097
+          github-token: ${{ github.token }}
+          path: delivery
+      - name: Verify and publish exact previously tested bytes as prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          zip=$(find delivery -name Opsis.UI.Wpf-0.6.1-net11.zip -print -quit)
+          check=$(find delivery -name Opsis.UI.Wpf-0.6.1-net11.zip.sha256 -print -quit)
+          manifest=$(find delivery -name manifest.json -print -quit)
+          (cd "$(dirname "$zip")"; sha256sum -c "$(basename "$check")")
+          unzip -p "$zip" manifest.json | cmp - "$manifest"
+          jq -e '.source=="c5f73a7c01d9e99d806de8648b87bb585c2d2e57" and .version=="0.6.1" and .targetFramework=="net11.0-windows" and (.run|tostring)=="47565068097"' "$manifest"
+          dllHash=$(unzip -p "$zip" Opsis.UI.Wpf.dll | sha256sum | cut -d' ' -f1)
+          test "$dllHash" = "$(jq -r .sha256 "$manifest")"
+          zipHash=$(sha256sum "$zip" | cut -d' ' -f1)
+          echo "FROZEN_DLL_SHA256=$dllHash"
+          echo "FROZEN_ZIP_SHA256=$zipHash"
+          tag=wpf-v0.6.1-rc-c5f73a7c01d9
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Existing candidate; verify asset digests"
+            test "$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[]|select(.name=="Opsis.UI.Wpf-0.6.1-net11.zip")|.digest')" = "sha256:$zipHash"
+          else
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target c5f73a7c01d9e99d806de8648b87bb585c2d2e57 --prerelease --latest=false --title 'Opsis.UI.Wpf 0.6.1 .NET 11 verified candidate' --notes 'Exact tested library and Chronikologio, Kombos and public PGK checks passed. Remaining consumer checks are pending. Not stable.' "$zip" "$check" "$manifest"
+          fi
+  consumers:
+    name: "WPF 0.6.1 integration - ${{ matrix.app }}"
+    needs: freeze_candidate
+    runs-on: windows-2025
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: GearWin-7.1-development
+            repository: gs-applabs/GearWin
+            revision: b1cf7f52c629475f9e3cf76aca64fda2a5978421
+            project: wpf/OptimizerWpf/OptimizerWpf.csproj
+            tests: wpf/OptimizerWpf.Tests/OptimizerWpf.Tests.csproj
+          - app: HELLENIKA-development
+            repository: gs-applabs/HELLENIKA
+            revision: 1e8da88108fde67ba451d0761f454fba4bd44df0
+            project: Hellenika.Desktop.Wpf/Hellenika.Desktop.Wpf.csproj
+            tests: tests/Hellenika.Tests/Hellenika.Tests.csproj
+          - app: Kombos-development
+            repository: gs-applabs/Kombos
+            revision: 3c3f24339880431f6b4f1d0705a14101d5b2ce21
+            project: Kombos.csproj
+            tests: Kombos.Tests/Kombos.Tests.csproj
+          - app: PGK-public-development
+            repository: gs-applabs/Pagkosmia-Logotechnia-App
+            revision: cfeca5038be0ee07e09d7067d2b62df975ea94b0
+            project: PGK.Desktop.Wpf/PGK.Desktop.Wpf.csproj
+            tests: ''
+            pgk: true
+          - app: Chronikologio-2.0-development
+            repository: gs-applabs/san-shmera
+            revision: 658f404cf3399793d857ef7182414e7ff80d601f
+            project: src/Chronikologio.Wpf/Chronikologio.Wpf.csproj
+            tests: ''
+            chron: true
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: Opsis.UI.Wpf-0.6.1-net11-verified-candidate
+          run-id: 47565068097
+          github-token: ${{ github.token }}
+          path: delivery
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ matrix.repository }}
+          ref: ${{ matrix.revision }}
+          path: consumer
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+      - name: Validate exact source and tested DLL package
+        shell: pwsh
+        env:
+          EXPECTED_REVISION: ${{ matrix.revision }}
+        run: |
+          if ((git -C consumer rev-parse HEAD).Trim() -ne $env:EXPECTED_REVISION) { throw 'Wrong consumer source' }
+          $zip = (Get-ChildItem delivery -Recurse -Filter Opsis.UI.Wpf-0.6.1-net11.zip | Select-Object -First 1).FullName
+          $checksum = (Get-ChildItem delivery -Recurse -Filter Opsis.UI.Wpf-0.6.1-net11.zip.sha256 | Select-Object -First 1).FullName
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne ((Get-Content $checksum -Raw).Trim() -split '\s+')[0]) { throw 'Package hash mismatch' }
+          Expand-Archive $zip candidate
+          $manifest = Get-Content candidate/manifest.json -Raw | ConvertFrom-Json
+          $dll = (Resolve-Path candidate/Opsis.UI.Wpf.dll).Path
+          if ($manifest.source -ne 'c5f73a7c01d9e99d806de8648b87bb585c2d2e57' -or $manifest.run -ne '47565068097' -or $manifest.targetFramework -ne 'net11.0-windows' -or $manifest.version -ne '0.6.1' -or (Get-FileHash $dll -Algorithm SHA256).Hash -ne $manifest.sha256) { throw 'Wrong candidate DLL' }
+          New-Item -ItemType Directory -Force integration-evidence | Out-Null
+      - uses: actions/setup-python@v5
+        if: matrix.pgk == true || matrix.app == 'HELLENIKA-development'
+        with:
+          python-version: '3.12'
+      - name: Prepare PGK synthetic fixture
+        if: matrix.pgk == true
+        shell: pwsh
+        working-directory: consumer
+        run: |
+          python -m pip install -r tools/requirements-build.txt
+          if ($LASTEXITCODE -ne 0) { throw 'PGK fixture dependencies failed' }
+          python tests/make_ci_fixture.py
+          if ($LASTEXITCODE -ne 0) { throw 'PGK fixture failed' }
+      - name: Prepare HELLENIKA's existing synthetic CI corpus
+        if: matrix.app == 'HELLENIKA-development'
+        shell: pwsh
+        working-directory: consumer
+        run: |
+          python tests/make_ci_fixture.py
+          if ($LASTEXITCODE -ne 0) { throw 'Fixture failed' }
+          if (!(Test-Path Hellenika.Desktop.Wpf/Data/hellenika-content.zip)) { throw 'Missing generated corpus' }
+      - name: Build actual application adoption branch
+        shell: pwsh
+        env:
+          PROJECT: ${{ matrix.project }}
+        run: |
+          $dll = (Resolve-Path candidate/Opsis.UI.Wpf.dll).Path
+          $expected = '12a60d9dd46d019bd58b94a79abc26e16524ad84f10e5371d4fa015cda51db70'
+          if ((Get-FileHash $dll -Algorithm SHA256).Hash -ne $expected) { throw 'Wrong frozen DLL' }
+          dotnet build "consumer/$env:PROJECT" -c Release -p:ChronNet=11.0 "-p:OpsisWpfDll=$dll" -p:OpsisWpfCertification=true "-p:OpsisWpfExpectedSha256=$expected" -m:1 --nologo
+          if ($LASTEXITCODE -ne 0) { throw 'Consumer build failed' }
+          $project = Get-Item "consumer/$env:PROJECT"
+          $hash = (Get-FileHash $dll -Algorithm SHA256).Hash
+          $copies = @(Get-ChildItem "$($project.Directory.FullName)/bin/Release" -Recurse -Filter Opsis.UI.Wpf.dll)
+          if ($copies.Count -eq 0) { throw 'No deployed WPF candidate copy' }
+          foreach ($copy in $copies) {
+            if ((Get-FileHash $copy.FullName -Algorithm SHA256).Hash -ne $hash) { throw "Different DLL at $($copy.FullName)" }
+          }
+          [ordered]@{source=(git -C consumer rev-parse HEAD).Trim();sha256=$hash;copies=$copies.Count;scope='Consumer build and exact binary copy checks'} | ConvertTo-Json | Set-Content integration-evidence/build.json
+      - name: Run Chronikologio 2.0 cultural and rendering smoke
+        if: matrix.chron == true
+        shell: pwsh
+        run: |
+          $env:CHRON_WPF_RENDER_DIR = Join-Path $PWD 'integration-evidence/chron-render'
+          $env:CHRON_VERIFY_CULTURAL_PACK = '1'
+          $dll = (Resolve-Path candidate/Opsis.UI.Wpf.dll).Path
+          Push-Location consumer
+          try {
+            dotnet run --no-build --project src/Chronikologio.Wpf -c Release -p:ChronNet=11.0 "-p:OpsisWpfDll=$dll" -- --smoke (Resolve-Path data).Path
+            if ($LASTEXITCODE -ne 0) { throw 'Chronikologio smoke failed' }
+          } finally { Pop-Location }
+          if (@(Get-ChildItem integration-evidence/chron-render/*.png).Count -lt 1) { throw 'Missing Chronikologio render' }
+      - name: Run PGK native WPF reader smoke
+        if: matrix.pgk == true
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem consumer/PGK.Desktop.Wpf/bin/Release -Recurse -Filter PGK.Desktop.Wpf.exe | Where-Object { $_.DirectoryName -notmatch '[\\/]ref[\\/]' } | Select-Object -First 1
+          if (!$exe) { throw 'PGK executable missing' }
+          foreach ($gate in '--verify-corpus','--smoke-ui','--smoke-reader','--smoke-toc','--smoke-book-layout') {
+            $p = Start-Process $exe.FullName -ArgumentList $gate -PassThru
+            $null = $p.Handle
+            if (!$p.WaitForExit(300000)) { Stop-Process -Id $p.Id -Force; throw "PGK timeout: $gate" }
+            if ($p.ExitCode -ne 0) { throw "PGK failed: $gate" }
+            "$gate PASS" | Add-Content integration-evidence/pgk-smoke.txt
+          }
+      - name: Run existing application tests
+        if: matrix.tests != ''
+        shell: pwsh
+        env:
+          TEST_PROJECT: ${{ matrix.tests }}
+        run: |
+          $dll = (Resolve-Path candidate/Opsis.UI.Wpf.dll).Path
+          $out = (Resolve-Path integration-evidence).Path
+          dotnet test "consumer/$env:TEST_PROJECT" -c Release "-p:OpsisWpfDll=$dll" -p:OpsisWpfCertification=true "-p:OpsisWpfExpectedSha256=12a60d9dd46d019bd58b94a79abc26e16524ad84f10e5371d4fa015cda51db70" -m:1 --nologo --logger "trx;LogFileName=consumer.trx" --results-directory $out
+          if ($LASTEXITCODE -ne 0) { throw 'Consumer tests failed' }
+          $testDir = (Get-Item "consumer/$env:TEST_PROJECT").Directory.FullName
+          $copies = @(Get-ChildItem "$testDir/bin/Release" -Recurse -Filter Opsis.UI.Wpf.dll)
+          if ($copies.Count -eq 0) { throw 'Missing WPF DLL in test output' }
+          foreach ($copy in $copies) { if ((Get-FileHash $copy.FullName -Algorithm SHA256).Hash -ne (Get-FileHash $dll -Algorithm SHA256).Hash) { throw 'Test DLL mismatch' } }
+          [xml]$trx = Get-Content integration-evidence/consumer.trx -Raw
+          $c = $trx.TestRun.ResultSummary.Counters
+          if ([int]$c.total -lt 1 -or [int]$c.passed -ne [int]$c.total) { throw 'Incomplete test evidence' }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: wpf061-consumer-${{ matrix.app }}
+          path: integration-evidence/
+          if-no-files-found: warn
+

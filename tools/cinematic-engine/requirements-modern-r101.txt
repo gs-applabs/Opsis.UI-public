@@ -1,0 +1,7 @@
+# R101 candidate CPU profile for CPython 3.15, Windows/Linux x64.
+# Retain requirements-local-r15.txt unchanged for frozen legacy evidence.
+numpy==2.5.5
+scipy==1.18.1
+Pillow==13.0.0
+opencv-python==5.1.0.95
+trimesh==5.2.2
