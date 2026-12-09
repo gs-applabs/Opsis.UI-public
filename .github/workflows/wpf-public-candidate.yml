@@ -120,7 +120,7 @@ jobs:
         include:
           - app: GearWin-7.1-development
             repository: gs-applabs/GearWin
-            revision: b2382be6b2da7c2d6b7560bd8e7756b08f8e229e
+            revision: 9ffa3bb09483649acdb1bbd1028e8e1b01049c3b
             project: wpf/OptimizerWpf/OptimizerWpf.csproj
             tests: wpf/OptimizerWpf.Tests/OptimizerWpf.Tests.csproj
           - app: Kombos-development
