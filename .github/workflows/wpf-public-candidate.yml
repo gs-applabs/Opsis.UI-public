@@ -110,7 +110,6 @@ jobs:
           if-no-files-found: error
 
   consumers:
-    if: github.ref != 'refs/heads/integration/r3-glass-composition'
     name: "WPF 0.6.1 integration - ${{ matrix.app }}"
     needs: wpf
     runs-on: windows-2025
@@ -121,7 +120,7 @@ jobs:
         include:
           - app: GearWin-7.1-development
             repository: gs-applabs/GearWin
-            revision: b2382be6b2da7c2d6b7560bd8e7756b08f8e229e
+            revision: 7fa9681146288964c4a278c073f776856b500a87
             project: wpf/OptimizerWpf/OptimizerWpf.csproj
             tests: wpf/OptimizerWpf.Tests/OptimizerWpf.Tests.csproj
           - app: Kombos-development
