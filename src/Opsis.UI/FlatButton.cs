@@ -80,7 +80,8 @@ public class FlatButton : Button, IScaledControl
         var h = hover.Value;
         var baseFill = kind == ButtonKind.Danger ? OpsisTokens.Danger(t) : t.Accent;
         var fill = filled ? FlatDraw.Blend(baseFill, Color.White, 0.15 * h) : FlatDraw.Blend(t.Surface, FlatDraw.SurfaceHover, h);
-        using (var brush = new SolidBrush(Enabled ? fill : t.Surface)) g.FillPath(brush, path);
+        if (Enabled && !filled) FlatDraw.FillSurface(g, path, rect, fill);
+        else { using var brush = new SolidBrush(Enabled ? fill : t.Surface); g.FillPath(brush, path); }
         if (!filled)
         {
             using var pen = new Pen(Enabled ? FlatDraw.Blend(t.Border, t.Accent, h) : t.Border);

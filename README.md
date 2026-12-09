@@ -29,3 +29,7 @@ dotnet run --project tests/Opsis.UI.Wpf.Smoke -c Release
 ## License
 
 MIT, see [LICENSE](LICENSE).
+
+## Optional Composition/Glass development
+
+The existing Signature Glass source is reconciled on `integration/r3-glass-composition`, based on the unified public candidate. It extends GlassState, GlassManager and existing controls, not a second production engine. The OPSIS host still owns its existing GlassService/legacy backend. Do not activate both backends for one HWND; this branch is a migration candidate, not an installer or release. No consumer DLL pin changes. Native lifecycle CI (including WARP) is not physical GPU or interactive host certification.

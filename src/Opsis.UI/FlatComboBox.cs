@@ -178,8 +178,7 @@ public class FlatComboBox : Panel, IScaledControl
         var rect = new Rectangle(0, 0, Width - 1, Height - 1);
         using (var path = FlatDraw.Rounded(rect, radius))
         {
-            using var brush = new SolidBrush(open || hot ? FlatDraw.SurfaceHover : t.Surface);
-            g.FillPath(brush, path);
+            FlatDraw.FillSurface(g, path, rect, open || hot ? FlatDraw.SurfaceHover : t.Surface);
             using var pen = new Pen(open ? t.Accent : t.Border);
             g.DrawPath(pen, path);
             FlatDraw.GlassRim(g, path, rect);
@@ -214,6 +213,23 @@ public class FlatComboBox : Panel, IScaledControl
 public class FlatMenuRenderer : ToolStripProfessionalRenderer
 {
     public FlatMenuRenderer() : base(new FlatColors()) { }
+
+    protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e)
+    {
+        if (e.ToolStrip is ToolStripDropDown && FlatDraw.Glass is { Gloss: > 0 } && !OpsisTokens.HighContrast)
+        {
+            var bounds = e.AffectedBounds;
+            if (bounds.Width > 1 && bounds.Height > 1)
+            {
+                using var path = new GraphicsPath();
+                path.AddRectangle(bounds);
+                FlatDraw.FillSurface(e.Graphics, path, bounds, OpsisTheme.Current.Surface);
+                return;
+            }
+        }
+        base.OnRenderToolStripBackground(e);
+    }
+
 
     protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
     {
