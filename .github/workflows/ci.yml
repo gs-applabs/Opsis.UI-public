@@ -115,7 +115,11 @@ jobs:
             $counters = $trx.TestRun.ResultSummary.Counters
             if ([int]$counters.total -lt 1 -or [int]$counters.passed -ne [int]$counters.total) { throw "Incomplete consumer test evidence: $label" }
           }
-          dotnet publish host/Opsis.csproj -c Release -r win-x64 --self-contained false -o host-publish -m:1 --nologo
+          # CI-only candidate hash supplied as an MSBuild global property; keep ValidateCertifiedSharedUi active.
+          # The production source pin remains unchanged and publication is not authorized by this job.
+          $candidateHash = (Get-FileHash canonical-ui/Opsis.UI.dll -Algorithm SHA256).Hash
+          if ((Get-FileHash host/lib/Opsis.UI.dll -Algorithm SHA256).Hash -ne $candidateHash) { throw 'Host staged UI differs from verified artifact' }
+          dotnet publish host/Opsis.csproj -c Release -r win-x64 --self-contained false -o host-publish -m:1 --nologo "-p:OpsisCertifiedUiSha256=$candidateHash"
           if ($LASTEXITCODE -ne 0) { throw 'Host build failed' }
           if ((Get-Item host-publish/Opsis.exe).VersionInfo.FileVersion -ne '3.0.0.3600') { throw 'Unexpected host version' }
           dotnet publish crawler/src/OpsisNewsCrawler.OpsisPlugin/OpsisNewsCrawler.OpsisPlugin.csproj -c Release -o crawler-publish -m:1 --nologo
