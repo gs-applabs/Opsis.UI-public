@@ -1,0 +1,39 @@
+test_backend (test_engine.EngineTests.test_backend) ... ok
+test_depth_order (test_engine.EngineTests.test_depth_order) ... ok
+test_glb_and_depth (test_engine.EngineTests.test_glb_and_depth) ... ok
+test_mask (test_engine.EngineTests.test_mask) ... ok
+test_perspective (test_engine.EngineTests.test_perspective) ... ok
+test_plate_recipe (test_engine.EngineTests.test_plate_recipe) ... ok
+test_premul (test_engine.EngineTests.test_premul) ... ok
+test_scene_loop_and_motion (test_engine.EngineTests.test_scene_loop_and_motion) ... ok
+test_glb_skin_animation (test_r2.R2Tests.test_glb_skin_animation) ... ok
+test_mesh_ratios_and_phase (test_r2.R2Tests.test_mesh_ratios_and_phase) ... ok
+test_normal_map (test_r2.R2Tests.test_normal_map) ... ok
+test_quat (test_r2.R2Tests.test_quat) ... ok
+test_rejected_not_active (test_r2.R2Tests.test_rejected_not_active) ... ok
+test_teeth_dimensions (test_r2.R2Tests.test_teeth_dimensions) ... ok
+test_cadence_rejects_duplicate_and_gap (test_r3.QualityTests.test_cadence_rejects_duplicate_and_gap) ... ok
+test_seam_metrics (test_r3.QualityTests.test_seam_metrics) ... ok
+test_fully_behind (test_r3.R3Tests.test_fully_behind) ... ok
+test_holdout (test_r3.R3Tests.test_holdout) ... ok
+test_invalid_mesh (test_r3.R3Tests.test_invalid_mesh) ... ok
+test_near_clip (test_r3.R3Tests.test_near_clip) ... ok
+test_plate_shared_mesh (test_r3.R3Tests.test_plate_shared_mesh) ... ok
+test_shared_depth_order (test_r3.R3Tests.test_shared_depth_order) ... ok
+test_depth_order (test_r4.R4Tests.test_depth_order) ... ok
+test_diagnostics (test_r4.R4Tests.test_diagnostics) ... ok
+test_effects (test_r4.R4Tests.test_effects) ... ok
+test_invalid_material (test_r4.R4Tests.test_invalid_material) ... ok
+test_near (test_r4.R4Tests.test_near) ... ok
+test_pbr_metal (test_r4.R4Tests.test_pbr_metal) ... ok
+test_plate_integration (test_r4.R4Tests.test_plate_integration) ... ok
+test_rigid (test_r4.R4Tests.test_rigid) ... ok
+test_shadow (test_r4.R4Tests.test_shadow) ... ok
+test_texture_render (test_r4.R4Tests.test_texture_render) ... ok
+test_texture_repeat (test_r4.R4Tests.test_texture_repeat) ... ok
+test_transfer (test_r4.R4Tests.test_transfer) ... ok
+
+----------------------------------------------------------------------
+Ran 34 tests in 2.202s
+
+OK

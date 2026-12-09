@@ -1,7 +1,7 @@
 name: ci
 on:
   push:
-    branches: [main, 'candidate/ui-0.6.1']
+    branches: [main, 'candidate/ui-0.6.1', 'integration/r3-one-public-ui']
   pull_request:
   workflow_dispatch:
 permissions:

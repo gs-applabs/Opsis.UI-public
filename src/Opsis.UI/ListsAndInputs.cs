@@ -317,7 +317,6 @@ public class FlatTextBox : Control, IScaledControl
     /// <summary>The wrapped text box (for apps that need the full API).</summary>
     public TextBox InnerTextBox => inner;
 
-    [System.Diagnostics.CodeAnalysis.AllowNull]
     public override string Text { get => inner.Text; set => inner.Text = value; }
     public bool ReadOnly { get => inner.ReadOnly; set { inner.ReadOnly = value; ApplyTheme(); } }
     public char PasswordChar { get => inner.PasswordChar; set => inner.PasswordChar = value; }

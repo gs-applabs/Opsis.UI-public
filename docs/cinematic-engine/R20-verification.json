@@ -1,0 +1,83 @@
+{
+  "schema": 1,
+  "sourceRevision": "48f32622635f2588a2c7d2a7d07274694f6b7b39",
+  "r19": {
+    "run": 46862341509,
+    "unitTestsPassed": 212,
+    "platforms": [
+      "Windows",
+      "Ubuntu"
+    ],
+    "overall": "failure",
+    "failure": "AnimatedMorphCube degenerate tangent basis during morph projection",
+    "artifact": 15592499466
+  },
+  "r20": {
+    "firstRevision": "b9a88b4915628e6c95c09acb2b24a7c889ad31a5",
+    "confirmedUbuntuTests": 226,
+    "confirmedUbuntuSkips": 0,
+    "morphSampledPoses": 9,
+    "morphRegressionPassed": true,
+    "expectedLatestTests": 227,
+    "runs": [
+      {
+        "run_id": 46863867080,
+        "jobs": [
+          {
+            "id": 143399940566,
+            "name": "runner (ubuntu-latest)",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 143399940937,
+            "name": "runner (windows-latest)",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "run_id": 46864063766,
+        "jobs": [
+          {
+            "id": 143400631498,
+            "name": "runner (windows-latest)",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 143400632140,
+            "name": "runner (ubuntu-latest)",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "run_id": 46864063723,
+        "jobs": [
+          {
+            "id": 143400631360,
+            "name": "full-4k",
+            "status": "in_progress",
+            "conclusion": null
+          }
+        ]
+      }
+    ],
+    "confirmedLatestTestsPerPlatform": 227,
+    "confirmedLatestSkipsPerPlatform": 0
+  },
+  "scope": {
+    "reducedCombustion": true,
+    "planarSlabOptics": true,
+    "arbitraryMeshRefraction": false,
+    "fullPhysicalChemistry": false,
+    "physicalAMD": false,
+    "actualAIInference": false,
+    "nativePlayback": false,
+    "nativeInstaller": false,
+    "approvedMediaChanged": false
+  }
+}

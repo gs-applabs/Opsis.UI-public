@@ -1,4 +1,6 @@
 <Solution>
   <Project Path="src/Opsis.UI/Opsis.UI.csproj" />
   <Project Path="tests/Opsis.UI.Tests/Opsis.UI.Tests.csproj" />
+  <Project Path="src/Opsis.UI.Wpf/Opsis.UI.Wpf.csproj" />
+  <Project Path="tests/Opsis.UI.Wpf.Smoke/Opsis.UI.Wpf.Smoke.csproj" />
 </Solution>

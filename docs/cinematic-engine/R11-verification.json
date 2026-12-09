@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "sourceRevision": "a201d60becef54ecc0aa513bdf944d5f71414586",
+  "r11": {
+    "run": 46852234599,
+    "job": 143359624839,
+    "conclusion": "success",
+    "tests": 25,
+    "newTests": 12,
+    "capabilities": {
+      "torch": false,
+      "diffusers": false,
+      "transformers": false,
+      "accelerate": false,
+      "PIL": true,
+      "ffmpeg": true,
+      "ffprobe": true,
+      "cuda": false,
+      "runtimeReady": false,
+      "inferenceCertified": false
+    },
+    "registry": {
+      "verifiedAssets": [
+        {
+          "id": "khronos-fox",
+          "gitBlobSHA1": "1ef5c0d05658caea339680fe581aa2c8302b3365",
+          "scope": "test-fixture",
+          "installerEligible": false
+        },
+        {
+          "id": "khronos-animated-morph-cube",
+          "gitBlobSHA1": "219d2ac524060e34f13d1253729f563cf76aca97",
+          "scope": "test-fixture",
+          "installerEligible": false
+        }
+      ],
+      "automaticLicenseApproval": false
+    },
+    "actualModelInference": false
+  },
+  "r9": {
+    "sourceRevision": "f602dae1a5ae7d941817a8bf8c9ec433e764d2a7",
+    "run": 46848905251,
+    "job": 143348190804,
+    "conclusion": "success",
+    "report": {
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "codec_name": "vp9",
+          "width": 3840,
+          "height": 2160,
+          "r_frame_rate": "60/1",
+          "nb_read_frames": "1800"
+        }
+      ],
+      "format": {
+        "duration": "30.000000"
+      },
+      "sha256": "9e7e6e32378e08a6d46ee79fab5d2500a7452ac17e0b66e6d30111a4f08b60b4",
+      "cadence": {
+        "timestampCount": 1800,
+        "maxTimestampErrorSeconds": 0.0003333333333337407,
+        "firstPts": 0,
+        "lastPts": 29.983
+      },
+      "seam": {
+        "startAdjacentMAE": 0.002314814832061529,
+        "endAdjacentMAE": 0.001985596725717187,
+        "seamMAE": 0.004171810578554869,
+        "seamToAdjacentRatio": 0.41718105785548687,
+        "manualVisualReviewRequired": true
+      },
+      "fixture": "synthetic R9 wave/foam/hull/contact/refraction/volume emission",
+      "elapsedSeconds": 340.76,
+      "wallpaperApproved": false
+    }
+  },
+  "scope": "Synthetic technical tests; not visual wallpaper approval or native player/installer certification."
+}

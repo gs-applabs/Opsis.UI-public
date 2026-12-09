@@ -1,0 +1,294 @@
+{
+  "priority": "Complete and certify common engine first. Mechanical Time R2 approved and packaged in REVIEW bundle; no new wallpaper production until engine ready.",
+  "total": 13,
+  "prototypeCount": 0,
+  "finalCount": 1,
+  "scenes": [
+    {
+      "id": "cinematic-01",
+      "name": "Iceland — Eternal Waterfall",
+      "motion": "waterfall / foam / mist",
+      "state": "hold-originality-review",
+      "finalApproved": false,
+      "overlapCandidates": [
+        {
+          "id": "opsis-100-017",
+          "folder": "nature-17-waterfall-gorge",
+          "name": "OPSIS Nature 17 — Waterfall Gorge",
+          "description": "Cascading water through a moss-green gorge with drifting spray. Offline Canvas landscape; no third-party dependencies."
+        }
+      ],
+      "excludedFromProductionUntilReview": true
+    },
+    {
+      "id": "cinematic-02",
+      "name": "Sakura — Japanese Garden",
+      "motion": "petals / wind / water",
+      "state": "awaiting-source-assets",
+      "finalApproved": false
+    },
+    {
+      "id": "cinematic-03",
+      "name": "Aurora Borealis",
+      "motion": "aurora / reflection",
+      "state": "rejected-overlap",
+      "finalApproved": false,
+      "excludedFromInstaller": true,
+      "reason": "User rejected: overlaps Standard/add-on collection",
+      "historicalValidation": {
+        "programs": [],
+        "stream_groups": [],
+        "streams": [
+          {
+            "codec_name": "vp9",
+            "width": 1920,
+            "height": 1080,
+            "r_frame_rate": "60/1",
+            "nb_read_frames": "1800"
+          }
+        ],
+        "format": {
+          "duration": "30.000000"
+        },
+        "sha256": "8636bc43448d95a1271c5512b5188e642d7cf195defae2d0d11ccd96f41acd18"
+      },
+      "overlapCandidates": [
+        {
+          "id": "opsis-100-035",
+          "folder": "space-35-titan-aurora",
+          "name": "OPSIS Space 35 — Titan Aurora",
+          "description": "Curtains of polar light reflect over a dark alien lake. Fully offline interactive Canvas artwork; no network, analytics, tracking or persistent storage."
+        },
+        {
+          "id": "opsis-100-065",
+          "folder": "weather3d-65-aurora-curtain",
+          "name": "OPSIS 65 — Aurora Curtain",
+          "description": "Stylized offline WebGL2 moving 3D wallpaper. Category: Weather. Real mesh geometry; no online assets."
+        }
+      ]
+    },
+    {
+      "id": "cinematic-04",
+      "name": "Volcano — Earth’s Core",
+      "motion": "lava / heat / smoke",
+      "state": "hold-originality-review",
+      "finalApproved": false,
+      "overlapCandidates": [
+        {
+          "id": "opsis-100-019",
+          "folder": "nature-19-volcanic-crater",
+          "name": "OPSIS Nature 19 — Volcanic Crater",
+          "description": "Glowing lava fissures, volcanic plumes and floating embers. Offline Canvas landscape; no third-party dependencies."
+        }
+      ],
+      "excludedFromProductionUntilReview": true
+    },
+    {
+      "id": "cinematic-05",
+      "name": "Ocean Life",
+      "motion": "rigged fish / rays / caustics",
+      "state": "hold-originality-review",
+      "finalApproved": false,
+      "overlapCandidates": [
+        {
+          "id": "opsis-100-012",
+          "folder": "nature-12-coral-cathedral",
+          "name": "OPSIS Nature 12 — Coral Cathedral",
+          "description": "Underwater reef architecture, floating particles and swimming tropical fish. Offline Canvas landscape; no third-party dependencies."
+        }
+      ],
+      "excludedFromProductionUntilReview": true
+    },
+    {
+      "id": "cinematic-06",
+      "name": "Venice — Golden Canals",
+      "motion": "gondola / water / occlusion",
+      "state": "hold-originality-review",
+      "finalApproved": false,
+      "overlapCandidates": [
+        {
+          "id": "opsis-100-048",
+          "folder": "city-48-canal-after-hours",
+          "name": "OPSIS City / Night 48 — Canal After Hours",
+          "description": "Tall canal houses, a low boat and dancing reflections under the moon. Fully offline interactive Canvas artwork; no external dependencies, tracking or persistent storage."
+        }
+      ],
+      "excludedFromProductionUntilReview": true
+    },
+    {
+      "id": "cinematic-07",
+      "name": "Ancient Egypt — Life on the Nile",
+      "motion": "sailing boats / Nile / birds",
+      "state": "awaiting-source-assets",
+      "finalApproved": false
+    },
+    {
+      "id": "cinematic-08",
+      "name": "Medieval Kingdom",
+      "motion": "fog / flags / fire",
+      "state": "awaiting-source-assets",
+      "finalApproved": false
+    },
+    {
+      "id": "cinematic-09",
+      "name": "Tokyo — Neon Rain",
+      "motion": "rain / traffic / neon",
+      "state": "hold-originality-review",
+      "finalApproved": false,
+      "overlapCandidates": [
+        {
+          "id": "opsis-100-041",
+          "folder": "city-41-rainlight-passage",
+          "name": "OPSIS City / Night 41 — Rainlight Passage",
+          "description": "Neon signs, atmospheric rain and living puddle reflections in a narrow midnight passage. Fully offline interactive Canvas artwork; no external dependencies, tracking or persistent storage."
+        }
+      ],
+      "excludedFromProductionUntilReview": true
+    },
+    {
+      "id": "cinematic-10",
+      "name": "Alpine Express",
+      "motion": "train / wheels / steam",
+      "state": "awaiting-source-assets",
+      "finalApproved": false
+    },
+    {
+      "id": "cinematic-11",
+      "name": "Saturn — Beyond the Rings",
+      "motion": "planet / rings / moon",
+      "state": "rejected-overlap",
+      "finalApproved": false,
+      "excludedFromInstaller": true,
+      "reason": "User rejected: overlaps Standard/add-on collection",
+      "historicalValidation": {
+        "programs": [],
+        "stream_groups": [],
+        "streams": [
+          {
+            "codec_name": "vp9",
+            "width": 1920,
+            "height": 1080,
+            "r_frame_rate": "60/1",
+            "nb_read_frames": "1800"
+          }
+        ],
+        "format": {
+          "duration": "30.000000"
+        },
+        "sha256": "174b3efe75a14f48b46ddd99846b77b0deafd6fcd8de6bdc2f2c3afcecdff92f"
+      },
+      "overlapCandidates": [
+        {
+          "id": "opsis-100-033",
+          "folder": "space-33-ringed-exoplanet",
+          "name": "OPSIS Space 33 — Ringed Exoplanet",
+          "description": "Ringed gas giant with cloud bands, moving moons and parallax. Fully offline interactive Canvas artwork; no network, analytics, tracking or persistent storage."
+        }
+      ]
+    },
+    {
+      "id": "cinematic-12",
+      "name": "Atlantis 2200",
+      "motion": "submersible / fish / caustics",
+      "state": "awaiting-source-assets",
+      "finalApproved": false
+    },
+    {
+      "id": "cinematic-13",
+      "name": "Orbital Station",
+      "motion": "Earth / station / sunrise",
+      "state": "hold-originality-review",
+      "finalApproved": false,
+      "overlapCandidates": [
+        {
+          "id": "opsis-100-036",
+          "folder": "space-36-orbital-station",
+          "name": "OPSIS Space 36 — Orbital Station",
+          "description": "Rotating orbital station, photovoltaic wings and atmospheric Earthrise. Fully offline interactive Canvas artwork; no network, analytics, tracking or persistent storage."
+        }
+      ],
+      "excludedFromProductionUntilReview": true
+    },
+    {
+      "id": "cinematic-14",
+      "name": "Mechanical Time",
+      "motion": "gear ratios / metal / macro",
+      "state": "approved-r2-review-bundle",
+      "finalApproved": true,
+      "historicalValidation": {
+        "programs": [],
+        "stream_groups": [],
+        "streams": [
+          {
+            "codec_name": "vp9",
+            "width": 1920,
+            "height": 1080,
+            "r_frame_rate": "60/1",
+            "nb_read_frames": "1800"
+          }
+        ],
+        "format": {
+          "duration": "30.000000"
+        },
+        "sha256": "62194299ffdf63d63e0fd4deb2fe6bde19336289f4637f6a0ecb8d0d682938fe"
+      },
+      "overlapCandidates": [
+        {
+          "id": "opsis-100-027",
+          "folder": "tech-27-mechanical-logic",
+          "name": "OPSIS Tech 27 — Mechanical Logic",
+          "description": "Interlocking brass and gunmetal gears transfer energy through kinetic pistons. Animated, entirely offline Canvas scene with no tracking."
+        }
+      ],
+      "originalityDecision": "User specifically requested Mechanical Time continuation; differentiate as a macro mechanical watch movement, not kinetic pistons. Visual acceptance required.",
+      "video": "OPSIS-Mechanical-Time-R2-FHD-30s.webm",
+      "validation": {
+        "programs": [],
+        "stream_groups": [],
+        "streams": [
+          {
+            "codec_name": "vp9",
+            "width": 1920,
+            "height": 1080,
+            "r_frame_rate": "60/1",
+            "nb_read_frames": "1800"
+          }
+        ],
+        "format": {
+          "duration": "29.999000"
+        },
+        "sha256": "b0fb3f5b024ed6a1fc250e6e395bc08ac01dc37adb59266f50223c201bf2ab40",
+        "cadence": {
+          "timestampCount": 1800,
+          "firstPts": 0.0,
+          "lastPts": 29.983,
+          "maxTimestampDeviationSeconds": 0.0003333333333337407,
+          "adjacentMAE": {
+            "0-1": 1.3263255529835392,
+            "599-600": 1.5030515367798354,
+            "600-601": 1.3218404385288065,
+            "1199-1200": 1.5019222608024692,
+            "1200-1201": 1.3252615419238682,
+            "1798-1799": 1.3009910300925926,
+            "1799-0": 1.510069765946502
+          }
+        }
+      },
+      "packageState": "overlay-review-not-native-windows-certified"
+    },
+    {
+      "id": "cinematic-15",
+      "name": "Luxury Rain Lounge",
+      "motion": "fireplace / rain / reflections",
+      "state": "awaiting-source-assets",
+      "finalApproved": false
+    }
+  ],
+  "rejectedCount": 2,
+  "inventoryReview": {
+    "scope": "112 recovered add-on entries; Standard inventory and additional preview packs not audited in this pass",
+    "sourceSHA256": "dd1f8d02f22487ceb0dfe032d64dede8439259f724efcf242eec3510626326d6",
+    "count": 112,
+    "method": "Manual semantic review of all manifest descriptions; not image similarity certification"
+  }
+}

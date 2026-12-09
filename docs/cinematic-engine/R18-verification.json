@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "sourceRevision": "33b1e56285f66d12b4b50123e6d8bfa4aa133724",
+  "r17": {
+    "run": 46859832618,
+    "ubuntu": "success",
+    "windows": "failure",
+    "windowsTests": 189,
+    "windowsFailures": 1,
+    "failedTest": "test_external_sparse_model",
+    "failureArtifact": 15592742368,
+    "expectedGitBlobSHA1": "ca69e2fa414a7b08f92b6190dfd66d0cc4771f22",
+    "observedGitBlobSHA1": "7c812512f9cdd959f30af2dcd9a480d5b39f6a67"
+  },
+  "localReproduction": {
+    "originalBytes": 1683,
+    "crlfBytes": 1759,
+    "crlfGitBlobSHA1": "7c812512f9cdd959f30af2dcd9a480d5b39f6a67",
+    "gitCoreAutocrlf": true,
+    "attribute": "/tools/cinematic-engine/fixtures/** -text",
+    "checkoutGitBlobSHA1": "ca69e2fa414a7b08f92b6190dfd66d0cc4771f22",
+    "unchanged": true,
+    "scope": "Local Git checkout simulation, not physical Windows certification"
+  },
+  "r18": {
+    "newTestsImplemented": 13,
+    "expectedSuiteCount": 202,
+    "run": 46861197699,
+    "jobs": [
+      {
+        "id": 143390643248,
+        "name": "runner (ubuntu-latest)",
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "id": 143390643778,
+        "name": "runner (windows-latest)",
+        "status": "in_progress",
+        "conclusion": null
+      }
+    ]
+  },
+  "physicalAMD": false,
+  "actualAIInference": false,
+  "productionMediaChanged": false
+}

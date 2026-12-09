@@ -1,8 +1,8 @@
 name: Public WPF 0.6.1 NET 11 candidate certification
 on:
   push:
-    branches: ['candidate/wpf-0.6.1-net11']
-    paths: ['src/Opsis.UI.Wpf/**', 'tests/Opsis.UI.Wpf.Smoke/**', 'design/**', 'tools/export-ui6-tokens.py', 'Directory.Build.props', '.github/workflows/wpf-061-release.yml']
+    branches: ['candidate/wpf-0.6.1-net11', 'integration/r3-one-public-ui']
+    paths: ['src/Opsis.UI.Wpf/**', 'tests/Opsis.UI.Wpf.Smoke/**', 'design/**', 'tools/export-ui6-tokens.py', 'Directory.Build.props', '.github/workflows/wpf-061-release.yml', '.github/workflows/wpf-public-candidate.yml']
   workflow_dispatch:
 concurrency:
   group: wpf061-${{ github.ref }}
@@ -231,6 +231,7 @@ jobs:
           if-no-files-found: warn
 
   publish_candidate:
+    if: github.ref == 'refs/heads/candidate/wpf-0.6.1-net11'
     needs: [wpf, consumers]
     runs-on: ubuntu-latest
     permissions:

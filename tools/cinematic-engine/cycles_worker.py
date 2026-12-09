@@ -1,0 +1,56 @@
+"""Run exclusively inside Blender; public bpy API and original scene construction."""
+import bpy,json,sys,math
+from mathutils import Vector
+from pathlib import Path
+job,png,evidence,device,width,height,samples=sys.argv[sys.argv.index("--")+1:]
+doc=json.loads(Path(job).read_text(encoding="utf-8"));animation=doc.pop('animation',None)
+bpy.ops.wm.read_factory_settings(use_empty=True)
+scene=bpy.context.scene;scene.render.engine="CYCLES"
+scene.cycles.samples=int(samples);scene.cycles.max_bounces=12;scene.cycles.transmission_bounces=8
+scene.cycles.device="CPU";selected=[]
+if device=="HIP":
+    prefs=bpy.context.preferences.addons["cycles"].preferences
+    prefs.compute_device_type="HIP";prefs.get_devices()
+    for d in prefs.devices:
+        d.use=d.type=="HIP"
+        if d.use:selected.append(d.name)
+    if not selected:raise RuntimeError("no compatible HIP device")
+    scene.cycles.device="GPU"
+elif device!="CPU":raise ValueError("unknown device")
+scene.render.resolution_x=int(width);scene.render.resolution_y=int(height);scene.render.resolution_percentage=100
+scene.render.threads_mode="FIXED";scene.render.threads=2
+scene.render.image_settings.file_format="PNG";scene.render.filepath=png
+scene.world=bpy.data.worlds.new("OPSIS world");scene.world.use_nodes=True
+scene.world.node_tree.nodes["Background"].inputs["Color"].default_value=(.2,.2,.2,1);scene.world.node_tree.nodes["Background"].inputs["Strength"].default_value=.4
+def point(obj,target):
+    obj.rotation_euler=(Vector(target)-obj.location).to_track_quat("-Z","Y").to_euler()
+camera=bpy.data.cameras.new("camera");cam=bpy.data.objects.new("camera",camera);scene.collection.objects.link(cam);cam.location=doc["camera"]["position"];point(cam,doc["camera"]["target"]);camera.lens=45;scene.camera=cam
+mesh_objects=[]
+for i,o in enumerate(doc["objects"]):
+    mesh=bpy.data.meshes.new("mesh-"+str(i));mesh.from_pydata(o["vertices"],[],o["faces"]);mesh.update()
+    obj=bpy.data.objects.new("object-"+str(i),mesh);scene.collection.objects.link(obj);obj.location=o["position"];mesh_objects.append(obj)
+    mat=bpy.data.materials.new("mat-"+str(i));mat.use_nodes=True;nodes=mat.node_tree.nodes;nodes.clear()
+    out=nodes.new("ShaderNodeOutputMaterial");bsdf=nodes.new("ShaderNodeBsdfGlass" if o["glass"] else "ShaderNodeBsdfDiffuse")
+    bsdf.inputs["Color"].default_value=(*o["color"],1)
+    if o["glass"]:bsdf.inputs["IOR"].default_value=o["ior"];bsdf.inputs["Roughness"].default_value=.025
+    mat.node_tree.links.new(bsdf.outputs[0],out.inputs["Surface"]);obj.data.materials.append(mat)
+for i,l in enumerate(doc["lights"]):
+    light=bpy.data.lights.new("light-"+str(i),"POINT");light.energy=l["power"];light.shadow_soft_size=.5
+    obj=bpy.data.objects.new("light-"+str(i),light);scene.collection.objects.link(obj);obj.location=l["position"]
+if animation is None:
+    bpy.ops.render.render(write_still=True)
+    rendered=1
+else:
+    rendered=animation["frames"]
+    scene.render.fps=animation["fps"]
+    scene.cycles.seed=0
+    base=[o.location.copy() for o in mesh_objects]
+    for k in range(rendered):
+        scene.frame_set(k+1)
+        for track in animation["tracks"]:
+            i=track["object"];angle=2*math.pi*track["cycles"]*k/rendered
+            mesh_objects[i].location=base[i]+Vector(track["translation"])*math.sin(angle)
+            mesh_objects[i].rotation_euler=tuple(x*angle for x in track["rotationAxes"])
+        scene.render.filepath=str(Path(png)/f"{k:08d}.png")
+        bpy.ops.render.render(write_still=True)
+Path(evidence).write_text(json.dumps({"engine":"CYCLES","device":device,"selectedHIPDevices":selected,"blenderVersion":bpy.app.version_string,"objects":len(doc["objects"]),"glassObjects":sum(o["glass"] for o in doc["objects"]),"transmissionBounces":scene.cycles.transmission_bounces,"renderedFrames":rendered}),encoding="utf-8")

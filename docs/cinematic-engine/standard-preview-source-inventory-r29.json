@@ -1,0 +1,1669 @@
+{
+  "schema": 1,
+  "repository": "gs-applabs/Opsis",
+  "revision": "5c176ff7f9740de8bf2f7fa9b1e1ff42c7a7cbaa",
+  "scope": "tracked Standard host wallpaper source and bundled sample files, plus built-in gallery preview sheets, at the exact U16 source revision",
+  "sourceTreeComplete": true,
+  "files": [
+    {
+      "path": "src/Widgets/wallpaper/ancient-athens-effects.js",
+      "gitBlob": "60a39921d6b16d17f77ff50ca6ca511a61854a97",
+      "bytes": 10215
+    },
+    {
+      "path": "src/Widgets/wallpaper/ancient-athens.js",
+      "gitBlob": "64531f4aafe1bf1637144e6334b66592ee7e5a3a",
+      "bytes": 12951
+    },
+    {
+      "path": "src/Widgets/wallpaper/ancient-athens/blue-4k.webp",
+      "gitBlob": "9499361bd2bca7c87f3e11326d4d8198c58dedbd",
+      "bytes": 767414
+    },
+    {
+      "path": "src/Widgets/wallpaper/ancient-athens/blue.jpg",
+      "gitBlob": "bdec4b2fabc5a1035da1bc4c5389e67f8e1d382c",
+      "bytes": 930668
+    },
+    {
+      "path": "src/Widgets/wallpaper/ancient-athens/day-4k.webp",
+      "gitBlob": "f6d839c1c2448f47ed9906be74bf0302a4b598fb",
+      "bytes": 1033254
+    },
+    {
+      "path": "src/Widgets/wallpaper/ancient-athens/day.jpg",
+      "gitBlob": "28f1750453ecafa0af32d89e74f04746187e0e5d",
+      "bytes": 421979
+    },
+    {
+      "path": "src/Widgets/wallpaper/ancient-athens/golden-4k.webp",
+      "gitBlob": "71641afe172b42b20fdede7c932d4ae5b24302f5",
+      "bytes": 811020
+    },
+    {
+      "path": "src/Widgets/wallpaper/ancient-athens/golden.jpg",
+      "gitBlob": "84f6d468df5b468ed72e1da155b091b84b79da17",
+      "bytes": 963327
+    },
+    {
+      "path": "src/Widgets/wallpaper/ancient-athens/night-4k.webp",
+      "gitBlob": "b43cb208eeb54a8080da78f1168d46fea2f9d96f",
+      "bytes": 849398
+    },
+    {
+      "path": "src/Widgets/wallpaper/ancient-athens/night.jpg",
+      "gitBlob": "df2dcca8ae5934174d7427d70fb16aa014e86485",
+      "bytes": 987733
+    },
+    {
+      "path": "src/Widgets/wallpaper/celestial-path.js",
+      "gitBlob": "af150665c7bbd58908e77a26697b6932588d15e7",
+      "bytes": 1734
+    },
+    {
+      "path": "src/Widgets/wallpaper/city-landscape.js",
+      "gitBlob": "e077c778c24e8b7f34ee7080d1ff31a9fa985279",
+      "bytes": 6740
+    },
+    {
+      "path": "src/Widgets/wallpaper/compact-addon-v1.capability",
+      "gitBlob": "6c714967766e5a1ab8a41e7148707ac5c231fd64",
+      "bytes": 106
+    },
+    {
+      "path": "src/Widgets/wallpaper/elements.js",
+      "gitBlob": "302b402f835083ba92d7cfe5692a39d08bc645c1",
+      "bytes": 14862
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/abyss.jpg",
+      "gitBlob": "375f80a1d786525cae61869c1f4f321409f9f14e",
+      "bytes": 55048
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/abyss.preview.jpg",
+      "gitBlob": "bb239c596683a9244b21fbb5924b899606a2e07a",
+      "bytes": 105391
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/alpine.jpg",
+      "gitBlob": "57fa7e49aef70e324588cdf3b0c63dfc3bb378b0",
+      "bytes": 231882
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/alpine.preview.jpg",
+      "gitBlob": "d4405c641d06ce8ac607fdac53fc0d5da0674f6f",
+      "bytes": 308913
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/athens.jpg",
+      "gitBlob": "d0b768883b9cb5d6c2efbd51e1743872d6c2efea",
+      "bytes": 353678
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/atoll.jpg",
+      "gitBlob": "39454042c9740b152fc946dddaf48fa59d9ad29b",
+      "bytes": 97549
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/atoll.preview.jpg",
+      "gitBlob": "ed855923d7a8e860739a7244acb12345262585c1",
+      "bytes": 126936
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/aurora.jpg",
+      "gitBlob": "d7e4560161da2eaa313941e948b3528c5d203ba2",
+      "bytes": 73382
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/aurora.preview.jpg",
+      "gitBlob": "22511aa97cd10aa144b0ab5244d1a6144eb9e7f4",
+      "bytes": 128447
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/caldera.jpg",
+      "gitBlob": "cd95656c4d84016649d1855a75ce5a13417168fa",
+      "bytes": 73470
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/caldera.preview.jpg",
+      "gitBlob": "1c74c58efefee3582584e2198a7478b055a65b5a",
+      "bytes": 118069
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/canyon.jpg",
+      "gitBlob": "a5dd8ae0f58e4533cba93fc62122534fd3883b93",
+      "bytes": 70861
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/canyon.preview.jpg",
+      "gitBlob": "4745cb8366547889103d2ae72f3f761c588549d8",
+      "bytes": 128278
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/cedar.jpg",
+      "gitBlob": "0862ef9545bc39eda327f67798a7d4186b95fe66",
+      "bytes": 277934
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/cedar.preview.jpg",
+      "gitBlob": "00b11b81ad01a9280711cda84b76581ee534f2b7",
+      "bytes": 329525
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/corona.jpg",
+      "gitBlob": "952dc89deeafa0bf8a8c5298fc704833deae43a1",
+      "bytes": 37269
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/corona.preview.jpg",
+      "gitBlob": "6541b2a8dd84209034f6c5c941c0d220045dc5e9",
+      "bytes": 54840
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/dunes.jpg",
+      "gitBlob": "ecb064ab44dca11148d55179e9ac866e71b378c3",
+      "bytes": 63642
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/dunes.preview.jpg",
+      "gitBlob": "b261d0b31f11a159b660baf5f56f966b4d2fe754",
+      "bytes": 127741
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/eclipse.jpg",
+      "gitBlob": "3cde86bfc4e35c635a286d119541a58fa63d2228",
+      "bytes": 54062
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/eclipse.preview.jpg",
+      "gitBlob": "3a6d01b12773d4aaab2f4e89c6b7bfa240e326f0",
+      "bytes": 92033
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/fireflies.jpg",
+      "gitBlob": "d54bc853cd8609b51c1330f7e496c1984e24efcd",
+      "bytes": 49952
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/fireflies.preview.jpg",
+      "gitBlob": "10fb48a5982c13e15c4617d038217a8e6b996b7d",
+      "bytes": 67897
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/fjord.jpg",
+      "gitBlob": "f5289cd633cc9de477aa5981f35f18d802425a93",
+      "bytes": 182572
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/fjord.preview.jpg",
+      "gitBlob": "3c5aaa5616572c451d13f2f089254eb033e50750",
+      "bytes": 236287
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/forest.jpg",
+      "gitBlob": "fa35a5757e9ecab0e8f078c2c62c232ac65f665a",
+      "bytes": 195434
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/forest.preview.jpg",
+      "gitBlob": "795348c8a80f36fb98cc384127072f1b2e4e7446",
+      "bytes": 243419
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/ink.jpg",
+      "gitBlob": "14068591ccb47157071ea0e5f4a99ed6bea59908",
+      "bytes": 275386
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/ink.preview.jpg",
+      "gitBlob": "372b25189b1859a5b83970c0afdec66ef4b3914f",
+      "bytes": 393108
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/kelp.jpg",
+      "gitBlob": "8b8a4235b0feb06e7908e627de5a1d39cd30725b",
+      "bytes": 82259
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/kelp.preview.jpg",
+      "gitBlob": "0efc09e6f6b519d344800b3ce8ada2bb39b9cd1c",
+      "bytes": 154243
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/lightning.jpg",
+      "gitBlob": "baf303d1a726dfe41bad113fcb7cb40788b82326",
+      "bytes": 77671
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/lightning.preview.jpg",
+      "gitBlob": "0c60ac7c381e631ab0bc40b75fa79f5c40a3de6c",
+      "bytes": 86436
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/lunar.jpg",
+      "gitBlob": "8f9f98911a698de045993df8c22cae80a9e43621",
+      "bytes": 45930
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/lunar.preview.jpg",
+      "gitBlob": "06ec7676323ce687c923937759f69be089e53f0d",
+      "bytes": 59907
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/medusa.jpg",
+      "gitBlob": "65db4cc38598a54d88053ad671909e5ce90ca4ac",
+      "bytes": 42399
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/medusa.preview.jpg",
+      "gitBlob": "375ef9f0adb753e1e3c299ee368a969416571478",
+      "bytes": 60098
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/meteor.jpg",
+      "gitBlob": "0c3a69041155797e65aee5cab8603429b50f7360",
+      "bytes": 64785
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/meteor.preview.jpg",
+      "gitBlob": "bccba17445c5e39a09d7ec203d66a56cd37e4d3c",
+      "bytes": 81099
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/nebula.jpg",
+      "gitBlob": "4c7614496ce1c8f5c206de78e64c874ea40212a1",
+      "bytes": 106227
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/nebula.preview.jpg",
+      "gitBlob": "0d1b2c5ee122f2f593bb23e1cf0b841f01eaa950",
+      "bytes": 169981
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/neon.jpg",
+      "gitBlob": "02ca4c8c229ff23644774b16b17465fa25d57c46",
+      "bytes": 188340
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/neon.preview.jpg",
+      "gitBlob": "f54c79fd4750de45567ad85caee3e3c7195850fb",
+      "bytes": 259918
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/obsidian.jpg",
+      "gitBlob": "5b938ccb8be6f48a8ef4b1894345ca1e7263c6ad",
+      "bytes": 137792
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/obsidian.preview.jpg",
+      "gitBlob": "93d6c0bdf971ec12172dcb90c1d3cfe6957a178b",
+      "bytes": 218500
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/opal.jpg",
+      "gitBlob": "698c1c98da13cf804d5b2c5abacd71c59348b179",
+      "bytes": 61827
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/opal.preview.jpg",
+      "gitBlob": "e6a5cd9400b73ce6cf1758ef2ce604ca67a24da4",
+      "bytes": 118024
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/petals.jpg",
+      "gitBlob": "9654a4a0af305b6929914277dd03c04005dee85c",
+      "bytes": 39354
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/petals.preview.jpg",
+      "gitBlob": "f4d9b0a4618dbeddd0b54b92405c688b921bed15",
+      "bytes": 84987
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/plates/alpine.webp",
+      "gitBlob": "cd734ee9f8f62b8c2ab473635e5ec36fcd47ac3f",
+      "bytes": 405148
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/plates/cedar.webp",
+      "gitBlob": "b86d8c1ec5aaf872de1f784573a794264131761a",
+      "bytes": 604944
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/plates/city.webp",
+      "gitBlob": "209dc532eab232ae23da7d1fbc6ce7c83ea10845",
+      "bytes": 326750
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/plates/fjord.webp",
+      "gitBlob": "43d6b06fa578c5ad7525919b3cb7a3ccb3aefd89",
+      "bytes": 346722
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/plates/forest.webp",
+      "gitBlob": "57849bd8e961f9514e4dd5fffc3ca16402bdf06e",
+      "bytes": 392388
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/plates/reef.webp",
+      "gitBlob": "998660281b3db2684ecad5afd601071709e3b683",
+      "bytes": 386898
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/prism.jpg",
+      "gitBlob": "3e2dea93f1a4b47afad2904ea4040da124e4d95d",
+      "bytes": 74386
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/prism.preview.jpg",
+      "gitBlob": "aa61c78f250368b7148b5034e0332daa28d8ffaf",
+      "bytes": 152299
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/reef.jpg",
+      "gitBlob": "f34b494160715cd46756bbb2d1df788af3cfb8a4",
+      "bytes": 210088
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/reef.preview.jpg",
+      "gitBlob": "646311279db0d17158d015f72ab4a482f5c31e9c",
+      "bytes": 258613
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/saturn.jpg",
+      "gitBlob": "be0917d040900ebf52353aa7194e15f57c4fd337",
+      "bytes": 49380
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/saturn.preview.jpg",
+      "gitBlob": "6019546334e45f0dfe83fa9265f46f7cc6647c58",
+      "bytes": 82654
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/silk.jpg",
+      "gitBlob": "5db9d9a6a7b54aec49c2a93e100711f496517dd3",
+      "bytes": 71244
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/silk.preview.jpg",
+      "gitBlob": "e8644b2cb62a9fcef1aba762dd9674da171fa960",
+      "bytes": 150442
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/snowfall.jpg",
+      "gitBlob": "03c0eeec0adf54e8387d43a7f4e0a14957bd82db",
+      "bytes": 129357
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/snowfall.preview.jpg",
+      "gitBlob": "a0b570904a19b284f89bf842d3b0ba5e0ec8e0c5",
+      "bytes": 196881
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/tide.jpg",
+      "gitBlob": "1802dff36a220e7242dc3c84ba20daccb37d8012",
+      "bytes": 96938
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/tide.preview.jpg",
+      "gitBlob": "fa865b669bd0e9a29a2549fd9a92b712feb27514",
+      "bytes": 137604
+    },
+    {
+      "path": "src/Widgets/wallpaper/gallery/weather.jpg",
+      "gitBlob": "0ae011e634108045b09a64ff2391079d12aefae1",
+      "bytes": 401115
+    },
+    {
+      "path": "src/Widgets/wallpaper/index.html",
+      "gitBlob": "c707dad8e4940c0429671661e230497c1d65d099",
+      "bytes": 69284
+    },
+    {
+      "path": "src/Widgets/wallpaper/landmarks.js",
+      "gitBlob": "bbab90370c772e318933411ad4c671441b96700e",
+      "bytes": 13696
+    },
+    {
+      "path": "src/Widgets/wallpaper/landmarks/ATTRIBUTION.md",
+      "gitBlob": "80437e03ecec35b9dec7a96208a5f8a3e681aeee",
+      "bytes": 1216
+    },
+    {
+      "path": "src/Widgets/wallpaper/landmarks/manifest.json",
+      "gitBlob": "a4150965d07ac9756e46d7c35f1ec33fc3ebf4ad",
+      "bytes": 1925
+    },
+    {
+      "path": "src/Widgets/wallpaper/landmarks/nafplio.webp",
+      "gitBlob": "2c2398fce0c8448538fb6981d6f0db6add2c88ba",
+      "bytes": 29162
+    },
+    {
+      "path": "src/Widgets/wallpaper/landmarks/parthenon.webp",
+      "gitBlob": "1a82178238706c2b324b90c2e7daebdccfcb75c9",
+      "bytes": 92088
+    },
+    {
+      "path": "src/Widgets/wallpaper/landmarks/patras.webp",
+      "gitBlob": "9127132bf86c69ead263532e343df9cbccbc0e13",
+      "bytes": 69708
+    },
+    {
+      "path": "src/Widgets/wallpaper/landmarks/rioantirrio.webp",
+      "gitBlob": "8b6ec4ec1683f269fd49455d4bada145e55c1317",
+      "bytes": 154648
+    },
+    {
+      "path": "src/Widgets/wallpaper/scene-sky-profiles.js",
+      "gitBlob": "88b542679d8f8a7ee2833c7c388738c7f666343d",
+      "bytes": 287428
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/ATTRIBUTION.md",
+      "gitBlob": "3af1269e420707c63b9d5a813dc1340590464972",
+      "bytes": 2452
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/acropolis-lights.webp",
+      "gitBlob": "c893acc3a430c8f3b1e744a45819123dc56bd797",
+      "bytes": 172416
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/acropolis.webp",
+      "gitBlob": "02d5498787a1cde92792682bbea633e485fcb65d",
+      "bytes": 391704
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/arta.webp",
+      "gitBlob": "a91de8701041533998600e0c915f2d61f08a240f",
+      "bytes": 392478
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/capitals.json",
+      "gitBlob": "e3deedc0699e152e05ad1c6058cc5be3702f89c6",
+      "bytes": 11095
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/chania.webp",
+      "gitBlob": "8e8c4faa7a5b46c7121206948ab29559d5292e20",
+      "bytes": 207628
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/florina.webp",
+      "gitBlob": "f1e75dd5b1dae37c50c3972f45881c3b1cdcc8d9",
+      "bytes": 47454
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/agios-nikolaos.webp",
+      "gitBlob": "9ecd18af084be0fbd22a3fa3d5854b78582bb0df",
+      "bytes": 253340
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/alexandroupoli.webp",
+      "gitBlob": "3245e8891cdd193af7b48f019f8ea53b2d11cce6",
+      "bytes": 244128
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/amfissa.webp",
+      "gitBlob": "1d9989fe45154e7300bc468e9c5c3463f205a1b2",
+      "bytes": 306392
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/argostoli.webp",
+      "gitBlob": "af46d1c44bb8b21d0f75208fa8b55ebeefd9d15e",
+      "bytes": 246902
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/arta.webp",
+      "gitBlob": "b77ed4b1161094525f60bdae94f0ca35abbb14c5",
+      "bytes": 310308
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/chalkida.webp",
+      "gitBlob": "f13c407e564765033db679b939ac15875276169c",
+      "bytes": 243880
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/chania.webp",
+      "gitBlob": "3a877674934c8642de2fde913117e74a06386b9a",
+      "bytes": 244054
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/chios.webp",
+      "gitBlob": "3e75017cbb1dfcb3cfcbd32bac6b71603b85f044",
+      "bytes": 226656
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/corfu.webp",
+      "gitBlob": "608a8a469f02c2b1f2877cec997f528eaa7f274b",
+      "bytes": 300454
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/corinth.webp",
+      "gitBlob": "ae8fad67fd81521509d5dfe5d8364bfe714e044f",
+      "bytes": 277060
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/drama.webp",
+      "gitBlob": "8b775bba5b156a7375c09e9c9fe34e92347b32e7",
+      "bytes": 331558
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/edessa.webp",
+      "gitBlob": "7d719e8c7f4abeaa8c2a266f1629192451ed6cb5",
+      "bytes": 363570
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/ermoupoli.webp",
+      "gitBlob": "a14bca8ea1a92b7f7956c6ae451a927bbee06269",
+      "bytes": 246358
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/florina.webp",
+      "gitBlob": "94ee107ee652f3a098b12e6e7bbd3fe05c8771e5",
+      "bytes": 320680
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/grevena.webp",
+      "gitBlob": "59cc264ad6ee794baab5ef7537a4429785f32c27",
+      "bytes": 317934
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/heraklion.webp",
+      "gitBlob": "44247fc5ba7b9acf92c7af18c68ef1b67e342a3a",
+      "bytes": 212640
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/igoumenitsa.webp",
+      "gitBlob": "8fbe70a84e0c2877dbc369d11ef84fd70f7266b3",
+      "bytes": 304000
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/ioannina.webp",
+      "gitBlob": "512bd3856e0715e16196957500fada790092731a",
+      "bytes": 258026
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/kalamata.webp",
+      "gitBlob": "5aad895f9c2bfcdbe4e304ba18fb8bd4b52b4539",
+      "bytes": 234096
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/karditsa.webp",
+      "gitBlob": "34b05ee26cf454c2a73b639f8b7bd7034bdae5bb",
+      "bytes": 315968
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/karpenisi.webp",
+      "gitBlob": "333b14f97351d8a138fd7e0cbc9971d8adaa2ac3",
+      "bytes": 348924
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/kastoria.webp",
+      "gitBlob": "68dba9188bba83101a87e7a0341afa0ad850a0f1",
+      "bytes": 217774
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/katerini.webp",
+      "gitBlob": "bd003a1f755ef19815dd889985918daccaa40dc0",
+      "bytes": 300476
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/kavala.webp",
+      "gitBlob": "de7f4b5a12b0d4b7f37a728e76d013d404d1a376",
+      "bytes": 291390
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/kilkis.webp",
+      "gitBlob": "022473d856dabf9b77aa07bb042a2759a615ae05",
+      "bytes": 289600
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/komotini.webp",
+      "gitBlob": "6b4c5d366cee473ef7381845067021ed238e006c",
+      "bytes": 305006
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/kozani.webp",
+      "gitBlob": "61a1edeed499acac5f231338d93361c6287f6ea5",
+      "bytes": 320376
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/lamia.webp",
+      "gitBlob": "b8438ff9b8c8da7f2b92bddb778908e6d9c46c41",
+      "bytes": 312892
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/larissa.webp",
+      "gitBlob": "9eb4b9e3bf12f5aa603097cfca4ba229ccf4ec83",
+      "bytes": 294288
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/lefkada.webp",
+      "gitBlob": "132b3f53630fa346ecbcd29502c1ec4ccf889c76",
+      "bytes": 288190
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/livadeia.webp",
+      "gitBlob": "cae7476cf55bed3ad1eb7fdf2cd3bc57075175a8",
+      "bytes": 366240
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/messolonghi.webp",
+      "gitBlob": "1bda5d7549c16aa13bf4093c13231f6ab62762b3",
+      "bytes": 255664
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/mytilene.webp",
+      "gitBlob": "54630edd9ad91ae5fbaa133b8d720e4705efb565",
+      "bytes": 259584
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/nafplio.webp",
+      "gitBlob": "0b82bf9989aaa37de6441d5d2db14193a09d8cec",
+      "bytes": 291378
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/parthenon.webp",
+      "gitBlob": "9674f6812451b8e9cfe6e156e840ae4bb1e2520f",
+      "bytes": 391368
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/patras-harbor.webp",
+      "gitBlob": "444e8f843f9216da86402215ea35e9cfce1640ec",
+      "bytes": 301534
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/patras.webp",
+      "gitBlob": "444e8f843f9216da86402215ea35e9cfce1640ec",
+      "bytes": 301534
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/polygyros.webp",
+      "gitBlob": "88c45348a19e68d61caaf49349a1aefc014417fe",
+      "bytes": 310662
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/preveza.webp",
+      "gitBlob": "4d65ee12b9a96bfd9d8cb51c12dcb7155ec34682",
+      "bytes": 247406
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/pyrgos.webp",
+      "gitBlob": "d7b17c991703b561d89cef92d7d0cc1f8b0a9a15",
+      "bytes": 313298
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/rethymno.webp",
+      "gitBlob": "d5601dc4708ef1067daede5f53deeb2d5c33ee85",
+      "bytes": 235786
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/rhodes.webp",
+      "gitBlob": "54734170a1b6f484f17404e3aa3de8f26df34f26",
+      "bytes": 308420
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/samos.webp",
+      "gitBlob": "07ef856f4ecee687296a2eb6f2cee59c668905d9",
+      "bytes": 285836
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/serres.webp",
+      "gitBlob": "3c6efb595aa7ed301a2bd9da5435fb305f58a31b",
+      "bytes": 282814
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/sparta.webp",
+      "gitBlob": "fbbc98f8de6722130929a636f8029d2a3b6a0a09",
+      "bytes": 341236
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/trikala.webp",
+      "gitBlob": "e4ef76d72216acaf47f0bb82183f0e49fba9887e",
+      "bytes": 354564
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/tripoli.webp",
+      "gitBlob": "1164605085d2e557794b10c0fc212b0a46084685",
+      "bytes": 314066
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/veroia.webp",
+      "gitBlob": "38b290743ef92694f2fb4e97469b872aaf777d65",
+      "bytes": 297278
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/volos.webp",
+      "gitBlob": "97a8a034dc0db4463e74389bb9cd8d7a9b89b751",
+      "bytes": 222756
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/whitetower.webp",
+      "gitBlob": "aeaa9a5c52a1b34b83196cf19626f4e333db8c0d",
+      "bytes": 224690
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/xanthi.webp",
+      "gitBlob": "550936de12ab2b15e0258a47ff640836366cd96b",
+      "bytes": 354188
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/greece/zakynthos.webp",
+      "gitBlob": "0eca0dfc711425c047c6ef754314e6d65f53135c",
+      "bytes": 274908
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/ioannina.webp",
+      "gitBlob": "109cb20134dee73c196c9853811468cf6eb74941",
+      "bytes": 148606
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands.json",
+      "gitBlob": "1a07b3e695c36e4540cc8acf80f159173f978ce7",
+      "bytes": 21158
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/aegina.webp",
+      "gitBlob": "f4afe882d71bbd4a6a6d11d2bf24a479da0d784a",
+      "bytes": 310188
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/agathonisi.webp",
+      "gitBlob": "bed272b258e472609541ee06b59d2d32c8bd45e1",
+      "bytes": 307254
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/agios-achilleios.webp",
+      "gitBlob": "cf81e2d707900065ad242aaba038b5e483a4c060",
+      "bytes": 176234
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/agios-efstratios.webp",
+      "gitBlob": "576409d7d16decd83f9ad67d6ff152a68af4ac7e",
+      "bytes": 292654
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/agistri.webp",
+      "gitBlob": "c044b1e8bf04a4154c5e42a2d4b62205e87a8445",
+      "bytes": 295258
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/aitoliko.webp",
+      "gitBlob": "7204ea10214a60d4e4864eedef0e15a4d2be2681",
+      "bytes": 178920
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/alonnisos.webp",
+      "gitBlob": "e3485228441a4390a32a4b8503c665290dad2056",
+      "bytes": 329670
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/ammouliani.webp",
+      "gitBlob": "a32bd448c4fb2967792269f6201be1826c69a022",
+      "bytes": 340516
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/amorgos.webp",
+      "gitBlob": "20150b97b1ac646196316bd6aaefd6a8381fec99",
+      "bytes": 329850
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/anafi.webp",
+      "gitBlob": "7d78b0f5acf2c3ad6bbb969660aa04a3b90efce7",
+      "bytes": 274762
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/andros.webp",
+      "gitBlob": "9358cf1973d664764ede47d128877e4419a79a89",
+      "bytes": 316500
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/ano-koufonisi.webp",
+      "gitBlob": "453ae9dd9df5fd0d3ac2261460252a89260a6d62",
+      "bytes": 242964
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/antikythera.webp",
+      "gitBlob": "7c17f9f27061a861736f06d13b42ea20445e7c79",
+      "bytes": 325858
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/antiparos.webp",
+      "gitBlob": "a8eff064da9bb9886186fc56c97383f93d5f1ef9",
+      "bytes": 299614
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/antipaxos.webp",
+      "gitBlob": "293ddf9fa0fd4caf745ab3157ed73e4236fdffba",
+      "bytes": 328432
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/arkoi.webp",
+      "gitBlob": "664d348f4d6a7618fd0956ffd97b68b9c992abc9",
+      "bytes": 242210
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/astypalaia.webp",
+      "gitBlob": "ba9d01e921f7b368c57a7b3a01d030e6016ad8c4",
+      "bytes": 384310
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/chalki.webp",
+      "gitBlob": "2b9ff563db3bb58249043ff4d798be0ece034af7",
+      "bytes": 281506
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/chios.webp",
+      "gitBlob": "9a32c05126bf37e2d36d10e3d4d495b914a6fccf",
+      "bytes": 259840
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/corfu.webp",
+      "gitBlob": "e3d1091112b25143eaf58a3fc4d62a69744a75f1",
+      "bytes": 320756
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/crete.webp",
+      "gitBlob": "a5c68a6953e712a74101a446f07040b0229c5958",
+      "bytes": 278878
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/donousa.webp",
+      "gitBlob": "3b39a43ad64fd0107025cde10d3002139e196a47",
+      "bytes": 309312
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/elafonisos.webp",
+      "gitBlob": "b5a410441d33668855cbbd0f4fad944d0d470fbf",
+      "bytes": 277032
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/ereikoussa.webp",
+      "gitBlob": "4766a1016e453a0ea1460d311f7947be61f0b259",
+      "bytes": 261514
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/evia.webp",
+      "gitBlob": "4097044941220ae00fb094504886c3f14337ee00",
+      "bytes": 285612
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/folegandros.webp",
+      "gitBlob": "2636ab32408574542f4586a88f4f87cc4d7bc4ed",
+      "bytes": 316570
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/fournoi.webp",
+      "gitBlob": "3ff155e2311e5006d330e13ed67d946894db998a",
+      "bytes": 324254
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/gavdos.webp",
+      "gitBlob": "006867147de22376bf817bd574176efd3782bbb3",
+      "bytes": 285144
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/hydra.webp",
+      "gitBlob": "d25e9487a696b88e5ec09845ebd9eeedb76918d9",
+      "bytes": 359568
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/ikaria.webp",
+      "gitBlob": "64b9e59be47424cdf5fe11f565a45710e866685c",
+      "bytes": 358676
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/ioannina-island.webp",
+      "gitBlob": "c598f2e1a30559ee528ece617054d5f3ebdab37f",
+      "bytes": 338480
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/ios.webp",
+      "gitBlob": "c3514384cba8d8116f1dc0824633ddaf360eb87d",
+      "bytes": 313428
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/irakleia.webp",
+      "gitBlob": "8aa0af83288d138449687d9899320a918c00c16c",
+      "bytes": 303206
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/ithaca.webp",
+      "gitBlob": "8a54af63105a505b4ee6c864d46366b9c87ba5b8",
+      "bytes": 277432
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/kalamos.webp",
+      "gitBlob": "c4fd8b0e1fa0e26e607a1764f400e0e29406adc9",
+      "bytes": 392466
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/kalymnos.webp",
+      "gitBlob": "6c68e55a10b23e96d51feee522e8499e9e19ec0a",
+      "bytes": 315378
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/karpathos.webp",
+      "gitBlob": "cacc5c8d16790bf1895ebbd2bbb6c6df9480e023",
+      "bytes": 285470
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/kasos.webp",
+      "gitBlob": "71cf1507b8e5a6a756b7e069af544ec326e2c697",
+      "bytes": 296242
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/kastellorizo.webp",
+      "gitBlob": "af6cf0ef648009a83172b46eff431f1ae3c02d67",
+      "bytes": 355864
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/kastos.webp",
+      "gitBlob": "171588c1aa449ffe8997d4aaf38fe5454524f4c8",
+      "bytes": 289712
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/kea.webp",
+      "gitBlob": "40b275946658aead0712f8e22acb930e5884fc4b",
+      "bytes": 337818
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/kefalonia.webp",
+      "gitBlob": "94f402b24c2c43feedac7553c67adf8039a1d0ca",
+      "bytes": 283150
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/kimolos.webp",
+      "gitBlob": "ef77ce42e6b991324f199d7c8a289b31a9c08dd0",
+      "bytes": 316554
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/koronisia.webp",
+      "gitBlob": "3e7462e53984c9161f4196d1e151a8124ab2dc84",
+      "bytes": 202706
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/kos.webp",
+      "gitBlob": "e0af7891950427a9f7f512a6b0f79594aa10f201",
+      "bytes": 311340
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/kythera.webp",
+      "gitBlob": "9d1b11f43e7ea20e452eda6c3aa11bc5f435b070",
+      "bytes": 316186
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/kythnos.webp",
+      "gitBlob": "471e9adf653f109ce59b4463e31ed7616b8a24b0",
+      "bytes": 325998
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/lefkada.webp",
+      "gitBlob": "7547129b1fb1604598433f96cb2b8d5d226f0287",
+      "bytes": 305400
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/leipsoi.webp",
+      "gitBlob": "2ba6233e6beb88b223ad4d85156207023f23ddb8",
+      "bytes": 334764
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/leros.webp",
+      "gitBlob": "8d0db2160d58930219c4631a554d459e1440164d",
+      "bytes": 325138
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/lesbos.webp",
+      "gitBlob": "b83a33794f6600b42070b0452a38c326a540cb07",
+      "bytes": 346778
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/limnos.webp",
+      "gitBlob": "f62f9a087582a7d8ff43963fcf9de79b5a0a9be6",
+      "bytes": 290460
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/marathi.webp",
+      "gitBlob": "66fe537206d6bd20d272aec35bbc6d4d0e611ae5",
+      "bytes": 270460
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/mathraki.webp",
+      "gitBlob": "76ef99272af2705b7a9b944ba88190e91417d4fb",
+      "bytes": 266982
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/meganisi.webp",
+      "gitBlob": "866c79765cd2687a5815f0bb72d74ccdd7d173f6",
+      "bytes": 319256
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/milos.webp",
+      "gitBlob": "375298b8f53360b690c2d142e5e444a7c8bc95c3",
+      "bytes": 242534
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/monemvasia.webp",
+      "gitBlob": "8a385e86d7274e62445cec5e2a4f02e560d21f36",
+      "bytes": 306918
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/mykonos.webp",
+      "gitBlob": "2f024c781153c3496fee353969a96a9ed8c87721",
+      "bytes": 289872
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/naxos.webp",
+      "gitBlob": "3cfa2f2c970430111b2d9b444678d9753e18ca06",
+      "bytes": 287172
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/nisyros.webp",
+      "gitBlob": "59ebdaf13c7f8c5d98890ddab8d28837267d1d77",
+      "bytes": 318296
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/oinousses.webp",
+      "gitBlob": "25289d7bd403fedaa84321ef7482185010dc23c4",
+      "bytes": 298544
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/othonoi.webp",
+      "gitBlob": "44f70b7485960a312134177d75c8aa70da0d81da",
+      "bytes": 268000
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/palaio-trikeri.webp",
+      "gitBlob": "e282db1d0cadef9f696a8aa83a591dcca44b4697",
+      "bytes": 300224
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/paros.webp",
+      "gitBlob": "55a5eb52923c6d849b7eba6729ade469a6d961f5",
+      "bytes": 315616
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/patmos.webp",
+      "gitBlob": "00ebcdb14fc54b25482913f36ca715f839158aa8",
+      "bytes": 319146
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/paxos.webp",
+      "gitBlob": "ee2dcae145edef740da38d527f0f6116de96bedc",
+      "bytes": 334366
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/poros.webp",
+      "gitBlob": "215fe196d13fb77c3c2c1c1a4375785345d3bbef",
+      "bytes": 305264
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/psara.webp",
+      "gitBlob": "422bb69da1dc30721b5404f97e80752082f3efde",
+      "bytes": 259364
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/pserimos.webp",
+      "gitBlob": "cde3f00900ac06b764dd434834652ec516564a48",
+      "bytes": 273072
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/rhodes.webp",
+      "gitBlob": "1ee4ed24f32a9f25e47483b6a0862dcf1f434bd6",
+      "bytes": 376568
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/salamina.webp",
+      "gitBlob": "155ab1a9c1a83f39f9cfa13fcbbdb80c743984be",
+      "bytes": 273584
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/samos.webp",
+      "gitBlob": "09386f32dece560bbd27496aa2cc701e87df215a",
+      "bytes": 340270
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/samothrace.webp",
+      "gitBlob": "9e38b43275b1b84d3a6f8e59c800396633325597",
+      "bytes": 408512
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/santorini.webp",
+      "gitBlob": "246e524a19a9d65e5ac47be997d954b0ca6bf50e",
+      "bytes": 289358
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/schoinousa.webp",
+      "gitBlob": "6e2eab367e5a05c63fbe94bc76da13ced5014c06",
+      "bytes": 270636
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/serifos.webp",
+      "gitBlob": "ffa70f36ef933ef585699501b098b20ada8b9907",
+      "bytes": 288640
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/sifnos.webp",
+      "gitBlob": "9190c822bb1efe5cc06560614832df66abe53c37",
+      "bytes": 279660
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/sikinos.webp",
+      "gitBlob": "b555febfd40b61e3b83da49a6e8f0e7c366b510d",
+      "bytes": 310670
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/skiathos.webp",
+      "gitBlob": "d6b8b5ea5ca39d6b11342c8f3ec1009a18cbd575",
+      "bytes": 338520
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/skopelos.webp",
+      "gitBlob": "f98cfa9d155a4c51254dc41e882ab973292539ee",
+      "bytes": 372518
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/skyros.webp",
+      "gitBlob": "b235af7d26979dfd31d111b47a395469f5d8f84d",
+      "bytes": 339406
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/spetses.webp",
+      "gitBlob": "eac1f9da1b31ddaa797ae89d8401a62fba92c341",
+      "bytes": 300288
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/symi.webp",
+      "gitBlob": "19994b4ca137c5d64920111d6326410a98ba58c2",
+      "bytes": 345022
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/syros.webp",
+      "gitBlob": "6cb53814449f118fc8f0ed66827d9baf1babb3bd",
+      "bytes": 319688
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/telendos.webp",
+      "gitBlob": "a2c6b7d7ff44e3625cb2b6a6079705bab8a1d4b9",
+      "bytes": 363050
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/thasos.webp",
+      "gitBlob": "306dfd859b250e7ae5bc8adc687398bd170f4c85",
+      "bytes": 299008
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/thirasia.webp",
+      "gitBlob": "a8f29bef5efd298fe7d1bf8ea5b24914db8fca51",
+      "bytes": 262542
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/thymaina.webp",
+      "gitBlob": "2c338027d825e2d39c464bedd372ac828dfb9bb0",
+      "bytes": 334106
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/tilos.webp",
+      "gitBlob": "6b42cfcf3839ee64fc104725669539b7a67a59c4",
+      "bytes": 327736
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/tinos.webp",
+      "gitBlob": "b34e4a2747243cff0f152e8ef8511ae038b69d01",
+      "bytes": 391962
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/tourlida.webp",
+      "gitBlob": "df76a9b9145ebead7fe54b9361b4d7d7e8b781a9",
+      "bytes": 214710
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/trizonia.webp",
+      "gitBlob": "e676fb35c70dce64a10b9198277471e7b816dca7",
+      "bytes": 316460
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/islands/zakynthos.webp",
+      "gitBlob": "cdca3ddb62d94cd2862c7051a13ebe100b1ca965",
+      "bytes": 309922
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/kastoria.webp",
+      "gitBlob": "d02993e3f4c640d77eebd94768b05696e3f2159f",
+      "bytes": 115834
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/kavala.webp",
+      "gitBlob": "14378366f5d9e915819799a26522c70cb151eada",
+      "bytes": 276760
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/larissa.webp",
+      "gitBlob": "2a8a2cc116c5ab3c1a9549b7f3f7e3d3dd6f2dbd",
+      "bytes": 320696
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/manifest.json",
+      "gitBlob": "dc680dbab39a01d88b7348b20c9d8ffc6ca843a7",
+      "bytes": 6811
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/mountain-lake.webp",
+      "gitBlob": "1ea932dc1de05b2f2a43036820e20c5b3b4752d1",
+      "bytes": 501940
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/nafplio.webp",
+      "gitBlob": "df4da0280b327e2305a6cb1a537990a6d817a26c",
+      "bytes": 390210
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/patras.webp",
+      "gitBlob": "cea3f4c23c6c9c3b2d1bb498615eef6c815e0010",
+      "bytes": 231536
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/preveza.webp",
+      "gitBlob": "003d48532c29e6b5a7d1c1ca8bb2638e8e2dd953",
+      "bytes": 128970
+    },
+    {
+      "path": "src/Widgets/wallpaper/scenes/volos.webp",
+      "gitBlob": "bbd0a6576754479a4bc3353e31858f2761014338",
+      "bytes": 114244
+    },
+    {
+      "path": "src/Widgets/wallpaper/sky-mask.js",
+      "gitBlob": "722a5e96130b1f2f671a655fb7fb6262bdb7900a",
+      "bytes": 9524
+    },
+    {
+      "path": "src/Widgets/wallpaper/skyline-editor.html",
+      "gitBlob": "31624724f3479e9ab94c7a5fab19ee8f977c1ca7",
+      "bytes": 4407
+    },
+    {
+      "path": "src/Widgets/wallpaper/studio-landscapes.js",
+      "gitBlob": "9062610951ab949c39ae1eedd878fe58ee849495",
+      "bytes": 19121
+    },
+    {
+      "path": "src/Widgets/wallpaper/studio-scenes.js",
+      "gitBlob": "a82a61efb9e693a10da81978f56a2ba30f4253e3",
+      "bytes": 22299
+    },
+    {
+      "path": "src/Widgets/wallpaper/weather-atmosphere.js",
+      "gitBlob": "b2c85c7ecdeb82c78a1edb8daf3cb2cb501f2109",
+      "bytes": 6020
+    },
+    {
+      "path": "src/Widgets/wallpaper/weather-freshness.js",
+      "gitBlob": "8427e83d57375319980708b3d437dd96beae5434",
+      "bytes": 1073
+    },
+    {
+      "path": "src/Widgets/wallpaper/weather-landscape.js",
+      "gitBlob": "7ab8055c7e6bff3a9837f9515f461bf8536898c5",
+      "bytes": 7894
+    },
+    {
+      "path": "src/Widgets/wallpaper/weather-spatial.js",
+      "gitBlob": "2b9e4a67de19251071e9c5c0bc79c8ddb8550c79",
+      "bytes": 9925
+    },
+    {
+      "path": "src/Widgets/wallpaper/weather.js",
+      "gitBlob": "be769075b2c0a62a640d3abfdd1620d7125ebc78",
+      "bytes": 105612
+    },
+    {
+      "path": "wallpapers/samples/opsis-glass-signature/adaptive.js",
+      "gitBlob": "df12f4da00d2a9b511be49c26fc3f97df434e211",
+      "bytes": 893
+    },
+    {
+      "path": "wallpapers/samples/opsis-glass-signature/index.html",
+      "gitBlob": "35cb4cc1c7017588db10c83fd036c6c5c13102b6",
+      "bytes": 801
+    },
+    {
+      "path": "wallpapers/samples/opsis-glass-signature/opsis-wallpaper.json",
+      "gitBlob": "23d095327044d4fde2aaa117d1a92dad5d040e0c",
+      "bytes": 3827
+    },
+    {
+      "path": "wallpapers/samples/opsis-glass-signature/poster.png",
+      "gitBlob": "a9e3a5706b96e408a714671a07e9a10d612e6211",
+      "bytes": 175362
+    },
+    {
+      "path": "wallpapers/samples/opsis-glass-signature/poster.webp",
+      "gitBlob": "73392080c22683f1d2a87dcea1870b9b23573594",
+      "bytes": 221488
+    },
+    {
+      "path": "wallpapers/samples/opsis-glass-signature/reflection-mask.webp",
+      "gitBlob": "62b84c49241d2c16a1b1a72b2ddb7ed7212cfefd",
+      "bytes": 296524
+    },
+    {
+      "path": "wallpapers/samples/opsis-glass-signature/scene.webp",
+      "gitBlob": "8c527918611a5df7a5506b7b10ad9c740e119dbe",
+      "bytes": 1158090
+    },
+    {
+      "path": "wallpapers/samples/opsis-glass-signature/signature.js",
+      "gitBlob": "a83a03ac44b8410e22ff270b2d829cfc33779849",
+      "bytes": 25335
+    },
+    {
+      "path": "wallpapers/samples/system-monitor/index.html",
+      "gitBlob": "1ab97c1ea32dbc82f3eda771e94e5bd595a9da0a",
+      "bytes": 4561
+    },
+    {
+      "path": "wallpapers/samples/system-monitor/opsis-wallpaper.json",
+      "gitBlob": "e9eb57bdcae6dd68e7fac75610e8eb9cd43770c2",
+      "bytes": 1006
+    }
+  ],
+  "counts": {
+    "all": 273,
+    "media": 243,
+    "studio": 30,
+    "previewFiles": 30,
+    "groups": {
+      "ancient-athens-effects.js": 1,
+      "ancient-athens.js": 1,
+      "ancient-athens": 8,
+      "celestial-path.js": 1,
+      "city-landscape.js": 1,
+      "compact-addon-v1.capability": 1,
+      "elements.js": 1,
+      "gallery": 68,
+      "index.html": 1,
+      "landmarks.js": 1,
+      "landmarks": 6,
+      "scene-sky-profiles.js": 1,
+      "scenes": 163,
+      "sky-mask.js": 1,
+      "skyline-editor.html": 1,
+      "studio-landscapes.js": 1,
+      "studio-scenes.js": 1,
+      "weather-atmosphere.js": 1,
+      "weather-freshness.js": 1,
+      "weather-landscape.js": 1,
+      "weather-spatial.js": 1,
+      "weather.js": 1,
+      "samples": 10
+    }
+  },
+  "studio": [
+    {
+      "mode": "Studio Aurora",
+      "id": "aurora",
+      "english": "Nordic Aurora",
+      "greek": "Βόρειο Σέλας",
+      "poster": "src/Widgets/wallpaper/gallery/aurora.jpg",
+      "preview": "src/Widgets/wallpaper/gallery/aurora.preview.jpg"
+    },
+    {
+      "mode": "Studio Nebula",
+      "id": "nebula",
+      "english": "Rose Nebula",
+      "greek": "Ρόδινο Νεφέλωμα",
+      "poster": "src/Widgets/wallpaper/gallery/nebula.jpg",
+      "preview": "src/Widgets/wallpaper/gallery/nebula.preview.jpg"
+    },
+    {
+      "mode": "Studio Tide",
+      "id": "tide",
+      "english": "Moonlit Tide",
+      "greek": "Παλίρροια στο Φεγγαρόφωτο",
+      "poster": "src/Widgets/wallpaper/gallery/tide.jpg",
+      "preview": "src/Widgets/wallpaper/gallery/tide.preview.jpg"
+    },
+    {
+      "mode": "Studio Dunes",
+      "id": "dunes",
+      "english": "Amber Dunes",
+      "greek": "Κεχριμπαρένιοι Αμμόλοφοι",
+      "poster": "src/Widgets/wallpaper/gallery/dunes.jpg",
+      "preview": "src/Widgets/wallpaper/gallery/dunes.preview.jpg"
+    },
+    {
+      "mode": "Studio Prism",
+      "id": "prism",
+      "english": "Spectral Glass",
+      "greek": "Πρισματικό Γυαλί",
+      "poster": "src/Widgets/wallpaper/gallery/prism.jpg",
+      "preview": "src/Widgets/wallpaper/gallery/prism.preview.jpg"
+    },
+    {
+      "mode": "Studio Ink",
+      "id": "ink",
+      "english": "Liquid Marble",
+      "greek": "Ρευστό Μάρμαρο",
+      "poster": "src/Widgets/wallpaper/gallery/ink.jpg",
+      "preview": "src/Widgets/wallpaper/gallery/ink.preview.jpg"
+    },
+    {
+      "mode": "Studio Neon",
+      "id": "neon",
+      "english": "Violet Terminal",
+      "greek": "Ιώδης Μητρόπολη",
+      "poster": "src/Widgets/wallpaper/gallery/neon.jpg",
+      "preview": "src/Widgets/wallpaper/gallery/neon.preview.jpg"
+    },
+    {
+      "mode": "Studio Forest",
+      "id": "forest",
+      "english": "Mistwood",
+      "greek": "Δάσος στην Ομίχλη",
+      "poster": "src/Widgets/wallpaper/gallery/forest.jpg",
+      "preview": "src/Widgets/wallpaper/gallery/forest.preview.jpg"
+    },
+    {
+      "mode": "Studio Eclipse",
+      "id": "eclipse",
+      "english": "Solar Eclipse",
+      "greek": "Ηλιακή Έκλειψη",
+      "poster": "src/Widgets/wallpaper/gallery/eclipse.jpg",
+      "preview": "src/Widgets/wallpaper/gallery/eclipse.preview.jpg"
+    },
+    {
+      "mode": "Studio Abyss",
+      "id": "abyss",
+      "english": "Into the Abyss",
+      "greek": "Στον Βυθό",
+      "poster": "src/Widgets/wallpaper/gallery/abyss.jpg",
+      "preview": "src/Widgets/wallpaper/gallery/abyss.preview.jpg"
+    },
+    {
+      "mode": "Studio Alpine",
+      "id": "alpine",
+      "english": "Alpine Mirror",
+      "greek": "Αλπικός Καθρέφτης",
+      "poster": "src/Widgets/wallpaper/gallery/alpine.jpg",
+      "preview": "src/Widgets/wallpaper/gallery/alpine.preview.jpg"
+    },
+    {
+      "mode": "Studio Cedar",
+      "id": "cedar",
+      "english": "Cedar Valley",
+      "greek": "Κοιλάδα των Κέδρων",
+      "poster": "src/Widgets/wallpaper/gallery/cedar.jpg",
+      "preview": "src/Widgets/wallpaper/gallery/cedar.preview.jpg"
+    },
+    {
+      "mode": "Studio Caldera",
+      "id": "caldera",
+      "english": "Aegean Caldera",
+      "greek": "Αιγαιοπελαγίτικη Καλντέρα",
+      "poster": "src/Widgets/wallpaper/gallery/caldera.jpg",
+      "preview": "src/Widgets/wallpaper/gallery/caldera.preview.jpg"
+    },
+    {
+      "mode": "Studio Fjord",
+      "id": "fjord",
+      "english": "Glacial Fjord",
+      "greek": "Παγετωνικό Φιόρδ",
+      "poster": "src/Widgets/wallpaper/gallery/fjord.jpg",
+      "preview": "src/Widgets/wallpaper/gallery/fjord.preview.jpg"
+    },
+    {
+      "mode": "Studio Lightning",
+      "id": "lightning",
+      "english": "Offshore Storm",
+      "greek": "Καταιγίδα στο Πέλαγος",
+      "poster": "src/Widgets/wallpaper/gallery/lightning.jpg",
+      "preview": "src/Widgets/wallpaper/gallery/lightning.preview.jpg"
+    },
+    {
+      "mode": "Studio Kelp",
+      "id": "kelp",
+      "english": "Kelp Forest",
+      "greek": "Δάσος Φυκιών",
+      "poster": "src/Widgets/wallpaper/gallery/kelp.jpg",
+      "preview": "src/Widgets/wallpaper/gallery/kelp.preview.jpg"
+    },
+    {
+      "mode": "Studio Atoll",
+      "id": "atoll",
+      "english": "Turquoise Atoll",
+      "greek": "Τυρκουάζ Ατόλη",
+      "poster": "src/Widgets/wallpaper/gallery/atoll.jpg",
+      "preview": "src/Widgets/wallpaper/gallery/atoll.preview.jpg"
+    },
+    {
+      "mode": "Studio Medusa",
+      "id": "medusa",
+      "english": "Midnight Jellyfish",
+      "greek": "Μέδουσες του Μεσονυχτίου",
+      "poster": "src/Widgets/wallpaper/gallery/medusa.jpg",
+      "preview": "src/Widgets/wallpaper/gallery/medusa.preview.jpg"
+    },
+    {
+      "mode": "Studio Reef",
+      "id": "reef",
+      "english": "Coral Passage",
+      "greek": "Πέρασμα στον Ύφαλο",
+      "poster": "src/Widgets/wallpaper/gallery/reef.jpg",
+      "preview": "src/Widgets/wallpaper/gallery/reef.preview.jpg"
+    },
+    {
+      "mode": "Studio Lunar",
+      "id": "lunar",
+      "english": "Lunar Highlands",
+      "greek": "Σεληνιακά Υψίπεδα",
+      "poster": "src/Widgets/wallpaper/gallery/lunar.jpg",
+      "preview": "src/Widgets/wallpaper/gallery/lunar.preview.jpg"
+    },
+    {
+      "mode": "Studio Saturn",
+      "id": "saturn",
+      "english": "Rings of Saturn",
+      "greek": "Δακτύλιοι του Κρόνου",
+      "poster": "src/Widgets/wallpaper/gallery/saturn.jpg",
+      "preview": "src/Widgets/wallpaper/gallery/saturn.preview.jpg"
+    },
+    {
+      "mode": "Studio Meteor",
+      "id": "meteor",
+      "english": "Meteor Ridge",
+      "greek": "Βροχή Μετεώρων",
+      "poster": "src/Widgets/wallpaper/gallery/meteor.jpg",
+      "preview": "src/Widgets/wallpaper/gallery/meteor.preview.jpg"
+    },
+    {
+      "mode": "Studio Corona",
+      "id": "corona",
+      "english": "Solar Granules",
+      "greek": "Κόκκοι του Ήλιου",
+      "poster": "src/Widgets/wallpaper/gallery/corona.jpg",
+      "preview": "src/Widgets/wallpaper/gallery/corona.preview.jpg"
+    },
+    {
+      "mode": "Studio Opal",
+      "id": "opal",
+      "english": "Opal Bloom",
+      "greek": "Οπαλίτης",
+      "poster": "src/Widgets/wallpaper/gallery/opal.jpg",
+      "preview": "src/Widgets/wallpaper/gallery/opal.preview.jpg"
+    },
+    {
+      "mode": "Studio Obsidian",
+      "id": "obsidian",
+      "english": "Gold Obsidian",
+      "greek": "Χρυσός Οψιδιανός",
+      "poster": "src/Widgets/wallpaper/gallery/obsidian.jpg",
+      "preview": "src/Widgets/wallpaper/gallery/obsidian.preview.jpg"
+    },
+    {
+      "mode": "Studio Silk",
+      "id": "silk",
+      "english": "Silk Current",
+      "greek": "Ρεύμα Μεταξιού",
+      "poster": "src/Widgets/wallpaper/gallery/silk.jpg",
+      "preview": "src/Widgets/wallpaper/gallery/silk.preview.jpg"
+    },
+    {
+      "mode": "Studio Petals",
+      "id": "petals",
+      "english": "Petal Drift",
+      "greek": "Ροή Πετάλων",
+      "poster": "src/Widgets/wallpaper/gallery/petals.jpg",
+      "preview": "src/Widgets/wallpaper/gallery/petals.preview.jpg"
+    },
+    {
+      "mode": "Studio Canyon",
+      "id": "canyon",
+      "english": "Red Canyon",
+      "greek": "Κόκκινο Φαράγγι",
+      "poster": "src/Widgets/wallpaper/gallery/canyon.jpg",
+      "preview": "src/Widgets/wallpaper/gallery/canyon.preview.jpg"
+    },
+    {
+      "mode": "Studio Snowfall",
+      "id": "snowfall",
+      "english": "Winter Pines",
+      "greek": "Χειμωνιάτικα Πεύκα",
+      "poster": "src/Widgets/wallpaper/gallery/snowfall.jpg",
+      "preview": "src/Widgets/wallpaper/gallery/snowfall.preview.jpg"
+    },
+    {
+      "mode": "Studio Fireflies",
+      "id": "fireflies",
+      "english": "Firefly Hollow",
+      "greek": "Κοιλάδα με Πυγολαμπίδες",
+      "poster": "src/Widgets/wallpaper/gallery/fireflies.jpg",
+      "preview": "src/Widgets/wallpaper/gallery/fireflies.preview.jpg"
+    }
+  ],
+  "exactGitBlobDuplicateGroups": [
+    [
+      "src/Widgets/wallpaper/scenes/greece/patras-harbor.webp",
+      "src/Widgets/wallpaper/scenes/greece/patras.webp"
+    ]
+  ],
+  "packagingReferences": [
+    "    <None Update=\"assets/**;locales/**;suite/**;wallpapers/**;widget-sdk/**;LICENSE;THIRD_PARTY_NOTICES.md\" CopyToOutputDirectory=\"PreserveNewest\" CopyToPublishDirectory=\"PreserveNewest\" />",
+    "    <None Remove=\"src/Widgets/wallpaper/**;src/Widgets/sysmon/**\" />",
+    "    <Content Include=\"src/Widgets/wallpaper/**\" CopyToOutputDirectory=\"PreserveNewest\" Link=\"widgets/wallpaper/%(RecursiveDir)%(Filename)%(Extension)\" />",
+    "    <EmbeddedResource Include=\"src/Widgets/wallpaper/scenes/capitals.json\" LogicalName=\"opsis-capitals.json\" />",
+    "    <EmbeddedResource Include=\"src/Widgets/wallpaper/scenes/islands.json\" LogicalName=\"opsis-islands.json\" />",
+    "    <EmbeddedResource Include=\"src/Music/wallpaper-music.js\" LogicalName=\"OpsisMusicOverlay.wallpaper-music.js\" />"
+  ],
+  "excluded": [
+    "externally distributed addon or preview packages not in this source tree",
+    "user-installed wallpapers",
+    "generated installer output"
+  ],
+  "rightsReviewComplete": false,
+  "visualReviewComplete": false,
+  "hashType": "Git blob object ID; not SHA-256 of installed bytes"
+}

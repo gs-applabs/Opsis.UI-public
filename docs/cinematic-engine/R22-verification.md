@@ -1,0 +1,11 @@
+# R22 — frozen CPU diagnostic package
+
+Frozen source: `8e826c9805754a0d08f5f3b5b3aa2cb336126a1f`. R21 quick run 46864698929 completed successfully on Windows and Ubuntu, each 232 tests, zero skips (logs 143402853154 and 143402852716). General CI 46864698773, offline contract 46864698723 and registry 46864698762 completed successfully. Full 4K run 46864063723 for renderer revision `48f32622635f2588a2c7d2a7d07274694f6b7b39` remains in progress at initial R22 observation; no full pass claimed. The exact diff to R21 consists solely of evidence, runner, documentation and tests; no renderer changes.
+
+The new packaging workflow checks both fixed run conclusions, source revision, CPU summaries, unittest logs, actual full report fields and source diff. It creates a separate source-only ZIP with a per-file SHA-256 manifest, verifies every archived byte, excludes the installer script and all production media, and publishes only after all technical gates pass. Preflight cannot publish a certified package. No rendering test is repeated by the packaging workflow. No automatic release or driver changes. Physical AMD, visual review, GPU/AI, native playback/installer and all existing advanced simulation gates remain open.
+
+Manual fallback: dispatch the CPU candidate packaging workflow only after the fixed full run succeeds, if the completion trigger did not run. Archive integrity is not code signing or an OS safety guarantee. The frozen candidate is the R21 engine, not the R22 workflow commit.
+
+## Final observed technical evidence
+
+Full 4K run completed success at 2026-12-02 10:51 UTC. VP9 3840×2160, 60 FPS, 30.000000 s, 1800 decoded frames and 1800 timestamps; maximum timestamp error 0.0003333333333337407 s, first 0.0, last 29.983; seam MAE 0.009135802276432514, render/validation elapsed 412.01 s. Video SHA-256 `4d3ffa44e09bef801b02ca85f5858884c49da303088efb08178a66c6780ba582`. Evidence artifact 15596115851 contains report and preview, not video. R22 source preflight run 46865352173 successful, package job skipped by its original push condition. Enable fixed-evidence packaging on push as well because the full run completed before automatic workflow trigger was observed. No re-render. Candidate publication remains gated on evidence validation.

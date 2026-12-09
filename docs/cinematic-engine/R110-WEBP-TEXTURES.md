@@ -1,0 +1,2 @@
+# R110 — Completion session 1/5: glTF WebP textures
+Adds opt-in EXT_texture_webp to the embedded GLB renderer, explicit extension source selection, unchanged PNG/JPEG path, bounds and static WebP validation, preserving alpha. No URI fetching, animation, or automatic fallback on malformed extension. Existing approved assets and assembly identity unchanged. Seven regression tests supplied; execution evidence required before claiming conformance. CE01 stays open for remaining extensions and conformance.

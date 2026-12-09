@@ -1,0 +1,5 @@
+# R103 renderer dependency candidate
+
+WGPU 0.33.0 is a separate candidate, not an update to the frozen 0.19.3 renderer environment. Official PyPI Windows x64 wheel SHA256 8f17bd24115d74657234eacd5410d7cc1e6b6366ef9ff515e99d7463e17e8895; PyTorch 2.15.0 CPython 3.15 Windows x64 wheel SHA256 04597a77bbcc7a1a01e7b9efce78d258b18a7f31bcb190f4ee00360bff75e7f6. Registry digests, not locally downloaded or tested bytes.
+References: https://pypi.org/project/wgpu/0.33.0/ and https://pypi.org/project/torch/2.15.0/. Torch hardware backend still requires explicitly selected compatible distribution.
+In a dedicated modern venv, install requirements-wgpu-modern-r103.txt with binary-only pip; run pip check and python -m unittest -v test_r103_wgpu_candidate test_r32_vulkan. API smoke does not request a device. Software Vulkan rendering is a separate optional gate: verify_r83_vulkan_candidate.py with an existing CPU Vulkan adapter in an isolated VM. No automatic hardware workload or fallback. Do not promote based on import tests. Existing release locks, UI DLL, approved media and drivers are unchanged.

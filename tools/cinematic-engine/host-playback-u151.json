@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "repository": "gs-applabs/Opsis",
+  "revision": "bc12af448c1e187dae786c6ce087c5499026aef8",
+  "files": [
+    {
+      "path": "src/Widgets/WallpaperWindow.cs",
+      "gitBlob": "46033125b29c75d5437e34024db22244bad66787"
+    },
+    {
+      "path": "src/Widgets/wallpaper/index.html",
+      "gitBlob": "961238f494fb7efdd02d5ae50e339071df1f0119"
+    },
+    {
+      "path": "src/Widgets/WallpaperInterop.cs",
+      "gitBlob": "aebaa344445fcd6a9298c0613f08db9f66efc6b1"
+    },
+    {
+      "path": "tests/WallpaperIdle.test.cjs",
+      "gitBlob": "b901f7694fbeb8666a46a1916e8e4f8e57f4ff89"
+    }
+  ],
+  "mode": "Video",
+  "supportedExtension": ".webm",
+  "bridge": {
+    "current": "GetCurrentVideoUri",
+    "advance": "AdvanceVideo",
+    "pause": "motionDeskSetPaused",
+    "refresh": "motionDeskRefresh"
+  },
+  "settingsFields": [
+    "Mode",
+    "VideoPaths",
+    "DisabledVideoPaths",
+    "CurrentVideoIndex",
+    "ScreenVideoOverride"
+  ],
+  "scope": "read-only host source contract for U151; static source and interface check only, not runtime, WorkerW or physical certification"
+}

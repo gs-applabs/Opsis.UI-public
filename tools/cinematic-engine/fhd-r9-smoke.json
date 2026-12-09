@@ -1,0 +1,33 @@
+{
+  "programs": [],
+  "stream_groups": [],
+  "streams": [
+    {
+      "codec_name": "vp9",
+      "width": 1920,
+      "height": 1080,
+      "r_frame_rate": "60/1",
+      "nb_read_frames": "60"
+    }
+  ],
+  "format": {
+    "duration": "1.000000"
+  },
+  "sha256": "762dc88122e54a9b94f0a8ef648544d4d209b21ea333841ab5efba9c88715804",
+  "cadence": {
+    "timestampCount": 60,
+    "maxTimestampErrorSeconds": 0.00033333333333340764,
+    "firstPts": 0.0,
+    "lastPts": 0.983
+  },
+  "seam": {
+    "startAdjacentMAE": 0.03691358119249344,
+    "endAdjacentMAE": 0.025715021416544914,
+    "seamMAE": 0.03772376477718353,
+    "seamToAdjacentRatio": 1.2046816695775793,
+    "manualVisualReviewRequired": true
+  },
+  "fixture": "synthetic R9 wave/foam/hull/contact/refraction/volume emission",
+  "elapsedSeconds": 6.7,
+  "wallpaperApproved": false
+}
