@@ -82,12 +82,13 @@ public sealed class OpsisMediaTile : Control
 
         var scale = DeviceDpi / 96f;
         var pad = (int)Math.Round(10 * scale);
-        using (var path = FlatDraw.Rounded(new Rectangle(1, 1, Width - 3, Height - 3), FlatDraw.Radius(10, scale)))
-        using (var fill = new SolidBrush(t.Surface))
+        var bounds = new Rectangle(1, 1, Width - 3, Height - 3);
+        using (var path = FlatDraw.Rounded(bounds, FlatDraw.Radius(10, scale)))
         using (var border = new Pen(selected || Focused ? t.Accent : t.Border, selected || Focused ? 2f : 1f))
         {
-            g.FillPath(fill, path);
+            FlatDraw.FillSurface(g, path, bounds, t.Surface);
             g.DrawPath(border, path);
+            FlatDraw.GlassRim(g, path, bounds);
         }
 
         var imageBottom = Math.Max(pad + 1, Height - (int)Math.Round(70 * scale));

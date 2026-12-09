@@ -35,6 +35,56 @@ public sealed class Shared043Tests
     });
 
     [Fact]
+    public void SettingsRowSuppliesAccessibleLabelsAndUpdatesInheritedValues() => Sta.Run(() =>
+    {
+        using var row = new SettingsRow { Title = "Position", Description = "Choose a desktop anchor" };
+        var editor = new NumericUpDown();
+        row.Editor = editor;
+        Assert.Equal("Position", editor.AccessibleName);
+        Assert.Equal("Choose a desktop anchor", editor.AccessibleDescription);
+        row.Title = "Θέση";
+        row.Description = "Επιλογή θέσης";
+        Assert.Equal("Θέση", editor.AccessibleName);
+        Assert.Equal("Επιλογή θέσης", editor.AccessibleDescription);
+        editor.AccessibleName = "Custom position";
+        editor.AccessibleDescription = "Custom context";
+        row.Title = "New title";
+        row.Description = "New description";
+        Assert.Equal("Custom position", editor.AccessibleName);
+        Assert.Equal("Custom context", editor.AccessibleDescription);
+    });
+
+    [Fact]
+    public void SettingsRowRespectsExplicitEditorAccessibility() => Sta.Run(() =>
+    {
+        using var row = new SettingsRow { Title = "Settings", Description = "General description" };
+        var editor = new Button { AccessibleName = "Provider action", AccessibleDescription = "Provider-specific help" };
+        row.Editor = editor;
+        Assert.Equal("Provider action", editor.AccessibleName);
+        Assert.Equal("Provider-specific help", editor.AccessibleDescription);
+    });
+
+    [Fact]
+    public void AdvancedSectionPreservesCallerTitleAndTranslatesDefault() => Sta.Run(() =>
+    {
+        var original = OpsisStrings.Language;
+        try
+        {
+            OpsisStrings.Language = "en";
+            using var standard = new AdvancedSection();
+            using var custom = new AdvancedSection { Title = "Audio devices" };
+            OpsisStrings.Language = "el";
+            Assert.Equal(OpsisStrings.T("ui.advanced"), standard.Title);
+            Assert.Equal("Audio devices", custom.Title);
+            custom.Title = "";
+            Assert.Equal(OpsisStrings.T("ui.advanced"), custom.Title);
+            OpsisStrings.Language = "en";
+            Assert.Equal(OpsisStrings.T("ui.advanced"), custom.Title);
+        }
+        finally { OpsisStrings.Language = original; }
+    });
+
+    [Fact]
     public void SearchFindsAppRowsInsideAdvancedAndOpensTheGroup() => Sta.Run(() =>
     {
         using var page = new SettingsPage { Size = new Size(800, 500) };
