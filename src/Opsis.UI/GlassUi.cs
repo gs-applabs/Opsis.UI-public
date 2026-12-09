@@ -27,12 +27,15 @@ public static class GlassBackdrop
         Set(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, dark ? 1 : 0);
         Set(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, state.Active ? 2 : 0);
         // 1 = none, 2 = Mica, 3 = Acrylic (transient)
-        Set(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, kind switch { BackdropKind.Mica => 2, BackdropKind.Acrylic => 3, _ => 1 });
-        var on = kind != BackdropKind.None;
+        // A layered form cannot reliably combine opacity / colour-key with a system backdrop.
+        if (form.Opacity < 1 || !form.TransparencyKey.IsEmpty) kind = BackdropKind.None;
+        var on = kind != BackdropKind.None && Set(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, kind == BackdropKind.Acrylic ? 3 : 2);
+        if (!on && kind == BackdropKind.Acrylic) on = Set(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, 2);
+        if (on && !Extend(hwnd, -1)) on = false;
+        if (!on) Set(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, 1);
         if (on)
         {
             if (!OldBack.TryGetValue(form, out _)) OldBack.Add(form, new StrongBox<Color>(form.BackColor));
-            Extend(hwnd, -1); // GDI-black pixels of the client area show the backdrop
             form.BackColor = Color.Black;
         }
         else
@@ -42,19 +45,19 @@ public static class GlassBackdrop
         return on;
     }
 
-    private static void Set(IntPtr hwnd, int attribute, int value)
+    private static bool Set(IntPtr hwnd, int attribute, int value)
     {
-        if (Recorder is { } r) { r(hwnd, attribute, value); return; }
-        try { DwmSetWindowAttribute(hwnd, attribute, ref value, sizeof(int)); }
-        catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException) { /* older Windows: no backdrop, the panels still work */ }
+        if (Recorder is { } r) { r(hwnd, attribute, value); return true; }
+        try { return DwmSetWindowAttribute(hwnd, attribute, ref value, sizeof(int)) >= 0; }
+        catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException) { return false; }
     }
 
-    private static void Extend(IntPtr hwnd, int margin)
+    private static bool Extend(IntPtr hwnd, int margin)
     {
-        if (Recorder is not null) return;
+        if (Recorder is not null) return true;
         var m = new Margins { Left = margin, Right = margin, Top = margin, Bottom = margin };
-        try { DwmExtendFrameIntoClientArea(hwnd, ref m); }
-        catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException) { }
+        try { return DwmExtendFrameIntoClientArea(hwnd, ref m) >= 0; }
+        catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException) { return false; }
     }
 
     [StructLayout(LayoutKind.Sequential)] private struct Margins { public int Left, Right, Top, Bottom; }
@@ -77,6 +80,15 @@ public static class GlassManager
     public static event Action? Changed;
 
     public static GlassSettings Settings => settings;
+
+    /// <summary>Host-provided accent, never sampled from unrelated desktop windows.</summary>
+    public static Color? WallpaperAccent { get; private set; }
+    public static void SetWallpaperAccent(Color? color)
+    {
+        if (WallpaperAccent == color) return;
+        WallpaperAccent = color;
+        if (settings.AdaptiveAccent && settings.AccentColor == null) Refresh();
+    }
 
     /// <summary>
     /// True (default): <see cref="Apply"/>/<see cref="Refresh"/> also install the resulting theme with <see cref="OpsisTheme.Use"/>. An app that owns its own theme
@@ -114,14 +126,22 @@ public static class GlassManager
         lock (Forms) { if (Forms.Contains(form)) return; Forms.Add(form); }
         ui ??= SynchronizationContext.Current;
         Hook();
-        form.Disposed += (_, _) => Detach(form);
+        form.Disposed += OnDisposed;
+        form.HandleCreated += OnHandleCreated;
         ApplyTo(form);
     }
 
     public static void Detach(Form form)
     {
-        lock (Forms) { Forms.Remove(form); if (Forms.Count == 0) Unhook(); }
+        lock (Forms) { if (!Forms.Remove(form)) return; if (Forms.Count == 0) { Unhook(); ui = null; } }
+        form.Disposed -= OnDisposed;
+        form.HandleCreated -= OnHandleCreated;
+        if (!form.IsDisposed && !form.Disposing && form.IsHandleCreated)
+            GlassBackdrop.Apply(form, GlassState.Resolve(new GlassSettings()), OpsisTheme.Current.IsDark);
     }
+
+    private static void OnDisposed(object? sender, EventArgs e) { if (sender is Form f) Detach(f); }
+    private static void OnHandleCreated(object? sender, EventArgs e) { if (sender is Form f) ApplyTo(f); }
 
     public static int AttachedCount { get { lock (Forms) return Forms.Count; } }
 
@@ -149,6 +169,7 @@ public static class GlassManager
 public class GlassPanel : Panel
 {
     private Image? backdrop;
+    private IOpsisTheme? previewTheme;
     private Bitmap? cache;
     private (Size, int, int, int, Color, int) cacheKey;
     private bool flyout;
@@ -169,15 +190,19 @@ public class GlassPanel : Panel
     public bool Flyout { get => flyout; set { flyout = value; Invalidate(); } }
 
     public bool HasCachedBlur => cache != null;
+    /// <summary>Optional isolated sample palette; never changes the application theme.</summary>
+    public IOpsisTheme? PreviewTheme { get => previewTheme; set { previewTheme = value; DropCache(); Invalidate(); } }
+    private IOpsisTheme PanelTheme => previewTheme ?? OpsisTheme.Current;
+    private GlassState? PanelGlass => !OpsisTokens.HighContrast && PanelTheme is IGlassTheme { Glass.Active: true } g ? g.Glass : null;
 
     protected override void OnPaint(PaintEventArgs e)
     {
-        var t = OpsisTheme.Current;
+        var t = PanelTheme;
         var g = e.Graphics;
         var parent = Parent?.BackColor is { A: 255 } p ? p : t.Background;
         g.Clear(parent);
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        var glass = FlatDraw.Glass;
+        var glass = PanelGlass;
         var rect = new Rectangle(0, 0, Width - 1, Height - 1);
         if (rect.Width < 4 || rect.Height < 4) return;
         var radius = glass is null ? 0 : Math.Min(Math.Min(rect.Width, rect.Height) / 2, (int)Math.Round((flyout ? glass.CornerRadius * 0.7 : glass.CornerRadius) * (DeviceDpi / 96f)));
@@ -190,6 +215,7 @@ public class GlassPanel : Panel
             var old = g.Clip;
             g.SetClip(path, CombineMode.Intersect);
             if (bmp != null) g.DrawImage(bmp, 0, 0, Width, Height);
+            else { using var fallback = new SolidBrush(t.Surface); g.FillPath(fallback, path); }
             g.Clip = old;
             old.Dispose();
             using var wash = new SolidBrush(Color.FromArgb(flyout ? 120 : 150, t.Surface));
@@ -197,21 +223,25 @@ public class GlassPanel : Panel
         }
         else
         {
-            using var fill = new SolidBrush(t.Surface);
-            g.FillPath(fill, path);
+            if (previewTheme != null) { using var fill = new SolidBrush(t.Surface); g.FillPath(fill,path); }
+            else FlatDraw.FillSurface(g, path, rect, t.Surface);
         }
         using (var pen = new Pen(t.Border)) g.DrawPath(pen, path);
-        FlatDraw.GlassRim(g, path, rect);
+        if (previewTheme == null) FlatDraw.GlassRim(g, path, rect);
+        else if (glass is { Rim: > 0 }) { using var rim = new Pen(Color.FromArgb((int)(110*glass.Rim),t.IsDark ? Color.White : Color.Black)); g.DrawPath(rim,path); }
     }
 
     private Bitmap? EnsureCache(GlassState glass)
     {
-        var key = (Size, glass.BlurPx, (int)glass.Tier, backdrop is null ? 0 : RuntimeHelpers.GetHashCode(backdrop), OpsisTheme.Current.Background, OpsisTheme.Current.Surface.ToArgb());
+        var key = (Size, glass.BlurPx, (int)glass.Tier, backdrop is null ? 0 : RuntimeHelpers.GetHashCode(backdrop), PanelTheme.Background, PanelTheme.Surface.ToArgb());
         if (cache != null && cacheKey.Equals(key)) return cache;
         DropCache();
         if (Width < 8 || Height < 8) return null;
         var factor = glass.Tier == GlassTier.High ? 4 : 8; // the blur works on a small copy: cheap, and the bounded cache is tiny
         var w = Math.Max(4, Width / factor); var h = Math.Max(4, Height / factor);
+        const int maxPixels = 262144;
+        var scale = Math.Min(1.0, Math.Sqrt(maxPixels / ((double)w * h)));
+        w = Math.Max(1, (int)(w * scale)); h = Math.Max(1, (int)(h * scale));
         var small = new Bitmap(w, h, PixelFormat.Format32bppPArgb);
         using (var sg = Graphics.FromImage(small))
         {
@@ -219,7 +249,7 @@ public class GlassPanel : Panel
             if (backdrop != null) sg.DrawImage(backdrop, new Rectangle(0, 0, w, h));
             else
             {
-                var t = OpsisTheme.Current;
+                var t = PanelTheme;
                 using var lg = new LinearGradientBrush(new Rectangle(0, 0, w, h), FlatDraw.Blend(t.Background, t.Accent, 0.18), t.Background, 60f);
                 sg.FillRectangle(lg, 0, 0, w, h);
             }
@@ -242,8 +272,9 @@ public class GlassPanel : Panel
     private void OnThemeChanged()
     {
         if (IsDisposed) return;
-        if (InvokeRequired) { try { BeginInvoke(new Action(Invalidate)); } catch (InvalidOperationException) { } }
-        else Invalidate();
+        void RefreshPanel() { if (IsDisposed) return; if (PanelGlass is not { BlurPx: > 0 }) DropCache(); Invalidate(); }
+        if (InvokeRequired) { try { BeginInvoke(new Action(RefreshPanel)); } catch (InvalidOperationException) { } }
+        else RefreshPanel();
     }
 
     protected override void Dispose(bool disposing)

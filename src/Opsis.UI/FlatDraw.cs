@@ -16,8 +16,11 @@ public static class FlatDraw
 
     public static GraphicsPath Rounded(Rectangle r, int radius)
     {
-        var d = Math.Max(1, radius * 2);
         var path = new GraphicsPath();
+        if (r.Width <= 0 || r.Height <= 0) return path;
+        radius = Math.Clamp(radius, 0, Math.Min(r.Width, r.Height) / 2);
+        if (radius == 0) { path.AddRectangle(r); return path; }
+        var d = radius * 2;
         path.AddArc(r.X, r.Y, d, d, 180, 90);
         path.AddArc(r.Right - d, r.Y, d, d, 270, 90);
         path.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
@@ -38,7 +41,7 @@ public static class FlatDraw
     /// <summary>The 1 px light edge of Glass (brighter at the top, fading down). Does nothing when Glass is off or the tier is Low.</summary>
     public static void GlassRim(Graphics g, GraphicsPath outline, Rectangle bounds)
     {
-        if (Glass is not { Rim: > 0 } glass || bounds.Width < 2 || bounds.Height < 2) return;
+        if (OpsisTokens.HighContrast || Glass is not { Rim: > 0 } glass || bounds.Width < 2 || bounds.Height < 2) return;
         var dark = OpsisTheme.Current.IsDark;
         var baseColor = dark ? Color.White : Color.Black;
         var gloss = 0.5 + glass.Gloss; // 0.5 .. 1.5: a glossier theme has a brighter edge
@@ -47,6 +50,18 @@ public static class FlatDraw
         using var brush = new LinearGradientBrush(bounds, top, bottom, LinearGradientMode.Vertical);
         using var pen = new Pen(brush, 1f);
         g.DrawPath(pen, outline);
+    }
+
+    /// <summary>Shared glossy fill for existing controls; no separate GlassButton class.</summary>
+    public static void FillSurface(Graphics g, GraphicsPath path, Rectangle bounds, Color fill)
+    {
+        if (Glass is { Gloss: > 0 } glass && !OpsisTokens.HighContrast && bounds.Width > 1 && bounds.Height > 1)
+        {
+            var top = Blend(fill, OpsisTheme.Current.IsDark ? Color.White : Color.Black, .10 * glass.Gloss);
+            using var gradient = new LinearGradientBrush(bounds, top, fill, LinearGradientMode.Vertical);
+            g.FillPath(gradient, path);
+        }
+        else { using var brush = new SolidBrush(fill); g.FillPath(brush, path); }
     }
 
     public static Color Blend(Color a, Color b, double t) => Color.FromArgb(

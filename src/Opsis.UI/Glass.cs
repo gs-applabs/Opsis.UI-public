@@ -8,7 +8,15 @@ public enum GlassMode { Solid, Glass }
 public enum GlassTier { Low = 0, Medium = 1, High = 2 }
 
 /// <summary>Why Glass is not drawn although the user asked for it (shown next to the Glass option).</summary>
-public enum GlassOffReason { None, UserSolid, TransparencyEffectsOff, HighContrast, ReducedEffects }
+public enum GlassOffReason { None, UserSolid, TransparencyEffectsOff, HighContrast, ReducedEffects, SessionUnavailable }
+
+/// <summary>Optional host-provided runtime ceilings. No hardware polling or desktop capture is performed by the library.</summary>
+public sealed record GlassRuntimeLimits(bool SafeMode = false, bool Locked = false, bool Remote = false,
+    bool Fullscreen = false, bool BatterySaver = false, bool GpuUnavailable = false)
+{
+    public bool Suspend => SafeMode || Locked || Remote;
+    public GlassTier MaximumTier => Suspend || Fullscreen || BatterySaver ? GlassTier.Low : GpuUnavailable ? GlassTier.Medium : GlassTier.High;
+}
 
 /// <summary>
 /// The user's Glass choices. Plain data (JSON friendly, no UI types): it is stored with <see cref="SettingsStore{T}"/> by the host and shared by every app.
@@ -33,6 +41,11 @@ public sealed class GlassSettings
     public int Shadow { get; set; } = 35;
     /// <summary>0.5.0: "glossy" intensity 0-100 (specular highlight, brighter rim, stronger refraction). See <see cref="GlossPresets"/>.</summary>
     public int Glossy { get; set; } = 55;
+    // Additive optical settings; zero preserves the old appearance.
+    public int Dispersion { get; set; }
+    public int Microtexture { get; set; }
+    public int InteractiveLight { get; set; }
+    public bool AdaptiveAccent { get; set; }
     public string FontFamily { get; set; } = "Segoe UI";
     public float FontSize { get; set; } = 9.5f;
     /// <summary>"Auto" (follows the machine / performance tier), "Low", "Medium" or "High".</summary>
@@ -44,7 +57,7 @@ public sealed class GlassSettings
     public void ResetColors() { var d = new GlassSettings(); TintColor = d.TintColor; AccentColor = d.AccentColor; Intensity = d.Intensity; }
 
     /// <summary>Effects section back to its defaults (blur, radius, rim light, shadow, tier).</summary>
-    public void ResetEffects() { var d = new GlassSettings(); Blur = d.Blur; CornerRadius = d.CornerRadius; RimLight = d.RimLight; Shadow = d.Shadow; Tier = d.Tier; Glossy = d.Glossy; }
+    public void ResetEffects() { var d = new GlassSettings(); Blur = d.Blur; CornerRadius = d.CornerRadius; RimLight = d.RimLight; Shadow = d.Shadow; Tier = d.Tier; Glossy = d.Glossy; Dispersion = d.Dispersion; Microtexture = d.Microtexture; InteractiveLight = d.InteractiveLight; }
 
     /// <summary>Applies one of the glossy presets (Subtle / Glass / Very glassy): glossy intensity, rim light and shadow together.</summary>
     public void ApplyGlossPreset(GlossPreset preset)
@@ -52,6 +65,13 @@ public sealed class GlassSettings
         var p = GlossPresets.Get(preset);
         Glossy = p.Glossy; RimLight = p.RimLight; Shadow = p.Shadow;
     }
+
+    /// <summary>Opt-in Signature preset; the host owns persistence and may customize every value.</summary>
+    public static GlassSettings CreateSignature() => new()
+    {
+        Mode = "Glass", BaseTheme = "SignatureGlass", TintColor = "#153451", AccentColor = null,
+        Intensity = 30, Blur = 28, CornerRadius = 14, RimLight = 85, Shadow = 35, Glossy = 80, Tier = "Auto", Dispersion = 20, Microtexture = 12, InteractiveLight = 35
+    };
 
     public GlassSettings Clone() => (GlassSettings)MemberwiseClone();
 
@@ -76,6 +96,12 @@ public static class GlassEnvironment
     public static Func<bool>? HighContrastOverride { get; set; }
     public static Func<bool>? Windows11Override { get; set; }
     public static Func<GlassTier>? MachineTierOverride { get; set; }
+    /// <summary>Host supplies a snapshot on the UI thread; call GlassManager.Refresh when conditions change.</summary>
+    public static Func<GlassRuntimeLimits>? RuntimeLimitsProvider { get; set; }
+    public static GlassRuntimeLimits RuntimeLimits
+    {
+        get { try { return RuntimeLimitsProvider?.Invoke() ?? new(); } catch { return new(SafeMode: true); } }
+    }
 
     /// <summary>Windows "Transparency effects" (Settings > Personalization > Colors).</summary>
     public static bool TransparencyEnabled
@@ -108,11 +134,13 @@ public sealed record GlassState(bool Active, GlassTier Tier, GlassOffReason Reas
 {
     public static GlassState Resolve(GlassSettings s)
     {
-        var tier = ParseTier(s.Tier);
+        var limits = GlassEnvironment.RuntimeLimits;
+        var tier = (GlassTier)Math.Min((int)ParseTier(s.Tier), (int)limits.MaximumTier);
         if (s.ModeValue == GlassMode.Solid) return Off(GlassOffReason.UserSolid, tier);
         if (GlassEnvironment.HighContrast) return Off(GlassOffReason.HighContrast, tier);
         if (s.ReducedEffects) return Off(GlassOffReason.ReducedEffects, tier);
         if (!GlassEnvironment.TransparencyEnabled) return Off(GlassOffReason.TransparencyEffectsOff, tier);
+        if (limits.Suspend) return Off(GlassOffReason.SessionUnavailable, tier);
         var backdrop = !GlassEnvironment.Windows11 ? BackdropKind.None : tier switch { GlassTier.High => BackdropKind.Acrylic, GlassTier.Medium => BackdropKind.Mica, _ => BackdropKind.None };
         var blur = tier switch { GlassTier.High => Math.Clamp(s.Blur, 0, 40), GlassTier.Medium => Math.Clamp(s.Blur, 0, 40) / 2, _ => 0 };
         return new GlassState(true, tier, GlassOffReason.None, backdrop, blur, Math.Clamp(s.CornerRadius, 0, 24),
@@ -126,7 +154,8 @@ public sealed record GlassState(bool Active, GlassTier Tier, GlassOffReason Reas
     public static GlassTier ParseTier(string? value)
     {
         var machine = GlassEnvironment.MachineTier;
-        if (!Enum.TryParse<GlassTier>(value, true, out var wanted) || string.Equals(value, "Auto", StringComparison.OrdinalIgnoreCase)) return machine;
+        if (!Enum.IsDefined(machine)) machine = GlassTier.Low;
+        if (!Enum.TryParse<GlassTier>(value, true, out var wanted) || !Enum.IsDefined(wanted) || string.Equals(value, "Auto", StringComparison.OrdinalIgnoreCase)) return machine;
         return (GlassTier)Math.Min((int)wanted, (int)machine);
     }
 }
@@ -154,7 +183,7 @@ public sealed class GlassTheme : IGlassTheme
         Background = FlatDraw.Blend(baseTheme.Background, tint, 0.22 * k);
         Surface = FlatDraw.Blend(baseTheme.Surface, tint, 0.34 * k);
         Border = FlatDraw.Blend(baseTheme.Border, tint, 0.30 * k);
-        Accent = GlassSettings.ParseColor(settings.AccentColor, baseTheme.Accent);
+        Accent = GlassSettings.ParseColor(settings.AccentColor, settings.AdaptiveAccent && GlassManager.WallpaperAccent is Color sampled ? sampled : baseTheme.Accent);
         Text = EnsureContrast(baseTheme.Text, Surface, Background);
         TextMuted = EnsureContrast(baseTheme.TextMuted, Surface, Background, 4.5);
     }
