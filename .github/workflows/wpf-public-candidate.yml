@@ -1,7 +1,7 @@
 name: Public WPF 0.6.1 NET 11 candidate certification
 on:
   push:
-    branches: ['candidate/wpf-0.6.1-net11', 'integration/r3-one-public-ui']
+    branches: ['candidate/wpf-0.6.1-net11', 'integration/r3-one-public-ui', 'integration/r3-glass-composition']
     paths: ['src/Opsis.UI.Wpf/**', 'tests/Opsis.UI.Wpf.Smoke/**', 'design/**', 'tools/export-ui6-tokens.py', 'Directory.Build.props', '.github/workflows/wpf-061-release.yml', '.github/workflows/wpf-public-candidate.yml']
   workflow_dispatch:
 concurrency:
@@ -38,8 +38,8 @@ jobs:
             if (!(Select-String -Path wpf-evidence/smoke.txt -SimpleMatch $marker -Quiet)) { throw "Missing $marker" }
           }
           if (!(Test-Path wpf-evidence/visual/resource-audit.json)) { throw 'Missing resource metrics' }
-          if (!(Select-String -Path wpf-evidence/smoke.txt -SimpleMatch 'Visual audit: 40 render captures and contrast/automation PASS' -Quiet)) { throw 'Missing visual audit evidence' }
-          if (@(Get-ChildItem wpf-evidence/visual/*.png).Count -ne 40) { throw 'Incomplete DPI evidence' }
+          if (!(Select-String -Path wpf-evidence/smoke.txt -SimpleMatch 'Visual audit: 45 render captures and contrast/automation PASS' -Quiet)) { throw 'Missing visual audit evidence' }
+          if (@(Get-ChildItem wpf-evidence/visual/*.png).Count -ne 45) { throw 'Incomplete DPI evidence' }
       - name: Verify tested DLL identity and stage candidate
         shell: powershell
         run: |
@@ -110,6 +110,7 @@ jobs:
           if-no-files-found: error
 
   consumers:
+    if: github.ref != 'refs/heads/integration/r3-glass-composition'
     name: "WPF 0.6.1 integration - ${{ matrix.app }}"
     needs: wpf
     runs-on: windows-2025

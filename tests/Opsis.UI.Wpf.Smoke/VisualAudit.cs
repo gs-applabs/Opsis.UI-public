@@ -11,7 +11,7 @@ using Opsis.UI.Wpf;
 
 internal static class VisualAudit
 {
-    private static readonly string[] Themes = ["dark", "light", "midnight", "forest", "dawn", "contrast", "heritage-dark", "heritage-light"];
+    private static readonly string[] Themes = ["dark", "light", "midnight", "forest", "dawn", "contrast", "heritage-dark", "heritage-light", "signatureglass"];
     private static readonly int[] Dpis = [96,120,144,168,192];
 
     internal static void Run()
@@ -108,8 +108,8 @@ internal static class VisualAudit
                 captures++;
             }
         }
-        if (captures != 40) throw new Exception("Incomplete visual audit.");
-        Console.WriteLine("Visual audit: 40 render captures and contrast/automation PASS");
+        if (captures != Themes.Length * Dpis.Length) throw new Exception("Incomplete visual audit.");
+        Console.WriteLine($"Visual audit: {captures} render captures and contrast/automation PASS");
     }
     private static double Ratio(Color a, Color b)
     {
