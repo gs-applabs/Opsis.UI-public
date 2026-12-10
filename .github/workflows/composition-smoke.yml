@@ -1,7 +1,12 @@
 name: Signature DirectComposition smoke
 on:
   push:
-    branches: ['integration/r3-glass-composition']
+    branches: [main, 'integration/r3-glass-composition']
+    paths:
+      - 'src/Opsis.UI.Composition*/**'
+      - 'tests/Opsis.UI.Composition.Smoke/**'
+      - 'src/Opsis.UI/**'
+      - '.github/workflows/composition-smoke.yml'
   pull_request:
     paths:
       - 'src/Opsis.UI.Composition*/**'

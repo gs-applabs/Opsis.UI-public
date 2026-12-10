@@ -29,6 +29,7 @@ internal static class Program
             Check(!pane.Render(new Size(640, 360), style with { LightX = float.PositiveInfinity }), "nonfinite optics refused");
             Check(!pane.Render(new Size(640, 360), style with { Gloss = -1 }), "invalid normalized style refused");
             Check(renderer.Diagnostics.SuccessfulRenders == rendered, "invalid styles never reach native render");
+            Check(pane.Render(new Size(640, 360), style), "valid style recovers after rejection");
             Check(!pane.Render(new Size(5000, 5000), style), "invalid size rejected");
             Check(pane.Render(new Size(640, 360), style), "valid redraw");
         }

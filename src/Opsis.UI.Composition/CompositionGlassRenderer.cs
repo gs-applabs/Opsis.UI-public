@@ -273,7 +273,6 @@ public sealed class CompositionGlassPane : IDisposable
     {
         owner.CheckThread();
         if (!IsAttached || !owner.Upload(this, handle, source)) return false;
-        if (source == null) BackdropPixelCount = 0;
         style = null; // redraw even if size and style values did not change
         return true;
     }
@@ -284,8 +283,9 @@ public sealed class CompositionGlassPane : IDisposable
         ArgumentNullException.ThrowIfNull(nextStyle);
         if (!IsAttached) return false;
         if (size == nextSize && style == nextStyle && renderedTier == owner.AdaptiveTier) return true;
-        renderedTier = owner.AdaptiveTier;
+        var attemptedTier = owner.AdaptiveTier;
         if (!owner.Render(this, handle, nextSize, nextStyle)) return false;
+        renderedTier = attemptedTier;
         size = nextSize; style = nextStyle;
         return true;
     }
