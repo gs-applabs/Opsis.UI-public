@@ -110,10 +110,16 @@ jobs:
       - name: Build and test the consumers
         shell: pwsh
         run: |
+          # All consumers keep their original hash gate active. Only this
+          # isolated CI build accepts the exact artifact produced above.
+          $candidateHash = (Get-FileHash canonical-ui/Opsis.UI.dll -Algorithm SHA256).Hash
+          foreach ($dir in 'host/lib', 'crawler/libs', 'chronikologio/libs') {
+            if ((Get-FileHash "$dir/Opsis.UI.dll" -Algorithm SHA256).Hash -ne $candidateHash) { throw "Staged UI differs: $dir" }
+          }
           foreach ($project in 'crawler/tests/OpsisNewsCrawler.Plugin.Tests/OpsisNewsCrawler.Plugin.Tests.csproj',
             'chronikologio/tests/Chronikologio.Plugin.Tests/Chronikologio.Plugin.Tests.csproj') {
             $label = if ($project.StartsWith('crawler/')) { 'crawler' } else { 'chronikologio' }
-            dotnet test $project -c Release -m:1 --nologo --logger "trx;LogFileName=$label.trx" --results-directory "$PWD/compat-results"
+            dotnet test $project -c Release -m:1 --nologo --logger "trx;LogFileName=$label.trx" --results-directory "$PWD/compat-results" "-p:OpsisCertifiedUiSha256=$candidateHash"
             if ($LASTEXITCODE -ne 0) { throw "Consumer tests failed: $project" }
             [xml]$trx = Get-Content "compat-results/$label.trx" -Raw
             $counters = $trx.TestRun.ResultSummary.Counters
@@ -121,14 +127,13 @@ jobs:
           }
           # CI-only candidate hash supplied as an MSBuild global property; keep ValidateCertifiedSharedUi active.
           # The production source pin remains unchanged and publication is not authorized by this job.
-          $candidateHash = (Get-FileHash canonical-ui/Opsis.UI.dll -Algorithm SHA256).Hash
           if ((Get-FileHash host/lib/Opsis.UI.dll -Algorithm SHA256).Hash -ne $candidateHash) { throw 'Host staged UI differs from verified artifact' }
           dotnet publish host/Opsis.csproj -c Release -r win-x64 --self-contained false -o host-publish -m:1 --nologo "-p:OpsisCertifiedUiSha256=$candidateHash"
           if ($LASTEXITCODE -ne 0) { throw 'Host build failed' }
           if ((Get-Item host-publish/Opsis.exe).VersionInfo.FileVersion -ne '3.6.0.3750') { throw 'Unexpected host version' }
-          dotnet publish crawler/src/OpsisNewsCrawler.OpsisPlugin/OpsisNewsCrawler.OpsisPlugin.csproj -c Release -o crawler-publish -m:1 --nologo
+          dotnet publish crawler/src/OpsisNewsCrawler.OpsisPlugin/OpsisNewsCrawler.OpsisPlugin.csproj -c Release -o crawler-publish -m:1 --nologo "-p:OpsisCertifiedUiSha256=$candidateHash"
           if ($LASTEXITCODE -ne 0) { throw 'Crawler publish failed' }
-          dotnet publish chronikologio/src/Chronikologio.OpsisPlugin/Chronikologio.OpsisPlugin.csproj -c Release -o chron-publish -m:1 --nologo
+          dotnet publish chronikologio/src/Chronikologio.OpsisPlugin/Chronikologio.OpsisPlugin.csproj -c Release -o chron-publish -m:1 --nologo "-p:OpsisCertifiedUiSha256=$candidateHash"
           if ($LASTEXITCODE -ne 0) { throw 'Chronikologio publish failed' }
           $hash = (Get-FileHash canonical-ui/Opsis.UI.dll -Algorithm SHA256).Hash
           foreach ($dir in 'host-publish', 'crawler-publish', 'chron-publish') {
