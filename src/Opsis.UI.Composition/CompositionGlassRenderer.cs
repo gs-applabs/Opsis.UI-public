@@ -129,12 +129,22 @@ public sealed class CompositionGlassRenderer : IDisposable
         return pane;
     }
 
+    private static bool ValidStyle(CompositionGlassStyle? style)
+    {
+        if (style is null) return false;
+        static bool Unit(float value) => float.IsFinite(value) && value >= 0 && value <= 1;
+        return Unit(style.Opacity) && float.IsFinite(style.Radius) && style.Radius >= 0 && style.Radius <= 4096 &&
+            Unit(style.Gloss) && Unit(style.Rim) && float.IsFinite(style.Blur) && style.Blur >= 0 && style.Blur <= 256 &&
+            Unit(style.Refraction) && Unit(style.Dispersion) && Unit(style.Microtexture) && Unit(style.Depth) &&
+            Unit(style.InteractiveLight) && Unit(style.LightX) && Unit(style.LightY);
+    }
+
     internal bool Render(CompositionGlassPane pane, IntPtr handle, Size size, CompositionGlassStyle style)
     {
         CheckThread();
         if (!IsReady || !panes.Contains(pane) || !Native.IsWindow(pane.Window) ||
             size.Width < 1 || size.Height < 1 || size.Width > 4096 || size.Height > 4096 ||
-            (long)size.Width * size.Height > 8388608) return false;
+            (long)size.Width * size.Height > 8388608 || !ValidStyle(style)) { rejected++; return false; }
         // Global surface budget: at most 16M pixels across all panes.
         long total = panes.Sum(p => p == pane ? (long)size.Width * size.Height : p.PixelCount);
         if (total > 16777216) { rejected++; return false; }
@@ -155,7 +165,12 @@ public sealed class CompositionGlassRenderer : IDisposable
     {
         CheckThread();
         if (!IsReady || !panes.Contains(pane)) return false;
-        if (source == null) return Result(Native.SetBackdrop(handle, IntPtr.Zero, 0, 0, 0));
+        if (source == null)
+        {
+            if (!Result(Native.SetBackdrop(handle, IntPtr.Zero, 0, 0, 0))) return false;
+            pane.BackdropPixelCount = 0;
+            return true;
+        }
         double fit = Math.Min(1d, 1024d / Math.Max(source.Width, source.Height));
         var width = Math.Max(1, (int)(source.Width * fit));
         var height = Math.Max(1, (int)(source.Height * fit));

@@ -23,6 +23,12 @@ internal static class Program
             Check(pane.SetBackdrop(backdrop), $"backdrop upload HRESULT=0x{renderer.LastError:X8}");
             Check(pane.Render(new Size(640, 360), style with { Gloss = .4f, Blur = 8, Refraction = .65f, Dispersion = .6f, Microtexture = .35f, Depth = .5f, InteractiveLight = .7f, LightX = .25f, LightY = .75f }), $"blur and displacement HRESULT=0x{renderer.LastError:X8}");
             Check(pane.SetBackdrop(null), "clear backdrop");
+            Check(renderer.Diagnostics.BackdropPixels == 0, "backdrop clear immediately releases accounting");
+            long rendered = renderer.Diagnostics.SuccessfulRenders;
+            Check(!pane.Render(new Size(640, 360), style with { Opacity = float.NaN }), "NaN style refused");
+            Check(!pane.Render(new Size(640, 360), style with { LightX = float.PositiveInfinity }), "nonfinite optics refused");
+            Check(!pane.Render(new Size(640, 360), style with { Gloss = -1 }), "invalid normalized style refused");
+            Check(renderer.Diagnostics.SuccessfulRenders == rendered, "invalid styles never reach native render");
             Check(!pane.Render(new Size(5000, 5000), style), "invalid size rejected");
             Check(pane.Render(new Size(640, 360), style), "valid redraw");
         }
