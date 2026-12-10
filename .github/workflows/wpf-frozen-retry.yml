@@ -61,7 +61,7 @@ jobs:
         include:
           - app: GearWin-7.3-development
             repository: gs-applabs/GearWin
-            revision: 7977618c89854ff5146db91c0b5f699d56cd1367
+            revision: e6b9c3b9283a0dd3da6078336b8dff4cc40a0e00
             project: wpf/OptimizerWpf/OptimizerWpf.csproj
             tests: wpf/OptimizerWpf.Tests/OptimizerWpf.Tests.csproj
           - app: HELLENIKA-development
