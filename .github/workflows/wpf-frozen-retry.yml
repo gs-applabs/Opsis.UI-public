@@ -11,7 +11,7 @@ jobs:
   freeze_candidate:
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
       actions: read
     steps:
       - name: Confirm exact original artifact and successful library job
@@ -28,7 +28,7 @@ jobs:
           run-id: 47565068097
           github-token: ${{ github.token }}
           path: delivery
-      - name: Verify and publish exact previously tested bytes as prerelease
+      - name: Verify exact previously tested bytes without publication
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -46,11 +46,9 @@ jobs:
           echo "FROZEN_DLL_SHA256=$dllHash"
           echo "FROZEN_ZIP_SHA256=$zipHash"
           tag=wpf-v0.6.1-rc-c5f73a7c01d9
+          # Never publish or replace an asset from this acceptance workflow.
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "Existing candidate; verify asset digests"
             test "$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[]|select(.name=="Opsis.UI.Wpf-0.6.1-net11.zip")|.digest')" = "sha256:$zipHash"
-          else
-            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target c5f73a7c01d9e99d806de8648b87bb585c2d2e57 --prerelease --latest=false --title 'Opsis.UI.Wpf 0.6.1 .NET 11 verified candidate' --notes 'Exact tested library and Chronikologio, Kombos and public PGK checks passed. Remaining consumer checks are pending. Not stable.' "$zip" "$check" "$manifest"
           fi
   consumers:
     name: "WPF 0.6.1 integration - ${{ matrix.app }}"
@@ -61,9 +59,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - app: GearWin-7.1-development
+          - app: GearWin-7.3-development
             repository: gs-applabs/GearWin
-            revision: b1cf7f52c629475f9e3cf76aca64fda2a5978421
+            revision: 1c32e76f56ca087347ccfe349afcbb0363db6810
             project: wpf/OptimizerWpf/OptimizerWpf.csproj
             tests: wpf/OptimizerWpf.Tests/OptimizerWpf.Tests.csproj
           - app: HELLENIKA-development
@@ -73,7 +71,7 @@ jobs:
             tests: tests/Hellenika.Tests/Hellenika.Tests.csproj
           - app: Kombos-development
             repository: gs-applabs/Kombos
-            revision: 3c3f24339880431f6b4f1d0705a14101d5b2ce21
+            revision: 3d7050baa0546f68e3b31c1ad50c5388dec7a1b0
             project: Kombos.csproj
             tests: Kombos.Tests/Kombos.Tests.csproj
           - app: PGK-public-development
@@ -191,6 +189,7 @@ jobs:
         run: |
           $dll = (Resolve-Path candidate/Opsis.UI.Wpf.dll).Path
           $out = (Resolve-Path integration-evidence).Path
+          if ($env:TEST_PROJECT -like 'wpf/OptimizerWpf.Tests/*') { $env:GEARWIN_TEST_HOST = '1' }
           dotnet test "consumer/$env:TEST_PROJECT" -c Release "-p:OpsisWpfDll=$dll" -p:OpsisWpfCertification=true "-p:OpsisWpfExpectedSha256=12a60d9dd46d019bd58b94a79abc26e16524ad84f10e5371d4fa015cda51db70" -m:1 --nologo --logger "trx;LogFileName=consumer.trx" --results-directory $out
           if ($LASTEXITCODE -ne 0) { throw 'Consumer tests failed' }
           $testDir = (Get-Item "consumer/$env:TEST_PROJECT").Directory.FullName
@@ -200,6 +199,17 @@ jobs:
           [xml]$trx = Get-Content integration-evidence/consumer.trx -Raw
           $c = $trx.TestRun.ResultSummary.Counters
           if ([int]$c.total -lt 1 -or [int]$c.passed -ne [int]$c.total) { throw 'Incomplete test evidence' }
+      - name: Native GearWin 7.3 UI against the same frozen DLL
+        if: matrix.app == 'GearWin-7.3-development'
+        shell: pwsh
+        env:
+          GEARWIN_TEST_HOST: '1'
+          GEARWIN_UI_SWEEP: ${{ github.workspace }}/integration-evidence/gearwin-ui
+        run: |
+          $dll = (Resolve-Path candidate/Opsis.UI.Wpf.dll).Path
+          dotnet test consumer/wpf/OptimizerWpf.Tests -c Release "-p:OpsisWpfDll=$dll" -p:OpsisWpfCertification=true "-p:OpsisWpfExpectedSha256=12a60d9dd46d019bd58b94a79abc26e16524ad84f10e5371d4fa015cda51db70" --filter FullyQualifiedName~UiSweepTests --logger 'console;verbosity=detailed' --blame-hang-timeout 30m --blame-hang-dump-type none
+          if ($LASTEXITCODE -ne 0) { throw 'Native GearWin candidate UI failed' }
+          if (!(Test-Path integration-evidence/gearwin-ui/ui-sweep-report.txt)) { throw 'Missing native UI evidence' }
       - uses: actions/upload-artifact@v7
         if: always()
         with:
