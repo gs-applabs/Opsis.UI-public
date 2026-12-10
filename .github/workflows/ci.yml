@@ -223,7 +223,7 @@ jobs:
           if ([Reflection.AssemblyName]::GetAssemblyName($dll).Version.ToString() -ne '0.1.0.0' -or [Diagnostics.FileVersionInfo]::GetVersionInfo($dll).FileVersion -ne '0.7.0.0') { throw 'Incorrect candidate identity' }
           $existing = git ls-remote --heads origin refs/heads/delivery/ui-0.7.0
           if ($LASTEXITCODE -ne 0) { throw 'Delivery ref lookup failed' }
-          if ($existing) { throw 'Delivery ref already exists; no overwrite' }
+          if (!$existing -or ($existing -split '\s+')[0] -ne 'd075624cb47569686459fda89041e76fe21461db') { throw 'Delivery ref is not the pre-authorized exact base; no overwrite' }
           New-Item -ItemType Directory -Force delivery/ui-0.7.0 | Out-Null
           Copy-Item $dll delivery/ui-0.7.0/Opsis.UI.dll
           [ordered]@{source='d075624cb47569686459fda89041e76fe21461db';run=48498804439;artifact=16379571172;sha256=$expected;version='0.7.0';assemblyVersion='0.1.0.0';status='certified-development-candidate-not-release'} | ConvertTo-Json | Set-Content delivery/ui-0.7.0/manifest.json -Encoding UTF8
