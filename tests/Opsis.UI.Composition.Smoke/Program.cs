@@ -37,6 +37,38 @@ internal static class Program
         Check(renderer.Diagnostics.SuccessfulRenders >= 20, "actual draw counter");
         Check(renderer.Diagnostics.SurfacePixels == 0 && renderer.Diagnostics.BackdropPixels == 0, "surface accounting returns to zero");
         Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(renderer.Diagnostics));
+        // Exercise actual resolver fallback with explicit host snapshots, without
+        // changing system accessibility settings or polling the desktop.
+        var oldContrast=Opsis.UI.GlassEnvironment.HighContrastOverride;
+        var oldTransparency=Opsis.UI.GlassEnvironment.TransparencyEnabledOverride;
+        var oldLimits=Opsis.UI.GlassEnvironment.RuntimeLimitsProvider;
+        var oldTier=Opsis.UI.GlassEnvironment.MachineTierOverride;
+        try
+        {
+            Opsis.UI.GlassEnvironment.HighContrastOverride=()=>false;
+            Opsis.UI.GlassEnvironment.TransparencyEnabledOverride=()=>true;
+            Opsis.UI.GlassEnvironment.MachineTierOverride=()=>Opsis.UI.GlassTier.High;
+            Opsis.UI.GlassEnvironment.RuntimeLimitsProvider=()=>new();
+            var settings=Opsis.UI.GlassSettings.CreateSignature();
+            Check(Opsis.UI.GlassState.Resolve(settings).Active,"signature active with supported environment");
+            settings.ReducedEffects=true;
+            Check(Opsis.UI.GlassState.Resolve(settings).Reason==Opsis.UI.GlassOffReason.ReducedEffects,"reduced effects fallback");
+            settings.ReducedEffects=false;
+            Opsis.UI.GlassEnvironment.HighContrastOverride=()=>true;
+            Check(Opsis.UI.GlassState.Resolve(settings).Reason==Opsis.UI.GlassOffReason.HighContrast,"high contrast fallback");
+            Opsis.UI.GlassEnvironment.HighContrastOverride=()=>false;
+            Opsis.UI.GlassEnvironment.RuntimeLimitsProvider=()=>new(SafeMode:true);
+            Check(!Opsis.UI.GlassState.Resolve(settings).Active,"safe mode fallback");
+            Opsis.UI.GlassEnvironment.RuntimeLimitsProvider=()=>new(BatterySaver:true);
+            Check(Opsis.UI.GlassState.Resolve(settings).Tier==Opsis.UI.GlassTier.Low,"battery saver cap");
+        }
+        finally
+        {
+            Opsis.UI.GlassEnvironment.HighContrastOverride=oldContrast;
+            Opsis.UI.GlassEnvironment.TransparencyEnabledOverride=oldTransparency;
+            Opsis.UI.GlassEnvironment.RuntimeLimitsProvider=oldLimits;
+            Opsis.UI.GlassEnvironment.MachineTierOverride=oldTier;
+        }
         Check(renderer.TryRecover(), "healthy recovery is a no-op");
         renderer.Dispose();
         Check(!renderer.TryRecover(), "disposed device cannot resurrect");

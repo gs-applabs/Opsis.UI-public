@@ -1,7 +1,7 @@
 name: ci
 on:
   push:
-    branches: [main, 'candidate/ui-0.6.1', 'integration/r3-one-public-ui']
+    branches: ['candidate/ui-0.7.0']
   pull_request:
   workflow_dispatch:
 permissions:
@@ -31,6 +31,9 @@ jobs:
           $dll = (Resolve-Path 'src/Opsis.UI/bin/Release/net11.0-windows/Opsis.UI.dll').Path
           $version = [System.Reflection.AssemblyName]::GetAssemblyName($dll).Version.ToString()
           if ($version -ne '0.1.0.0') { throw "Breaking AssemblyVersion: $version" }
+          if ([System.Diagnostics.FileVersionInfo]::GetVersionInfo($dll).FileVersion -ne '0.7.0.0') { throw 'Wrong candidate file version' }
+          New-Item -ItemType Directory -Force candidate-evidence | Out-Null
+          [ordered]@{source=$env:GITHUB_SHA;run=$env:GITHUB_RUN_ID;version='0.7.0';assemblyVersion=$version;sha256=(Get-FileHash $dll -Algorithm SHA256).Hash;status='development-candidate-not-release'} | ConvertTo-Json | Set-Content candidate-evidence/manifest.json
           Write-Host "AssemblyVersion $version, FileVersion $([System.Diagnostics.FileVersionInfo]::GetVersionInfo($dll).FileVersion)"
       - uses: actions/upload-artifact@v7
         if: always()
@@ -38,6 +41,7 @@ jobs:
           name: ui-validation
           path: |
             ui-validation/
+            candidate-evidence/
             src/Opsis.UI/bin/Release/net11.0-windows/Opsis.UI.dll
           if-no-files-found: warn
       - uses: actions/upload-artifact@v7
@@ -47,14 +51,14 @@ jobs:
           if-no-files-found: error
 
   ecosystem:
-    name: One UI 0.6.1 DLL in the host and two plugins
+    name: One UI 0.7.0 DLL in the host and two plugins
     needs: test
     runs-on: windows-2025
     timeout-minutes: 45
     env:
-      HOST_REF: e2387591908d1c6a4b4eecc1d9eb4406af48d2b2
-      CRAWLER_REF: 76ba628c7f5894af282adaf9fca43e65ba3bfc9b
-      CHRONIKOLOGIO_REF: ae42073fbcec0a76afea2eea706b0031fbc92f66
+      HOST_REF: 8f36a955e869d2f5c685fe6c02c8664eeb984eaf
+      CRAWLER_REF: 0211aeae97ecd9612c1621e9eff3c84e3c479646
+      CHRONIKOLOGIO_REF: d54255bd5e8fafbc73fce314b16e97b98b406d04
     steps:
       - uses: actions/download-artifact@v8
         with:
@@ -95,13 +99,13 @@ jobs:
           $dll = (Resolve-Path canonical-ui/Opsis.UI.dll).Path
           $hash = (Get-FileHash $dll -Algorithm SHA256).Hash
           if ([Reflection.AssemblyName]::GetAssemblyName($dll).Version.ToString() -ne '0.1.0.0' -or
-              [Diagnostics.FileVersionInfo]::GetVersionInfo($dll).FileVersion -ne '0.6.1.0') { throw 'Unexpected shared UI identity' }
+              [Diagnostics.FileVersionInfo]::GetVersionInfo($dll).FileVersion -ne '0.7.0.0') { throw 'Unexpected shared UI identity' }
           $abi = (Get-FileHash host/lib/OpsisNewsCrawler.Plugin.Abstractions.dll -Algorithm SHA256).Hash
           foreach ($dir in 'host/lib', 'crawler/libs', 'chronikologio/libs') {
             if ((Get-FileHash "$dir/OpsisNewsCrawler.Plugin.Abstractions.dll" -Algorithm SHA256).Hash -ne $abi) { throw "Contract mismatch: $dir" }
             Copy-Item $dll "$dir/Opsis.UI.dll" -Force
           }
-          Write-Host "Opsis.UI 0.6.1 SHA256: $hash"
+          Write-Host "Opsis.UI 0.7.0 SHA256: $hash"
           "ui=$hash`nhost=$env:HOST_REF`ncrawler=$env:CRAWLER_REF`nchronikologio=$env:CHRONIKOLOGIO_REF" | Set-Content compat-results/identities.txt
       - name: Build and test the consumers
         shell: pwsh
@@ -121,7 +125,7 @@ jobs:
           if ((Get-FileHash host/lib/Opsis.UI.dll -Algorithm SHA256).Hash -ne $candidateHash) { throw 'Host staged UI differs from verified artifact' }
           dotnet publish host/Opsis.csproj -c Release -r win-x64 --self-contained false -o host-publish -m:1 --nologo "-p:OpsisCertifiedUiSha256=$candidateHash"
           if ($LASTEXITCODE -ne 0) { throw 'Host build failed' }
-          if ((Get-Item host-publish/Opsis.exe).VersionInfo.FileVersion -ne '3.0.0.3600') { throw 'Unexpected host version' }
+          if ((Get-Item host-publish/Opsis.exe).VersionInfo.FileVersion -ne '3.6.0.3750') { throw 'Unexpected host version' }
           dotnet publish crawler/src/OpsisNewsCrawler.OpsisPlugin/OpsisNewsCrawler.OpsisPlugin.csproj -c Release -o crawler-publish -m:1 --nologo
           if ($LASTEXITCODE -ne 0) { throw 'Crawler publish failed' }
           dotnet publish chronikologio/src/Chronikologio.OpsisPlugin/Chronikologio.OpsisPlugin.csproj -c Release -o chron-publish -m:1 --nologo
@@ -133,7 +137,7 @@ jobs:
       - name: Load both plugins in the real host
         shell: pwsh
         run: |
-          $appData = Join-Path $env:RUNNER_TEMP 'ui061-compat-appdata'
+          $appData = Join-Path $env:RUNNER_TEMP 'ui070-compat-appdata'
           $env:OPSIS_APPDATA = $appData
           $env:OPSIS_E2E = '1'
           $crawlerDir = Join-Path $appData 'plugins/Crawler'
@@ -161,7 +165,7 @@ jobs:
           $hash = (Get-FileHash canonical-ui/Opsis.UI.dll -Algorithm SHA256).Hash
           $hostUi = (Resolve-Path host-publish/Opsis.UI.dll).Path
           if ($loaded.schema -ne 1 -or $loaded.assemblyName -cne 'Opsis.UI' -or
-              $loaded.assemblyVersion -ne '0.1.0.0' -or $loaded.fileVersion -ne '0.6.1.0' -or
+              $loaded.assemblyVersion -ne '0.1.0.0' -or $loaded.fileVersion -ne '0.7.0.0' -or
               $loaded.loadedAssemblyCount -ne 1 -or
               $loaded.isDefaultLoadContext -isnot [bool] -or -not $loaded.isDefaultLoadContext -or
               $loaded.sha256 -ne $hash -or
@@ -182,6 +186,6 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: ui061-ecosystem-evidence
+          name: ui070-ecosystem-evidence
           path: compat-results/
           if-no-files-found: warn

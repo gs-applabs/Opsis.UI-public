@@ -134,6 +134,7 @@ public sealed record GlassState(bool Active, GlassTier Tier, GlassOffReason Reas
 {
     public static GlassState Resolve(GlassSettings s)
     {
+        ArgumentNullException.ThrowIfNull(s);
         var limits = GlassEnvironment.RuntimeLimits;
         var tier = (GlassTier)Math.Min((int)ParseTier(s.Tier), (int)limits.MaximumTier);
         if (s.ModeValue == GlassMode.Solid) return Off(GlassOffReason.UserSolid, tier);

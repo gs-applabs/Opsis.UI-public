@@ -19,6 +19,8 @@ public sealed class CompositionPaneBinding : IDisposable
     private PaneWindow? window;
     private CompositionGlassPane? pane;
     private bool disposed, active;
+    // A queued callback from an old HWND must not mutate a newly created pane.
+    private int handleEpoch;
     private long lastFrame;
     private int queued;
 
@@ -50,7 +52,11 @@ public sealed class CompositionPaneBinding : IDisposable
     }
 
     private void Changed(object? sender, EventArgs args) => QueueSync();
-    private void HandleDestroyed(object? sender, EventArgs args) => Release();
+    private void HandleDestroyed(object? sender, EventArgs args)
+    {
+        unchecked { handleEpoch++; }
+        Release();
+    }
     private void FormDisposed(object? sender, EventArgs args) => Dispose();
 
     // Geometry changes can arrive in a burst during drag or DPI changes.
@@ -58,7 +64,13 @@ public sealed class CompositionPaneBinding : IDisposable
     {
         if (disposed || form.IsDisposed || !form.IsHandleCreated ||
             Interlocked.Exchange(ref queued, 1) != 0) return;
-        try { form.BeginInvoke(new Action(() => { Interlocked.Exchange(ref queued, 0); Sync(); })); }
+        int epoch = handleEpoch;
+        try { form.BeginInvoke(new Action(() =>
+        {
+            if (disposed || epoch != handleEpoch) return;
+            Interlocked.Exchange(ref queued, 0);
+            Sync();
+        })); }
         catch (InvalidOperationException) { Interlocked.Exchange(ref queued, 0); }
     }
 
@@ -111,11 +123,23 @@ public sealed class CompositionPaneBinding : IDisposable
 
     private void Release()
     {
-        SetActive(false); // restore foreground first
-        pane?.Dispose(); pane = null;
-        window?.Dispose(); window = null;
-        lastFrame = 0;
-        Interlocked.Exchange(ref queued, 0);
+        // A subscriber failure must not leak the native pane or HWND.
+        try { SetActive(false); } // restore foreground first
+        finally
+        {
+            try { pane?.Dispose(); }
+            finally
+            {
+                pane = null;
+                try { window?.Dispose(); }
+                finally
+                {
+                    window = null;
+                    lastFrame = 0;
+                    Interlocked.Exchange(ref queued, 0);
+                }
+            }
+        }
     }
 
     public void Dispose()

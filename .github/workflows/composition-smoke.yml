@@ -1,7 +1,7 @@
 name: Signature DirectComposition smoke
 on:
   push:
-    branches: [main, 'integration/r3-glass-composition']
+    branches: ['candidate/ui-0.7.0']
     paths:
       - 'src/Opsis.UI.Composition*/**'
       - 'tests/Opsis.UI.Composition.Smoke/**'
@@ -50,10 +50,18 @@ jobs:
           Copy-Item artifacts/Opsis.UI.Composition.Native.dll $output -Force
           dotnet run --project tests/Opsis.UI.Composition.Smoke -c Release --no-build
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Record exact candidate composition bytes
+        shell: powershell
+        run: |
+          $managed = 'src/Opsis.UI.Composition/bin/Release/net11.0-windows/Opsis.UI.Composition.dll'
+          if ([Reflection.AssemblyName]::GetAssemblyName((Resolve-Path $managed).Path).Version.ToString() -ne '0.1.0.0') { throw 'Composition ABI changed' }
+          if ([Diagnostics.FileVersionInfo]::GetVersionInfo((Resolve-Path $managed).Path).FileVersion -ne '0.7.0.0') { throw 'Wrong composition candidate version' }
+          [ordered]@{source=$env:GITHUB_SHA;version='0.7.0';managed=(Get-FileHash $managed -Algorithm SHA256).Hash;native=(Get-FileHash artifacts/Opsis.UI.Composition.Native.dll -Algorithm SHA256).Hash;status='development-candidate-not-release'} | ConvertTo-Json | Set-Content artifacts/composition-manifest.json
       - uses: actions/upload-artifact@v4
         with:
           name: signature-composition-preview
           path: |
             artifacts/Opsis.UI.Composition.Native.dll
+            artifacts/composition-manifest.json
             src/Opsis.UI.Composition/bin/Release/net11.0-windows/Opsis.UI.Composition.dll
           if-no-files-found: error
