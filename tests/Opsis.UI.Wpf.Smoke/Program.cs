@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.IO;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -13,6 +15,9 @@ internal static class Program
     {
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         VerifyScopes();
+        VerifyResourceReplacement();
+        VerifyExtendedControls();
+        VerifySelectionTemplates();
         VerifyToggleAlignment();
         VisualAudit.Run();
         ResourceAudit();
@@ -111,5 +116,122 @@ internal static class Program
         if (final.managed - initial.managed > 32L * 1024 * 1024 || final.handles - initial.handles > 64)
             throw new Exception("Theme churn exceeded managed memory or handle growth budget.");
         Console.WriteLine("Resource churn: PASS");
+    }
+
+    private static void VerifyResourceReplacement()
+    {
+        var host = new Border();
+        var originalResource = new ResourceDictionary();
+        var replacementResource = new ResourceDictionary();
+        var original = host.Resources;
+        original.MergedDictionaries.Add(originalResource);
+
+        var replacement = new ResourceDictionary();
+        replacement.MergedDictionaries.Add(replacementResource);
+        using (var scope = new ThemeScope(host))
+        {
+            host.Resources = replacement;
+            scope.Apply("light");
+            scope.Apply("dawn");
+            if (original.MergedDictionaries.Count != 1 ||
+                !ReferenceEquals(original.MergedDictionaries[0], originalResource))
+                throw new Exception("Scope left resources in its original host dictionary.");
+            if (replacement.MergedDictionaries.Count != 2 || host.TryFindResource("OpsisBackgroundBrush") is not Brush)
+                throw new Exception("Scope did not attach once to the replacement dictionary.");
+
+            host.Resources = new ResourceDictionary();
+        }
+
+        if (replacement.MergedDictionaries.Count != 1 ||
+            !ReferenceEquals(replacement.MergedDictionaries[0], replacementResource))
+            throw new Exception("Dispose did not detach from the dictionary last used by the scope.");
+        if (host.Resources.MergedDictionaries.Count != 0)
+            throw new Exception("Dispose changed the current host dictionary.");
+    }
+
+    private static void VerifyExtendedControls()
+    {
+        var host = new Border();
+        var panel = new StackPanel();
+        host.Child = panel;
+        using var scope = new ThemeScope(host);
+        T Styled<T>(T control, string key) where T : FrameworkElement
+        {
+            control.Style = (Style)host.FindResource(key);
+            panel.Children.Add(control);
+            return control;
+        }
+        var slider = Styled(new Slider { Minimum = 0, Maximum = 100, Value = 10 }, "OpsisWpfSlider");
+        var progress = Styled(new ProgressBar { Minimum = 0, Maximum = 100, Value = 25 }, "OpsisWpfProgressBar");
+        Styled(new ScrollBar(), "OpsisWpfScrollBar");
+        Styled(new ScrollViewer { Content = new TextBlock { Text = "Scroll" }, Height = 50 }, "OpsisWpfScrollViewer");
+        Styled(new PasswordBox { Password = "sample" }, "OpsisWpfPasswordBox");
+        Styled(new RichTextBox(), "OpsisWpfRichTextBox");
+        var grid = Styled(new DataGrid { ItemsSource = new[] { new { Name = "One" }, new { Name = "Two" } }, Height = 100 }, "OpsisWpfDataGrid");
+        grid.ColumnHeaderStyle = (Style)host.FindResource("OpsisWpfDataGridColumnHeader");
+        Styled(new TreeView { ItemsSource = new[] { "One", "Two" } }, "OpsisWpfTreeView");
+        Styled(new Expander { Header = "Expand", Content = "Body", IsExpanded = true }, "OpsisWpfExpander");
+        Styled(new GroupBox { Header = "Group", Content = "Body" }, "OpsisWpfGroupBox");
+        Styled(new Separator(), "OpsisWpfSeparator");
+        Styled(new Label { Content = "Label" }, "OpsisWpfLabel");
+        Styled(new StatusBar(), "OpsisWpfStatusBar");
+        Styled(new TextBlock { Text = "Text" }, "OpsisWpfTextBlock");
+        Styled(new TextBlock { Text = "Muted" }, "OpsisWpfMutedText");
+        Styled(new DatePicker(), "OpsisWpfDatePicker");
+        var tooltip = new ToolTip { Style = (Style)host.FindResource("OpsisWpfToolTip"), Content = "Tip" };
+        slider.ToolTip = tooltip;
+        var menu = new ContextMenu { Style = (Style)host.FindResource("OpsisWpfContextMenu") };
+        menu.Items.Add(new MenuItem { Style = (Style)host.FindResource("OpsisWpfMenuItem"), Header = "Action" });
+        slider.ContextMenu = menu;
+        var link = new System.Windows.Documents.Hyperlink { Style = (Style)host.FindResource("OpsisWpfHyperlink") };
+        var dialog = new Window { Style = (Style)host.FindResource("OpsisWpfDialog") };
+        dialog.Close();
+        var provider = (IRangeValueProvider)new SliderAutomationPeer(slider).GetPattern(PatternInterface.RangeValue);
+        provider.SetValue(70);
+        if (slider.Value != 70 || progress.Value != 25 || !grid.EnableRowVirtualization || !grid.EnableColumnVirtualization)
+            throw new Exception("Native range or grid behavior failed.");
+        foreach (var theme in new[] { "dark", "light", "midnight", "forest", "dawn", "contrast", "heritage-dark", "heritage-light", "signatureglass" })
+        {
+            scope.Apply(theme);
+            host.Measure(new Size(720, 1400));
+            host.Arrange(new Rect(0, 0, 720, 1400));
+            host.UpdateLayout();
+            foreach (var control in panel.Children.OfType<Control>())
+                control.ApplyTemplate();
+            if (!Equals(grid.Background, host.FindResource("OpsisSurfaceBrush")) ||
+                !Equals(progress.Foreground, host.FindResource("OpsisAccentBrush")))
+                throw new Exception("Extended controls failed dynamic theme update: " + theme);
+            if (grid.Items.Count != 2 || slider.Value != 70)
+                throw new Exception("Extended control state changed across themes.");
+        }
+        Console.WriteLine("Extended native controls: PASS");
+    }
+
+    // Retain the private release's popup/list contract alongside the public visual audit.
+    private static void VerifySelectionTemplates()
+    {
+        var host = new Border();
+        using var scope = new ThemeScope(host);
+        var panel = new StackPanel();
+        host.Child = panel;
+        var combo = new ComboBox { Style = (Style)host.FindResource("OpsisWpfComboBox"), ItemsSource = new[] { "One", "Two" }, SelectedIndex = 0 };
+        var list = new ListBox { Style = (Style)host.FindResource("OpsisWpfListBox"), ItemsSource = Enumerable.Range(1,1000), Height = 70 };
+        panel.Children.Add(combo);
+        panel.Children.Add(list);
+        foreach (var theme in new[] { "dark", "light", "midnight", "forest", "dawn", "contrast", "heritage-dark", "heritage-light", "signatureglass" })
+        {
+            scope.Apply(theme);
+            host.Measure(new Size(400,200));
+            host.Arrange(new Rect(0,0,400,200));
+            host.UpdateLayout();
+            combo.ApplyTemplate();
+            if (combo.Template.FindName("PART_Popup", combo) is not Popup ||
+                combo.ItemContainerStyle != host.FindResource("OpsisWpfComboItem") ||
+                list.ItemContainerStyle != host.FindResource("OpsisWpfListItem") ||
+                VirtualizingPanel.GetVirtualizationMode(list) != VirtualizationMode.Recycling ||
+                combo.SelectedIndex != 0 || list.Items.Count != 1000)
+                throw new Exception("Selection template/state contract failed: " + theme);
+        }
+        Console.WriteLine("Selection templates and list state: PASS");
     }
 }

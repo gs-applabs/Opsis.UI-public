@@ -256,11 +256,19 @@ jobs:
         shell: powershell
         env:
           TEST_PROJECT: ${{ matrix.tests }}
+          CONSUMER_APP: ${{ matrix.app }}
         run: |
           $dll = (Resolve-Path candidate/Opsis.UI.Wpf.dll).Path
           $out = (Resolve-Path integration-evidence).Path
           $hash = (Get-FileHash $dll -Algorithm SHA256).Hash
-          dotnet test "consumer/$env:TEST_PROJECT" -c Release "-p:OpsisWpfDll=$dll" -p:OpsisWpfCertification=true "-p:OpsisWpfExpectedSha256=$hash" -m:1 --nologo --logger "trx;LogFileName=consumer.trx" --results-directory $out
+          # The pinned GearWin suite shares process-wide maintenance leases across test classes.
+          # Isolate test collections, not assertions or application tasks. Retain the full suite.
+          $runnerArgs = @()
+          if ($env:CONSUMER_APP -eq 'GearWin-7.1-development') {
+            $runnerArgs = @('--', 'xUnit.ParallelizeTestCollections=false', 'xUnit.DiagnosticMessages=true')
+            'GearWin xUnit collection isolation; full suite, no filter or timeout override.' | Set-Content integration-evidence/test-scheduling.txt
+          }
+          dotnet test "consumer/$env:TEST_PROJECT" -c Release "-p:OpsisWpfDll=$dll" -p:OpsisWpfCertification=true "-p:OpsisWpfExpectedSha256=$hash" -m:1 --nologo --logger "trx;LogFileName=consumer.trx" --results-directory $out @runnerArgs
           if ($LASTEXITCODE -ne 0) { throw 'Consumer tests failed' }
           $testDir = (Get-Item "consumer/$env:TEST_PROJECT").Directory.FullName
           $copies = @(Get-ChildItem "$testDir/bin/Release" -Recurse -Filter Opsis.UI.Wpf.dll)
@@ -269,6 +277,7 @@ jobs:
           [xml]$trx = Get-Content integration-evidence/consumer.trx -Raw
           $c = $trx.TestRun.ResultSummary.Counters
           if ([int]$c.total -lt 1 -or [int]$c.passed -ne [int]$c.total) { throw 'Incomplete test evidence' }
+          if ($env:CONSUMER_APP -eq 'GearWin-7.1-development' -and [int]$c.total -ne 1971) { throw 'Pinned GearWin full-suite count changed' }
       - uses: actions/upload-artifact@v7
         if: always()
         with:
