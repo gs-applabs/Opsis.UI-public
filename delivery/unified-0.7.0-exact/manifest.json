@@ -1,0 +1,21 @@
+{
+  "files": {
+    "LICENSE": "ac3d82b164fe4b08735edfe1f541abf24b94233877b0ba99b7545f3209457a67",
+    "Opsis.UI.Composition.Native.dll": "e4d5af301a62ac679e6f95f1e7ea2999ce9bbe2ee76489450541e04bc4fb5885",
+    "Opsis.UI.Composition.dll": "859e6201720ad479ab3278b6b4f1ebe1176bb9270010ca44354438de8dd9397f",
+    "Opsis.UI.Wpf.dll": "7dba792bc8721780ef1f405ce485a4e7798d7ae316d3dfbfe58b5049a9c086ab",
+    "Opsis.UI.dll": "84fa9cb89627af87c28f467403c48f24ec43db8c8d0aca319652470b4f914737"
+  },
+  "hostSource": "2e349a04c93c082ce67e3b0f7b07e3706d2b73a2",
+  "physicalAcceptance": "NOT_TESTED",
+  "runs": {
+    "composition": "49213215915",
+    "winforms": "49213215998",
+    "wpf": "49213215909"
+  },
+  "schema": 1,
+  "source": "86e34e326175d818b8e9de756c2bc2a84fe741b6",
+  "status": "development-candidate-not-release",
+  "version": "0.7.0",
+  "wpfVersion": "0.6.1"
+}
