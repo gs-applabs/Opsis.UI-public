@@ -39,6 +39,8 @@ public sealed class CompositionPaneBinding : IDisposable
         form.SizeChanged += Changed;
         form.VisibleChanged += Changed;
         form.Disposed += FormDisposed;
+        renderer.DeviceLost += QueueSync; // posted: never tears down a pane inside its own render call
+        renderer.Releasing += RendererReleasing;
     }
 
     public bool Active => active;
@@ -57,6 +59,9 @@ public sealed class CompositionPaneBinding : IDisposable
         Release();
     }
     private void FormDisposed(object? sender, EventArgs args) => Dispose();
+    // Restore the foreground before the pane disappears, then retry: recovery triggered by
+    // one binding must not leave the others without a pane until their next geometry event.
+    private void RendererReleasing() { Release(); QueueSync(); }
 
     // Geometry changes can arrive in a burst during drag or DPI changes.
     private void QueueSync()
@@ -155,6 +160,8 @@ public sealed class CompositionPaneBinding : IDisposable
         form.SizeChanged -= Changed;
         form.VisibleChanged -= Changed;
         form.Disposed -= FormDisposed;
+        renderer.DeviceLost -= QueueSync;
+        renderer.Releasing -= RendererReleasing;
         Release();
     }
 

@@ -155,6 +155,11 @@ jobs:
             revision: 7fa9681146288964c4a278c073f776856b500a87
             project: wpf/OptimizerWpf/OptimizerWpf.csproj
             tests: wpf/OptimizerWpf.Tests/OptimizerWpf.Tests.csproj
+          - app: GearWin-7.5-source
+            repository: gs-applabs/GearWin
+            revision: 2c392e85d7919bb64eef4055280e1f3832b04c65
+            project: wpf/OptimizerWpf/OptimizerWpf.csproj
+            tests: wpf/OptimizerWpf.Tests/OptimizerWpf.Tests.csproj
           - app: Kombos-development
             repository: gs-applabs/Kombos
             revision: 3d7050baa0546f68e3b31c1ad50c5388dec7a1b0
@@ -264,7 +269,7 @@ jobs:
           # The pinned GearWin suite shares process-wide maintenance leases across test classes.
           # Isolate test collections, not assertions or application tasks. Retain the full suite.
           $runnerArgs = @()
-          if ($env:CONSUMER_APP -eq 'GearWin-7.1-development') {
+          if ($env:CONSUMER_APP -like 'GearWin-*') {
             $runnerArgs = @('--', 'xUnit.ParallelizeTestCollections=false', 'xUnit.DiagnosticMessages=true')
             'GearWin xUnit collection isolation; full suite, no filter or timeout override.' | Set-Content integration-evidence/test-scheduling.txt
           }

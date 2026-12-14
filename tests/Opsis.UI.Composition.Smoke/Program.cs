@@ -86,11 +86,44 @@ internal static class Program
             Check(!binding.Active && renderer.PaneCount == 0, "inactive binding owns no pane");
         }
         Check(renderer.TryRecover(), "healthy recovery is a no-op");
+        CheckLostAndReleasedFallback(style);
         renderer.Dispose();
         Check(!renderer.TryRecover(), "disposed device cannot resurrect");
         Console.WriteLine("PASS native composition lifecycle; no visual/readback or hardware performance certification.");
         return 0;
     }
+    // Two bound forms: after device loss or renderer disposal neither may keep reporting Active
+    // (the host would keep a transparent foreground over a pane that no longer exists).
+    static void CheckLostAndReleasedFallback(CompositionGlassStyle style)
+    {
+        using var renderer = new CompositionGlassRenderer(allowSoftware: true);
+        var oldContrast = Opsis.UI.GlassEnvironment.HighContrastOverride;
+        Opsis.UI.GlassEnvironment.HighContrastOverride = () => false;
+        try
+        {
+            var state = Opsis.UI.GlassState.Resolve(Opsis.UI.GlassSettings.CreateSignature()) with { Active = true, Tier = Opsis.UI.GlassTier.High };
+            using var first = new Form { Size = new Size(320, 180), ShowInTaskbar = false };
+            using var second = new Form { Size = new Size(320, 180), ShowInTaskbar = false };
+            using var one = new CompositionPaneBinding(first, renderer, () => state, _ => style, () => true);
+            using var two = new CompositionPaneBinding(second, renderer, () => state, _ => style, () => true);
+            first.Show(); second.Show(); Application.DoEvents();
+            Check(one.Sync() && two.Sync(), $"both bindings active HRESULT=0x{renderer.LastError:X8}");
+            var restored = 0;
+            one.ActiveChanged += active => { if (!active) restored++; };
+            two.ActiveChanged += active => { if (!active) restored++; };
+            var result = typeof(CompositionGlassRenderer).GetMethod("Result", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                ?? throw new Exception("Result method missing");
+            result.Invoke(renderer, new object[] { unchecked((int)0x887A0005) }); // DXGI_ERROR_DEVICE_REMOVED
+            Application.DoEvents(); // posted syncs: release, restore foreground, then reattach on a new device
+            Check(restored == 2, $"device loss restored both foregrounds, got {restored}");
+            Check(renderer.IsReady && one.Active && two.Active && renderer.PaneCount == 2, "both bindings reattached after recovery");
+            renderer.Dispose();
+            Check(!one.Active && !two.Active && restored == 4 && renderer.PaneCount == 0, "renderer disposal restores foregrounds first");
+            Check(!one.Sync() && !two.Sync(), "no resurrection after dispose");
+        }
+        finally { Opsis.UI.GlassEnvironment.HighContrastOverride = oldContrast; }
+    }
+
     static void Check(bool condition, string label)
     { if (!condition) throw new InvalidOperationException(label); }
     sealed class CompositionWindow : NativeWindow, IDisposable

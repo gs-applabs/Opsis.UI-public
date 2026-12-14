@@ -25,6 +25,16 @@ jobs:
         run: |
           dotnet test tests/Opsis.UI.Tests/Opsis.UI.Tests.csproj -c Release --nologo -m:1 --logger "trx;LogFileName=ui.trx" --results-directory "$PWD/ui-validation"
           if ($LASTEXITCODE -ne 0) { throw 'Tests failed' }
+      - name: Rebuild WinForms library from clean outputs and compare bytes
+        shell: pwsh
+        run: |
+          $dll = 'src/Opsis.UI/bin/Release/net11.0-windows/Opsis.UI.dll'
+          $first = (Get-FileHash $dll -Algorithm SHA256).Hash
+          Remove-Item src/Opsis.UI/bin,src/Opsis.UI/obj -Recurse -Force
+          dotnet build src/Opsis.UI/Opsis.UI.csproj -c Release -m:1 --nologo
+          if ($LASTEXITCODE -ne 0) { throw 'Rebuild failed' }
+          if ((Get-FileHash $dll -Algorithm SHA256).Hash -ne $first) { throw 'Opsis.UI rebuild differs from tested DLL' }
+          Write-Host "Reproducible Opsis.UI.dll SHA256 $first"
       - name: Verify assembly identity
         shell: pwsh
         run: |
