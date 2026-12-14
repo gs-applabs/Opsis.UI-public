@@ -392,6 +392,13 @@
     <Setter Property="BorderBrush" Value="{DynamicResource OpsisBorderBrush}"/>
     <Setter Property="Padding" Value="8,6"/>
   </Style>
+  <!-- Opt-in for wide reports. Preserve the density of existing consumers. -->
+  <Style x:Key="OpsisWpfReportGrid" TargetType="DataGrid" BasedOn="{StaticResource OpsisWpfDataGrid}">
+    <Setter Property="ColumnHeaderStyle" Value="{StaticResource OpsisWpfDataGridColumnHeader}"/>
+    <Setter Property="MinRowHeight" Value="34"/>
+    <Setter Property="HorizontalScrollBarVisibility" Value="Auto"/>
+    <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
+  </Style>
   <Style x:Key="OpsisWpfTreeView" TargetType="TreeView">
     <Setter Property="UseLayoutRounding" Value="True"/>
     <Setter Property="SnapsToDevicePixels" Value="True"/>
