@@ -1,12 +1,11 @@
 name: Public WPF 0.6.1 NET 11 candidate certification
 on:
   push:
-    branches: ['candidate/wpf-0.6.1-net11', 'integration/r3-one-public-ui', 'integration/r3-glass-composition']
-    paths: ['src/Opsis.UI.Wpf/**', 'tests/Opsis.UI.Wpf.Smoke/**', 'design/**', 'tools/export-ui6-tokens.py', 'Directory.Build.props', '.github/workflows/wpf-061-release.yml', '.github/workflows/wpf-public-candidate.yml']
+    branches: ['candidate/wpf-0.6.1-net11', 'integration/r3-one-public-ui', 'integration/r3-glass-composition', 'candidate/ui-0.7.0']
   workflow_dispatch:
 concurrency:
   group: wpf061-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:

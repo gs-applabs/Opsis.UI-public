@@ -2,11 +2,6 @@ name: Signature DirectComposition smoke
 on:
   push:
     branches: ['candidate/ui-0.7.0']
-    paths:
-      - 'src/Opsis.UI.Composition*/**'
-      - 'tests/Opsis.UI.Composition.Smoke/**'
-      - 'src/Opsis.UI/**'
-      - '.github/workflows/composition-smoke.yml'
   pull_request:
     paths:
       - 'src/Opsis.UI.Composition*/**'
@@ -18,7 +13,7 @@ permissions:
   contents: read
 concurrency:
   group: composition-smoke-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   native-windows:
     runs-on: windows-2025

@@ -54,7 +54,6 @@ public sealed class CompositionPaneBinding : IDisposable
     private void Changed(object? sender, EventArgs args) => QueueSync();
     private void HandleDestroyed(object? sender, EventArgs args)
     {
-        unchecked { handleEpoch++; }
         Release();
     }
     private void FormDisposed(object? sender, EventArgs args) => Dispose();
@@ -123,6 +122,9 @@ public sealed class CompositionPaneBinding : IDisposable
 
     private void Release()
     {
+        // Invalidate queued work even when this is a same-HWND release (hide,
+        // fallback or explicit Sync). An older callback must not clear a newer ticket.
+        unchecked { handleEpoch++; }
         // A subscriber failure must not leak the native pane or HWND.
         try { SetActive(false); } // restore foreground first
         finally

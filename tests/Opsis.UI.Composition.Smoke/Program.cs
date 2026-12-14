@@ -69,6 +69,22 @@ internal static class Program
             Opsis.UI.GlassEnvironment.RuntimeLimitsProvider=oldLimits;
             Opsis.UI.GlassEnvironment.MachineTierOverride=oldTier;
         }
+        // Hidden-form fallback is deterministic: release invalidates the first
+        // queued callback, and the next geometry change owns the new callback.
+        using (var form = new Form())
+        {
+            int snapshots = 0;
+            using var binding = new CompositionPaneBinding(form, renderer,
+                () => { snapshots++; return Opsis.UI.GlassState.Resolve(Opsis.UI.GlassSettings.CreateSignature()); },
+                _ => style, () => false);
+            _ = form.Handle; // queues initial sync
+            Check(!binding.Sync(), "hidden form falls back");
+            int before = snapshots;
+            form.Location = new Point(41, 52); // queue a fresh sync after release
+            Application.DoEvents();
+            Check(snapshots == before + 1, "same-HWND release discards stale callback without losing fresh sync");
+            Check(!binding.Active && renderer.PaneCount == 0, "inactive binding owns no pane");
+        }
         Check(renderer.TryRecover(), "healthy recovery is a no-op");
         renderer.Dispose();
         Check(!renderer.TryRecover(), "disposed device cannot resurrect");
