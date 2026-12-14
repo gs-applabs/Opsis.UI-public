@@ -225,6 +225,12 @@ jobs:
           python tests/make_ci_fixture.py
           if ($LASTEXITCODE -ne 0) { throw 'HELLENIKA fixture failed' }
           if (!(Test-Path Hellenika.Desktop.Wpf/Data/hellenika-content.zip)) { throw 'Missing generated corpus' }
+      - name: Stage candidate over the GearWin 7.5 vendored reference (isolated CI checkout only)
+        if: matrix.app == 'GearWin-7.5-source'
+        shell: powershell
+        run: |
+          # GearWin 7.5 resolves its own libs copy ahead of an external OpsisWpfDll; its hash gate stays active.
+          Copy-Item candidate/Opsis.UI.Wpf.dll consumer/wpf/OptimizerWpf/libs/Opsis.UI.Wpf.dll -Force
       - name: Build actual application adoption branch
         shell: powershell
         env:
