@@ -1,0 +1,7 @@
+# Unified provider — closure 03
+
+The existing opt-in OPSIS Composition path is exercised on exact active development host 2e349a04c93c082ce67e3b0f7b07e3706d2b73a2. No change to OPSIS source, its production pins or installer. The public provider is built with its normal native lifecycle test; the preview uses existing EnableSignatureComposition and SignatureUiRoot, validates all three DLL hashes against tested outputs, and executes the host's existing disposable-VM lifecycle acceptance. This does not certify hardware rendering.
+
+The unified development distribution includes exactly one WinForms DLL, its optional managed/native Composition companions, the distinct WPF DLL, MIT license and a manifest of exact source/run/hash identities. It requires successful matching WinForms and WPF runs plus the opt-in host job; it refuses incompatible core DLLs, inconsistent manifests and wrong hashes. No release or production pin changes. No new renderer, producer or runtime service.
+
+Claude Desktop: download host-3800-signature-preview and Opsis.UI-unified-0.7.0-development only after successful gates. Verify manifests and hashes, isolate the preview from any production installation, follow UI-CLOSURE-02-ACCEPTANCE.md and the host's SIGNATURE-COMPOSITION-PREVIEW.md. Record actual mixed-DPI and GPU results, reduced effects/contrast, input and z-order, lifecycle/device recovery, resource observations, and any visual discrepancies. Do not equate hosted VM lifecycle with physical visual acceptance.

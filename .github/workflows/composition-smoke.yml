@@ -78,3 +78,130 @@ jobs:
             artifacts/Opsis.UI-0.7.0-composition-candidate.zip
             artifacts/Opsis.UI-0.7.0-composition-candidate.zip.sha256
           if-no-files-found: error
+
+  host-3800:
+    name: Exact OPSIS 3800 opt-in Composition compatibility
+    if: github.ref == 'refs/heads/candidate/ui-0.7.0'
+    needs: native-windows
+    runs-on: windows-2025
+    timeout-minutes: 45
+    env:
+      HOST_REF: 2e349a04c93c082ce67e3b0f7b07e3706d2b73a2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: signature-composition-preview
+          path: staged
+      - uses: actions/checkout@v4
+        with:
+          repository: gs-applabs/Opsis
+          ref: ${{ env.HOST_REF }}
+          path: host
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+      - name: Verify provider and host source; stage tested native renderer
+        shell: pwsh
+        run: |
+          if ((git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA -or (git -C host rev-parse HEAD).Trim() -ne $env:HOST_REF) { throw 'Source identity mismatch' }
+          $zip = @(Get-ChildItem staged -Recurse -Filter Opsis.UI-0.7.0-composition-candidate.zip)
+          $sum = @(Get-ChildItem staged -Recurse -Filter Opsis.UI-0.7.0-composition-candidate.zip.sha256)
+          if ($zip.Count -ne 1 -or $sum.Count -ne 1) { throw 'Missing unique Composition package' }
+          if ((Get-FileHash $zip[0].FullName -Algorithm SHA256).Hash -ne ((Get-Content $sum[0].FullName -Raw).Trim() -split '\s+')[0]) { throw 'Composition ZIP hash mismatch' }
+          Expand-Archive $zip[0].FullName exact
+          $manifest = Get-Content exact/composition-manifest.json -Raw | ConvertFrom-Json
+          if ($manifest.source -ne $env:GITHUB_SHA -or $manifest.version -ne '0.7.0') { throw 'Wrong provider manifest' }
+          foreach ($name in 'Opsis.UI.dll','Opsis.UI.Composition.dll','Opsis.UI.Composition.Native.dll') {
+            if ((Get-FileHash "exact/$name" -Algorithm SHA256).Hash -ne $manifest.files.$name) { throw "Invalid tested binary: $name" }
+          }
+          New-Item -ItemType Directory -Force artifacts | Out-Null
+          Copy-Item exact/Opsis.UI.Composition.Native.dll artifacts/
+      - name: Build actual 3800 using its existing opt-in project reference
+        shell: pwsh
+        run: |
+          $ui = (Resolve-Path .).Path
+          dotnet publish host/Opsis.csproj -c Release -r win-x64 --self-contained false -o host/publish -m:1 --nologo -p:EnableSignatureComposition=true "-p:SignatureUiRoot=$ui"
+          if ($LASTEXITCODE -ne 0) { throw 'Actual Composition host build failed' }
+          if ((Get-Item host/publish/Opsis.exe).VersionInfo.FileVersion -ne '3.6.0.3800') { throw 'Wrong host version' }
+          $manifest = Get-Content exact/composition-manifest.json -Raw | ConvertFrom-Json
+          $files = [ordered]@{}
+          foreach ($name in 'Opsis.UI.dll','Opsis.UI.Composition.dll','Opsis.UI.Composition.Native.dll') {
+            $hash = (Get-FileHash "host/publish/$name" -Algorithm SHA256).Hash
+            if ($hash -ne $manifest.files.$name) { throw "Published host DLL differs from tested provider: $name" }
+            $files[$name] = $hash
+          }
+          New-Item -ItemType Directory -Force host/evidence | Out-Null
+          [ordered]@{source=$env:GITHUB_SHA;hostSource=$env:HOST_REF;hostVersion='3.6.0.3800';files=$files;scope='Opt-in host compile and exact provider bytes; no production pin change'} | ConvertTo-Json -Depth 4 | Set-Content host/evidence/provider-identity.json
+      - name: Run existing actual host lifecycle acceptance on disposable VM
+        shell: powershell
+        working-directory: host
+        run: |
+          & tests/integration/Invoke-LifecycleVm.ps1 -Mode All
+          if (!(Test-Path evidence/lifecycle/process-observations-All.json)) { throw 'Missing host lifecycle evidence' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: host-3800-signature-evidence
+          path: host/evidence/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: host-3800-signature-preview
+          path: host/publish/
+          if-no-files-found: error
+
+  bundle:
+    name: Single public UI distribution from exact successful workflows
+    if: github.ref == 'refs/heads/candidate/ui-0.7.0'
+    needs: [native-windows, host-3800]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: signature-composition-preview
+          path: bundle-input/composition
+      - uses: actions/download-artifact@v4
+        with:
+          name: host-3800-signature-evidence
+          path: bundle-input/host
+      - name: Retrieve exact matching WinForms and WPF successful artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          wait_run() {
+            local workflow="$1" id status
+            for i in $(seq 1 200); do
+              id=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs?head_sha=$GITHUB_SHA&per_page=30" --jq '.workflow_runs | map(select(.head_branch=="candidate/ui-0.7.0" and (.event=="push" or .event=="workflow_dispatch"))) | first | .id // empty')
+              if [[ -n "$id" ]]; then
+                status=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id" --jq 'if .status=="completed" then .conclusion else .status end')
+                if [[ "$status" == success ]]; then printf '%s\n' "$id"; return 0; fi
+                case "$status" in queued|in_progress|requested|waiting|pending) ;; *) echo "Required workflow $workflow: $status" >&2; return 1;; esac
+              fi
+              sleep 10
+            done
+            echo "Timed out waiting for $workflow on $GITHUB_SHA" >&2
+            return 1
+          }
+          win=$(wait_run ci.yml)
+          wpf=$(wait_run wpf-public-candidate.yml)
+          gh run download "$win" --repo "$GITHUB_REPOSITORY" -n ui-validation -D bundle-input/winforms
+          gh run download "$wpf" --repo "$GITHUB_REPOSITORY" -n wpf061-reproducible-distribution -D bundle-input/wpf
+          python tools/package-unified-ui.py bundle-input "$GITHUB_SHA" "$win" "$wpf" "$GITHUB_RUN_ID" LICENSE dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Opsis.UI-unified-0.7.0-development
+          path: dist/
+          if-no-files-found: error
