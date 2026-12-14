@@ -51,7 +51,23 @@ jobs:
           $managed = 'src/Opsis.UI.Composition/bin/Release/net11.0-windows/Opsis.UI.Composition.dll'
           if ([Reflection.AssemblyName]::GetAssemblyName((Resolve-Path $managed).Path).Version.ToString() -ne '0.1.0.0') { throw 'Composition ABI changed' }
           if ([Diagnostics.FileVersionInfo]::GetVersionInfo((Resolve-Path $managed).Path).FileVersion -ne '0.7.0.0') { throw 'Wrong composition candidate version' }
-          [ordered]@{source=$env:GITHUB_SHA;version='0.7.0';managed=(Get-FileHash $managed -Algorithm SHA256).Hash;native=(Get-FileHash artifacts/Opsis.UI.Composition.Native.dll -Algorithm SHA256).Hash;status='development-candidate-not-release'} | ConvertTo-Json | Set-Content artifacts/composition-manifest.json
+          $core = 'src/Opsis.UI/bin/Release/net11.0-windows/Opsis.UI.dll'
+          $tested = 'tests/Opsis.UI.Composition.Smoke/bin/Release/net11.0-windows'
+          $members = [ordered]@{}
+          foreach ($file in @($core,$managed,'artifacts/Opsis.UI.Composition.Native.dll')) {
+            $name = Split-Path $file -Leaf
+            $hash = (Get-FileHash $file -Algorithm SHA256).Hash
+            if ((Get-FileHash "$tested/$name" -Algorithm SHA256).Hash -ne $hash) { throw "Smoke binary mismatch: $name" }
+            $members[$name] = $hash
+          }
+          if ([Reflection.AssemblyName]::GetAssemblyName((Resolve-Path $core).Path).Version.ToString() -ne '0.1.0.0' -or
+              [Diagnostics.FileVersionInfo]::GetVersionInfo((Resolve-Path $core).Path).FileVersion -ne '0.7.0.0') { throw 'Wrong shared core identity' }
+          [ordered]@{source=$env:GITHUB_SHA;version='0.7.0';managed=$members['Opsis.UI.Composition.dll'];native=$members['Opsis.UI.Composition.Native.dll'];files=$members;status='development-candidate-not-release'} | ConvertTo-Json -Depth 4 | Set-Content artifacts/composition-manifest.json
+          New-Item -ItemType Directory -Force artifacts/distribution | Out-Null
+          Copy-Item $core,$managed,artifacts/Opsis.UI.Composition.Native.dll,artifacts/composition-manifest.json,LICENSE artifacts/distribution/
+          Compress-Archive -Path artifacts/distribution/* -DestinationPath artifacts/Opsis.UI-0.7.0-composition-candidate.zip
+          $zip = (Get-FileHash artifacts/Opsis.UI-0.7.0-composition-candidate.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$zip  Opsis.UI-0.7.0-composition-candidate.zip" | Set-Content artifacts/Opsis.UI-0.7.0-composition-candidate.zip.sha256 -Encoding ascii
       - uses: actions/upload-artifact@v4
         with:
           name: signature-composition-preview
@@ -59,4 +75,6 @@ jobs:
             artifacts/Opsis.UI.Composition.Native.dll
             artifacts/composition-manifest.json
             src/Opsis.UI.Composition/bin/Release/net11.0-windows/Opsis.UI.Composition.dll
+            artifacts/Opsis.UI-0.7.0-composition-candidate.zip
+            artifacts/Opsis.UI-0.7.0-composition-candidate.zip.sha256
           if-no-files-found: error

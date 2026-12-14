@@ -33,7 +33,7 @@ jobs:
           $env:OPSIS_WPF_VISUAL_DIR = Join-Path $PWD 'wpf-evidence/visual'
           dotnet run --no-build --project tests/Opsis.UI.Wpf.Smoke -c Release | Tee-Object wpf-evidence/smoke.txt
           if ($LASTEXITCODE -ne 0) { throw 'WPF smoke failed' }
-          foreach ($marker in 'Scope isolation and repair: PASS','Resource churn: PASS') {
+          foreach ($marker in 'Scope isolation and repair: PASS','Resource churn: PASS','Toggle alignment and access keys: PASS') {
             if (!(Select-String -Path wpf-evidence/smoke.txt -SimpleMatch $marker -Quiet)) { throw "Missing $marker" }
           }
           if (!(Test-Path wpf-evidence/visual/resource-audit.json)) { throw 'Missing resource metrics' }
@@ -52,6 +52,39 @@ jobs:
           Copy-Item $dll candidate/
           Copy-Item LICENSE candidate/
           "$hash  Opsis.UI.Wpf.dll" | Set-Content candidate/Opsis.UI.Wpf.dll.sha256 -Encoding ascii
+      - name: Rebuild WPF from clean outputs and verify reproducible distribution
+        shell: pwsh
+        run: |
+          $project = 'src/Opsis.UI.Wpf/Opsis.UI.Wpf.csproj'
+          $frozen = (Resolve-Path candidate/Opsis.UI.Wpf.dll).Path
+          $first = (Get-FileHash $frozen -Algorithm SHA256).Hash
+          dotnet clean $project -c Release --nologo
+          if ($LASTEXITCODE -ne 0) { throw 'Clean failed' }
+          Remove-Item src/Opsis.UI.Wpf/bin,src/Opsis.UI.Wpf/obj -Recurse -Force -ErrorAction SilentlyContinue
+          if ((Test-Path src/Opsis.UI.Wpf/bin) -or (Test-Path src/Opsis.UI.Wpf/obj)) { throw 'Stale build outputs' }
+          dotnet build $project -c Release -m:1 --nologo
+          if ($LASTEXITCODE -ne 0) { throw 'Independent rebuild failed' }
+          $rebuilt = (Resolve-Path src/Opsis.UI.Wpf/bin/Release/net11.0-windows/Opsis.UI.Wpf.dll).Path
+          if ((Get-FileHash $rebuilt -Algorithm SHA256).Hash -ne $first) { throw 'WPF rebuild differs from tested DLL' }
+          $sdk = (dotnet --version).Trim()
+          python tools/package-reproducible-wpf.py $frozen LICENSE $env:GITHUB_SHA $sdk wpf-evidence/first.zip
+          if ($LASTEXITCODE -ne 0) { throw 'First package failed' }
+          python tools/package-reproducible-wpf.py $rebuilt LICENSE $env:GITHUB_SHA $sdk wpf-evidence/second.zip
+          if ($LASTEXITCODE -ne 0) { throw 'Second package failed' }
+          $hash = (Get-FileHash wpf-evidence/first.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ((Get-FileHash wpf-evidence/second.zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne $hash) { throw 'Reproducible package mismatch' }
+          Move-Item wpf-evidence/first.zip Opsis.UI.Wpf-0.6.1-net11-reproducible.zip
+          Remove-Item wpf-evidence/second.zip
+          "$hash  Opsis.UI.Wpf-0.6.1-net11-reproducible.zip" | Set-Content Opsis.UI.Wpf-0.6.1-net11-reproducible.zip.sha256 -Encoding ascii
+          [ordered]@{source=$env:GITHUB_SHA;sdk=$sdk;dllSha256=$first;zipSha256=$hash;scope='Two clean builds in one pinned CI environment; distribution only, separate from runtime evidence'} | ConvertTo-Json | Set-Content wpf-evidence/reproducibility.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wpf061-reproducible-distribution
+          path: |
+            Opsis.UI.Wpf-0.6.1-net11-reproducible.zip
+            Opsis.UI.Wpf-0.6.1-net11-reproducible.zip.sha256
+            wpf-evidence/reproducibility.json
+          if-no-files-found: error
       - uses: actions/checkout@v7
         with:
           repository: gs-applabs/san-shmera

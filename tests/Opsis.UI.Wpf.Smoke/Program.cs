@@ -13,6 +13,7 @@ internal static class Program
     {
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         VerifyScopes();
+        VerifyToggleAlignment();
         VisualAudit.Run();
         ResourceAudit();
         app.Shutdown();
@@ -45,6 +46,32 @@ internal static class Program
         if (replacement.MergedDictionaries.Count != 0 || b.Resources.MergedDictionaries.Count != 1)
             throw new Exception("Scope disposal failed.");
         Console.WriteLine("Scope isolation and repair: PASS");
+    }
+    private static void VerifyToggleAlignment()
+    {
+        var host = new Border();
+        using var scope = new ThemeScope(host);
+        var toggle = new ToggleButton
+        {
+            Content = "_Toggle",
+            Style = (Style)host.FindResource("OpsisWpfToggle"),
+            HorizontalContentAlignment = HorizontalAlignment.Right,
+            VerticalContentAlignment = VerticalAlignment.Bottom
+        };
+        host.Child = toggle;
+        foreach (var theme in new[]{"dark","light","signatureglass","contrast"})
+        {
+            scope.Apply(theme);
+            host.Measure(new Size(400, 100));
+            host.Arrange(new Rect(0, 0, 400, 100));
+            host.UpdateLayout();
+            toggle.ApplyTemplate();
+            if (toggle.Template.FindName("ToggleContent",toggle) is not ContentPresenter label ||
+                label.HorizontalAlignment != HorizontalAlignment.Right ||
+                label.VerticalAlignment != VerticalAlignment.Bottom || !label.RecognizesAccessKey)
+                throw new Exception("Toggle content alignment or access key contract failed.");
+        }
+        Console.WriteLine("Toggle alignment and access keys: PASS");
     }
     private static void ResourceAudit()
     {
