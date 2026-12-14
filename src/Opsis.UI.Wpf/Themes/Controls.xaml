@@ -382,7 +382,7 @@
     <Setter Property="AlternationCount" Value="2"/>
     <Setter Property="GridLinesVisibility" Value="Horizontal"/>
     <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource OpsisBorderBrush}"/>
-    <Setter Property="RowHeaderWidth" Value="Auto"/>
+    <!-- Keep DataGrid.RowHeaderWidth at its native automatic-size default (Double.NaN). -->
     <Setter Property="EnableRowVirtualization" Value="True"/>
     <Setter Property="EnableColumnVirtualization" Value="True"/>
   </Style>

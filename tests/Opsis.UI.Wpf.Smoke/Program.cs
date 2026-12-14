@@ -157,7 +157,8 @@ internal static class Program
         using var scope = new ThemeScope(host);
         T Styled<T>(T control, string key) where T : FrameworkElement
         {
-            control.Style = (Style)host.FindResource(key);
+            try { control.Style = (Style)host.FindResource(key); }
+            catch (Exception ex) { throw new InvalidOperationException("Failed to load shared WPF style: " + key, ex); }
             panel.Children.Add(control);
             return control;
         }
@@ -169,6 +170,8 @@ internal static class Program
         Styled(new RichTextBox(), "OpsisWpfRichTextBox");
         var grid = Styled(new DataGrid { ItemsSource = new[] { new { Name = "One" }, new { Name = "Two" } }, Height = 100 }, "OpsisWpfDataGrid");
         grid.ColumnHeaderStyle = (Style)host.FindResource("OpsisWpfDataGridColumnHeader");
+        if (!double.IsNaN(grid.RowHeaderWidth))
+            throw new Exception("DataGrid row-header width must retain native automatic sizing.");
         Styled(new TreeView { ItemsSource = new[] { "One", "Two" } }, "OpsisWpfTreeView");
         Styled(new Expander { Header = "Expand", Content = "Body", IsExpanded = true }, "OpsisWpfExpander");
         Styled(new GroupBox { Header = "Group", Content = "Body" }, "OpsisWpfGroupBox");
