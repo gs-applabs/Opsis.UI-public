@@ -6,12 +6,23 @@ namespace Opsis.UI;
 public static class FlatDraw
 {
     /// <summary>The keyboard focus ring (2 px accent outline just inside the bounds).</summary>
-    public static void FocusRing(Graphics g, Rectangle bounds, int radius)
+    public static void FocusRing(Graphics g, Rectangle bounds, int radius) =>
+        FocusRing(g, bounds, radius, OpsisTheme.Current.Accent, 2f);
+
+    /// <summary>Focus on a colored surface must differ from that actual surface.</summary>
+    internal static void FocusRing(Graphics g, Rectangle bounds, int radius, Color color, float thickness)
     {
         var r = Rectangle.Inflate(bounds, -1, -1);
         using var path = Rounded(r, radius);
-        using var pen = new Pen(OpsisTheme.Current.Accent, 2f);
+        using var pen = new Pen(color, thickness);
         g.DrawPath(pen, path);
+    }
+
+    /// <summary>Preserves the preferred foreground when it meets the requested contrast; otherwise selects black or white.</summary>
+    public static Color ReadableForeground(Color preferred, Color surface, double minimum = 4.5)
+    {
+        if (Contrast.Ratio(preferred, surface) >= minimum) return preferred;
+        return Contrast.Ratio(Color.Black, surface) >= Contrast.Ratio(Color.White, surface) ? Color.Black : Color.White;
     }
 
     public static GraphicsPath Rounded(Rectangle r, int radius)

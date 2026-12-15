@@ -218,8 +218,10 @@ internal static class Program
         var panel = new StackPanel();
         host.Child = panel;
         var combo = new ComboBox { Style = (Style)host.FindResource("OpsisWpfComboBox"), ItemsSource = new[] { "One", "Two" }, SelectedIndex = 0 };
+        var editable = new ComboBox { Style = (Style)host.FindResource("OpsisWpfComboBox"), IsEditable = true, Text = "Editable text" };
         var list = new ListBox { Style = (Style)host.FindResource("OpsisWpfListBox"), ItemsSource = Enumerable.Range(1,1000), Height = 70 };
         panel.Children.Add(combo);
+        panel.Children.Add(editable);
         panel.Children.Add(list);
         foreach (var theme in new[] { "dark", "light", "midnight", "forest", "dawn", "contrast", "heritage-dark", "heritage-light", "signatureglass" })
         {
@@ -228,7 +230,10 @@ internal static class Program
             host.Arrange(new Rect(0,0,400,200));
             host.UpdateLayout();
             combo.ApplyTemplate();
-            if (combo.Template.FindName("PART_Popup", combo) is not Popup ||
+            editable.ApplyTemplate();
+            if (combo.Template.FindName("PART_Popup", combo) is not Popup popup || popup.PopupAnimation != PopupAnimation.None ||
+                editable.Template.FindName("PART_EditableTextBox", editable) is not TextBox || editable.Text != "Editable text" ||
+                combo.Template.FindName("ComboFocus", combo) is not Border ||
                 combo.ItemContainerStyle != host.FindResource("OpsisWpfComboItem") ||
                 list.ItemContainerStyle != host.FindResource("OpsisWpfListItem") ||
                 VirtualizingPanel.GetVirtualizationMode(list) != VirtualizationMode.Recycling ||

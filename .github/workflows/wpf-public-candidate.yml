@@ -1,7 +1,7 @@
 name: Public WPF 0.6.1 NET 11 candidate certification
 on:
   push:
-    branches: ['candidate/wpf-0.6.1-net11', 'integration/r3-one-public-ui', 'integration/r3-glass-composition', 'candidate/ui-0.7.0']
+    branches: ['candidate/wpf-0.6.1-net11', 'integration/r3-one-public-ui', 'integration/r3-glass-composition', 'candidate/ui-0.7.0', 'main']
   workflow_dispatch:
 concurrency:
   group: wpf061-${{ github.ref }}

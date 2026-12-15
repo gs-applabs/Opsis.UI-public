@@ -240,6 +240,43 @@ public class GearWinLookTests
         });
     }
 
+    [Fact]
+    public void ButtonStopsFeedbackWhenDisabledOrHidden()
+    {
+        With(true, false, () =>
+        {
+            using var b = new Btn { Text = "Apply" };
+            using var form = Sta.Host(b);
+            var enter = typeof(FlatButton).GetMethod("OnMouseEnter", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+            enter.Invoke(b, new object[] { EventArgs.Empty });
+            b.Enabled = false;
+            Assert.Equal(0f, b.HoverAmount);
+            Assert.Equal(0, OpsisMotion.ActiveCount);
+            b.Enabled = true;
+            enter.Invoke(b, new object[] { EventArgs.Empty });
+            b.Visible = false;
+            Assert.Equal(0f, b.HoverAmount);
+            Assert.Equal(0, OpsisMotion.ActiveCount);
+        });
+    }
+
+    [Fact]
+    public void SharedForegroundRemainsReadableAcrossPalettesAndHover()
+    {
+        With(false, false, () =>
+        {
+            foreach (var name in OpsisThemes.Named.Concat(new[] { "dark", "light" }))
+            {
+                IOpsisTheme theme = OpsisThemes.TryGet(name)!;
+                foreach (var fill in new[] { theme.Accent, FlatDraw.Blend(theme.Accent, Color.White, .15), theme.Surface, theme.SurfaceHover })
+                {
+                    Assert.True(Contrast.Ratio(FlatDraw.ReadableForeground(theme.OnAccent, fill), fill) >= 4.5);
+                    Assert.True(Contrast.Ratio(FlatDraw.ReadableForeground(theme.Accent, fill, 3), fill) >= 3);
+                }
+            }
+        });
+    }
+
     // ---------- badge, dot, progress ----------
     [Fact]
     public void BadgeSizesToTextAndScales()

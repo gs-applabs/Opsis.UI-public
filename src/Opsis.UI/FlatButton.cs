@@ -58,6 +58,22 @@ public class FlatButton : Button, IScaledControl
 
     protected override void OnMouseEnter(EventArgs e) { base.OnMouseEnter(e); hot = true; hover.To(1f, OpsisTokens.DurationFast); }
     protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); hot = false; hover.To(0f, OpsisTokens.DurationFast); }
+    protected override void OnEnabledChanged(EventArgs e)
+    {
+        base.OnEnabledChanged(e);
+        if (!Enabled) { hot = false; hover.Snap(0); }
+        Invalidate();
+    }
+    protected override void OnVisibleChanged(EventArgs e)
+    {
+        base.OnVisibleChanged(e);
+        if (!Visible) { hot = false; hover.Snap(0); }
+    }
+    protected override void OnHandleDestroyed(EventArgs e)
+    {
+        hover.Stop();
+        base.OnHandleDestroyed(e);
+    }
     protected override void OnGotFocus(EventArgs e) { base.OnGotFocus(e); Invalidate(); }
     protected override void OnLostFocus(EventArgs e) { base.OnLostFocus(e); Invalidate(); }
 
@@ -88,10 +104,13 @@ public class FlatButton : Button, IScaledControl
             g.DrawPath(pen, path);
         }
         if (Enabled) FlatDraw.GlassRim(g, path, rect);
-        var color = !Enabled ? t.TextMuted : kind == ButtonKind.Danger || (filled && OpsisTokens.HighContrast) ? OpsisTokens.OnStatus(baseFill) : filled ? t.OnAccent : t.Text;
+        var color = !Enabled ? t.TextMuted : filled
+            ? FlatDraw.ReadableForeground(kind == ButtonKind.Danger ? OpsisTokens.OnStatus(baseFill) : t.OnAccent, fill)
+            : FlatDraw.ReadableForeground(t.Text, fill);
         var flags = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine;
         if (RightToLeft == RightToLeft.Yes) flags |= TextFormatFlags.RightToLeft;
         TextRenderer.DrawText(g, Text, Font, rect, color, flags);
-        if (Focused && ShowFocusCues) FlatDraw.FocusRing(g, rect, Height / 2);
+        if (Focused && ShowFocusCues)
+            FlatDraw.FocusRing(g, rect, Height / 2, FlatDraw.ReadableForeground(t.Accent, fill, 3), Math.Max(2f, 2f * ScaleFactor));
     }
 }

@@ -234,7 +234,9 @@ public class FlatMenuRenderer : ToolStripProfessionalRenderer
     protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
     {
         var t = OpsisTheme.Current;
-        e.TextColor = e.Item.Selected && e.Item is ToolStripMenuItem ? t.Accent : t.Text;
+        e.TextColor = !e.Item.Enabled ? t.TextMuted : e.Item.Selected && e.Item is ToolStripMenuItem
+            ? FlatDraw.ReadableForeground(t.Accent, FlatDraw.SurfaceHover)
+            : FlatDraw.ReadableForeground(t.Text, t.Surface);
         base.OnRenderItemText(e);
     }
 
@@ -248,7 +250,9 @@ public class FlatMenuRenderer : ToolStripProfessionalRenderer
     {
         var g = e.Graphics;
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        using var pen = new Pen(OpsisTheme.Current.Accent, 2f) { StartCap = LineCap.Round, EndCap = LineCap.Round };
+        var theme = OpsisTheme.Current;
+        var surface = e.Item.Selected ? FlatDraw.SurfaceHover : theme.Surface;
+        using var pen = new Pen(FlatDraw.ReadableForeground(theme.Accent, surface, 3), 2f) { StartCap = LineCap.Round, EndCap = LineCap.Round };
         var r = e.ImageRectangle;
         g.DrawLines(pen, new[] { new PointF(r.Left + 2, r.Top + r.Height / 2f), new PointF(r.Left + r.Width / 2.5f, r.Bottom - 3), new PointF(r.Right - 2, r.Top + 2) });
     }

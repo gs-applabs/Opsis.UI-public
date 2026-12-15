@@ -38,6 +38,7 @@ public sealed class CompositionPaneBinding : IDisposable
         form.LocationChanged += Changed;
         form.SizeChanged += Changed;
         form.VisibleChanged += Changed;
+        form.DpiChanged += Changed;
         form.Disposed += FormDisposed;
     }
 
@@ -73,15 +74,17 @@ public sealed class CompositionPaneBinding : IDisposable
         catch (InvalidOperationException) { Interlocked.Exchange(ref queued, 0); }
     }
 
+    private bool CanRender(GlassState current) => !form.IsDisposed && !form.Disposing && form.IsHandleCreated && form.Visible &&
+        form.WindowState != FormWindowState.Minimized && enabled() && current.Active && current.Tier != GlassTier.Low &&
+        !GlassEnvironment.HighContrast && GlassEnvironment.TransparencyEnabled;
+
     /// <summary>Call after host quality/visibility changes; no polling is performed.</summary>
     public bool Sync()
     {
         renderer.CheckThread();
         if (disposed) return false;
         var current = state();
-        if (form.IsDisposed || form.Disposing || !form.IsHandleCreated || !form.Visible ||
-            form.WindowState == FormWindowState.Minimized || !enabled() || !current.Active ||
-            current.Tier == GlassTier.Low || GlassEnvironment.HighContrast)
+        if (!CanRender(current))
         { Release(); return false; }
 
         if (!renderer.IsReady)
@@ -112,7 +115,8 @@ public sealed class CompositionPaneBinding : IDisposable
         renderer.CheckThread();
         if (!Active || pane == null) return false;
         var current = state();
-        if (!current.Active || current.Tier == GlassTier.Low) { Release(); return false; }
+        // Recheck the live policy before uploading any wallpaper pixels, even if the cached state is stale.
+        if (!CanRender(current)) { Release(); return false; }
         long now = Environment.TickCount64;
         if (frame != null && now - lastFrame < (current.Tier == GlassTier.High ? 100 : 200)) return false;
         lastFrame = now;
@@ -154,6 +158,7 @@ public sealed class CompositionPaneBinding : IDisposable
         form.LocationChanged -= Changed;
         form.SizeChanged -= Changed;
         form.VisibleChanged -= Changed;
+        form.DpiChanged -= Changed;
         form.Disposed -= FormDisposed;
         Release();
     }
