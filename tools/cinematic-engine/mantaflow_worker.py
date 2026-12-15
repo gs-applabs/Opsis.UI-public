@@ -34,7 +34,18 @@ else:
 source=box("OPSIS flow",doc["source"]["center"],doc["source"]["size"])
 flow=fluid(source,"FLOW").flow_settings
 flow.flow_type={"liquid":"LIQUID","smoke":"SMOKE","fire":"BOTH"}[doc["kind"]]
-flow.flow_behavior="GEOMETRY" if doc["kind"]=="liquid" else "INFLOW"
+continuous=doc.get("liquid_flow")
+flow.flow_behavior="GEOMETRY" if doc["kind"]=="liquid" and continuous is None else "INFLOW"
+drain_objects=[];drain_settings=[]
+if continuous is not None:
+    flow.flow_source="MESH";flow.use_inflow=True;flow.use_initial_velocity=True
+    flow.velocity_coord=continuous["velocity"];flow.velocity_normal=0.;flow.velocity_factor=0.
+    for i,drain in enumerate(continuous["drains"]):
+        obj=box("OPSIS outflow "+str(i),drain["center"],drain["size"])
+        ds=fluid(obj,"FLOW").flow_settings;ds.flow_type="LIQUID";ds.flow_behavior="OUTFLOW"
+        ds.flow_source="MESH";ds.use_inflow=True
+        drain_objects.append(obj);drain_settings.append(ds)
+    source.update_tag();bpy.context.view_layer.update()
 if doc["kind"]!="liquid":
     flow.flow_source="MESH";flow.use_inflow=True;flow.volume_density=1.0;flow.density=1.0
     flow.surface_distance=1.5
@@ -49,6 +60,10 @@ bpy.ops.wm.save_as_mainfile(filepath=str(Path(cache).parent/"simulation.blend"))
 result=bpy.ops.fluid.bake_all()
 if "FINISHED" not in result:raise RuntimeError("Mantaflow bake did not finish")
 info={"backend":"Mantaflow","blenderVersion":bpy.app.version_string,"kind":doc["kind"],"frames":doc["frames"],"resolution":doc["resolution"],"bakeFinished":True,"obstacle":doc["obstacle"] is not None}
+if continuous is not None:
+    info["liquidFlow"]={"behavior":flow.flow_behavior,"useInitialVelocity":bool(flow.use_initial_velocity),
+                        "sourceEnabled":bool(flow.use_inflow),"velocity":list(flow.velocity_coord),
+                        "drains":[{"behavior":ds.flow_behavior,"enabled":bool(ds.use_inflow)} for ds in drain_settings]}
 if render_args:
     frames,width,height,samples=render_args
     scene.render.engine="CYCLES";scene.cycles.device="CPU";scene.cycles.samples=int(samples);scene.cycles.seed=0
@@ -58,6 +73,7 @@ if render_args:
     scene.world=bpy.data.worlds.new("OPSIS fluid world");scene.world.use_nodes=True
     bg=scene.world.node_tree.nodes["Background"];bg.inputs["Color"].default_value=(.06,.08,.12,1);bg.inputs["Strength"].default_value=.5
     source.hide_render=True
+    for obj in drain_objects:obj.hide_render=True
     if doc["kind"]=="liquid":
         material=bpy.data.materials.new("OPSIS water");material.use_nodes=True
         nodes=material.node_tree.nodes;nodes.clear();glass=nodes.new("ShaderNodeBsdfGlass");out=nodes.new("ShaderNodeOutputMaterial")
