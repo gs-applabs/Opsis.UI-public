@@ -28,7 +28,7 @@
         <ControlTemplate TargetType="Button">
           <Grid>
           <Border x:Name="Chrome" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8" Padding="{TemplateBinding Padding}">
-            <ContentPresenter RecognizesAccessKey="True" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+            <ContentPresenter RecognizesAccessKey="True" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
           </Border>
           <Border x:Name="FocusRing" IsHitTestVisible="False" BorderBrush="{TemplateBinding Foreground}" BorderThickness="2" CornerRadius="8" Visibility="Collapsed"/>
           </Grid>
@@ -154,6 +154,10 @@
     <Setter Property="FocusVisualStyle" Value="{StaticResource OpsisWpfKeyboardFocus}"/>
     <Setter Property="MinHeight" Value="36"/>
     <Setter Property="Padding" Value="8,4"/>
+    <Setter Property="Background" Value="{DynamicResource OpsisSurfaceBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource OpsisTextBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource OpsisBorderBrush}"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
     <!-- Editable combos retain native IME/editing template. -->
     <Style.Triggers>
       <Trigger Property="IsEditable" Value="False">
@@ -165,21 +169,21 @@
           <Setter.Value>
             <ControlTemplate TargetType="ComboBox">
               <Grid>
-                <ToggleButton x:Name="DropToggle" Focusable="False" ClickMode="Press" IsChecked="{Binding IsDropDownOpen,Mode=TwoWay,RelativeSource={RelativeSource TemplatedParent}}" Background="{TemplateBinding Background}" Foreground="{TemplateBinding Foreground}" BorderBrush="{TemplateBinding BorderBrush}">
+                <ToggleButton x:Name="DropToggle" Focusable="False" ClickMode="Press" IsChecked="{Binding IsDropDownOpen,Mode=TwoWay,RelativeSource={RelativeSource TemplatedParent}}" Background="{TemplateBinding Background}" Foreground="{TemplateBinding Foreground}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
                   <ToggleButton.Template>
                     <ControlTemplate TargetType="ToggleButton">
-                      <Border x:Name="DropChrome" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="7">
+                      <Border x:Name="DropChrome" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8">
                         <Path Data="M0,0 L4,4 8,0" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.5" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0"/>
                       </Border>
                       <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="DropChrome" Property="BorderBrush" Value="{DynamicResource OpsisAccentBrush}"/></Trigger></ControlTemplate.Triggers>
                     </ControlTemplate>
                   </ToggleButton.Template>
                 </ToggleButton>
-                <ContentPresenter IsHitTestVisible="False" Margin="9,4,30,4" VerticalAlignment="Center" Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"/>
+                <ContentPresenter IsHitTestVisible="False" Margin="9,4,30,4" VerticalAlignment="Center" HorizontalAlignment="Stretch" Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"/>
                 <Border x:Name="ComboFocus" BorderBrush="{DynamicResource OpsisFocusBrush}" BorderThickness="2" CornerRadius="7" IsHitTestVisible="False" Visibility="Collapsed"/>
                 <Popup x:Name="PART_Popup" Placement="Bottom" IsOpen="{Binding IsDropDownOpen,Mode=TwoWay,RelativeSource={RelativeSource TemplatedParent}}" AllowsTransparency="True" Focusable="False" PopupAnimation="None">
                   <Border x:Name="PopupChrome" Background="{DynamicResource OpsisSurfaceBrush}" BorderBrush="{DynamicResource OpsisBorderBrush}" BorderThickness="1" CornerRadius="5" Padding="3" MinWidth="{Binding ActualWidth,RelativeSource={RelativeSource TemplatedParent}}" MaxHeight="{TemplateBinding MaxDropDownHeight}">
-                    <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
                       <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
                     </ScrollViewer>
                   </Border>
