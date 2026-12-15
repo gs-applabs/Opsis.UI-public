@@ -22,7 +22,7 @@ def path_fields(width, height, path):
     """Project pixels onto an ordered polyline, returning arc and signed cross distance."""
     if type(width) is not int or type(height) is not int or not 1<=width<=3840 or not 1<=height<=2160:
         raise ValueError('invalid water workspace')
-    points = np.asarray(path,dtype=float)
+    points = np.array(path,dtype=float,copy=True)
     if (points.ndim!=2 or points.shape[1]!=2 or not 2<=len(points)<=16
         or not np.isfinite(points).all() or np.any((points<0)|(points>1))):
         raise ValueError('water path requires 2..16 normalized XY points')
