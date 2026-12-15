@@ -38,13 +38,13 @@ def assign_uvs(base_coords, used, coat_coords):
     return coords,result
 
 
-def spatial_uniform(base, factor, roughness, slots, normal_scale, imported):
+def spatial_uniform(base, factor, roughness, slots, normal_scale, imported, base_imported=False):
     if (len(slots)!=3 or any(type(i) is not int or not -1<=i<8 for i in slots)
-        or type(imported) is not bool or not np.isfinite(normal_scale)
+        or type(imported) is not bool or type(base_imported) is not bool or not np.isfinite(normal_scale)
         or abs(normal_scale)>np.finfo(np.float32).max or (imported and slots[2]<0)):
         raise ValueError('invalid spatial clearcoat payload')
     uniform=scalar_uniform(base,factor,roughness)
-    uniform[7]=float(imported)
+    uniform[7]=float(imported)+2.*float(base_imported)
     return np.concatenate([uniform,np.array([*slots,normal_scale],np.float32)])
 
 
@@ -86,7 +86,7 @@ fn shade(i:Out)->Targets {
     replace_once('   let coat_normal=n;', '''   var coat_normal=n;
    if material_specular.coat_uv_slots.z>=0.0 {
       var ct=vec3<f32>(0.0);var cb=vec3<f32>(0.0);
-      if material_specular.flags.w>0.5 && abs(i.tangent.w)>0.5 {
+      if (material_specular.flags.w==1.0 || material_specular.flags.w==3.0) && abs(i.tangent.w)>0.5 {
         ct=safe_unit(i.tangent.xyz-n*dot(n,i.tangent.xyz));
         cb=safe_unit(cross(n,ct))*select(-1.0,1.0,i.tangent.w>0.0)*sign;
       } else if abs(cdet)>0.00000001 {
@@ -101,6 +101,7 @@ fn shade(i:Out)->Targets {
          coat_normal=safe_unit(ct*coat_mapped.x*scale+cb*coat_mapped.y*scale+n*coat_mapped.z);
       }
    }''')
+    replace_once('if abs(i.tangent.w)>0.5 && i.extra.z!=0.0 {','if material_specular.flags.w>=2.0 && abs(i.tangent.w)>0.5 && i.extra.z!=0.0 {')
     replace_once('if material_specular.flags.y>0.0 {','if coat_strength>0.0 {')
     replace_once('scalar_clearcoat(base_lit,coat_normal,v,l,h,material_specular.flags.y,material_specular.flags.z,visibility,ao)',
                  'scalar_clearcoat(base_lit,coat_normal,v,l,h,coat_strength,coat_roughness,visibility,ao)')
