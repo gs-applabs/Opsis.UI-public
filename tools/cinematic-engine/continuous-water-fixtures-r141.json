@@ -1,0 +1,156 @@
+{
+  "schema": 1,
+  "scope": "Bounded native diagnostic specifications. No production or periodicity approval.",
+  "fixtures": {
+    "faucet": {
+      "kind": "liquid",
+      "frames": 48,
+      "resolution": 32,
+      "source": {
+        "center": [
+          0,
+          0,
+          1.3
+        ],
+        "size": [
+          0.5,
+          0.5,
+          0.5
+        ]
+      },
+      "obstacle": {
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "size": [
+          0.8,
+          0.8,
+          0.2
+        ]
+      },
+      "liquid_flow": {
+        "velocity": [
+          0,
+          0,
+          -2.5
+        ],
+        "drains": [
+          {
+            "center": [
+              0,
+              0,
+              -1.5
+            ],
+            "size": [
+              2,
+              2,
+              0.4
+            ]
+          }
+        ]
+      }
+    },
+    "river": {
+      "kind": "liquid",
+      "frames": 48,
+      "resolution": 32,
+      "source": {
+        "center": [
+          -1.6,
+          0,
+          -0.8
+        ],
+        "size": [
+          0.5,
+          1.4,
+          0.5
+        ]
+      },
+      "obstacle": {
+        "center": [
+          0,
+          0,
+          -1.5
+        ],
+        "size": [
+          2.2,
+          2,
+          0.3
+        ]
+      },
+      "liquid_flow": {
+        "velocity": [
+          1.5,
+          0,
+          0
+        ],
+        "drains": [
+          {
+            "center": [
+              1.55,
+              0,
+              -0.8
+            ],
+            "size": [
+              0.6,
+              2,
+              0.8
+            ]
+          }
+        ]
+      }
+    },
+    "waterfall": {
+      "kind": "liquid",
+      "frames": 60,
+      "resolution": 32,
+      "source": {
+        "center": [
+          0,
+          -0.5,
+          1.35
+        ],
+        "size": [
+          1.4,
+          0.4,
+          0.4
+        ]
+      },
+      "obstacle": {
+        "center": [
+          0,
+          0,
+          -0.6
+        ],
+        "size": [
+          1.4,
+          1,
+          0.4
+        ]
+      },
+      "liquid_flow": {
+        "velocity": [
+          0,
+          0.8,
+          -3
+        ],
+        "drains": [
+          {
+            "center": [
+              0,
+              0,
+              -1.6
+            ],
+            "size": [
+              3,
+              3,
+              0.4
+            ]
+          }
+        ]
+      }
+    }
+  }
+}
