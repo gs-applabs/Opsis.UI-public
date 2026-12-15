@@ -110,7 +110,7 @@ def batches(scene,far=1000.,per_pixel=False,include_specular=False,include_maps=
         if not include_specular and (m.specular_factor!=1 or not np.array_equal(m.specular_color,[1,1,1])):raise ValueError('request specular payload explicitly')
         if include_maps:
             uv_extra=pack_uv(coords[6],coords[7]);uniform=material_uniform(m.ior,m.specular_factor,m.specular_color,mapped)
-            if include_spatial_coat:uniform=spatial_uniform(uniform,coat_factor,coat_roughness,coat_slots,m.clearcoat_normal_scale,coat_imported)
+            if include_spatial_coat:uniform=spatial_uniform(uniform,coat_factor,coat_roughness,coat_slots,m.clearcoat_normal_scale,coat_imported,bool(imported))
             elif include_clearcoat:uniform=scalar_uniform(uniform,coat_factor,coat_roughness)
             budget+=uv_extra.nbytes+uniform.nbytes
             if budget>256*1024**2:raise ValueError("specular geometry budget exceeded")
