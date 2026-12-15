@@ -5076,5 +5076,23 @@
     "milestoneClosure": false,
     "implemented": 55,
     "total": 75
+  },
+  "r145_inference_evidence": {
+    "scope": "CE09/CE14 source extension: actual LTX per-step evidence contract, not physical inference",
+    "branch": "chatgpt/cinematic-code-first-r135",
+    "sourceHead": "0e47489d13e0dc70a1f41f2dc887a9a039749edf",
+    "implementation": "Enforce ordered GPU denoising callbacks for every requested step, explicit selected device identity, measured PyTorch allocator peak/reserved bytes, native RGB frame hashes and reject static or invalid outputs. Optional external SHA256 manifest pin; reviewed QA worker passes its pin. Revalidate exact snapshot after generation, before unapproved draft publication; reject output inside model snapshot.",
+    "localTests": {
+      "pass": 6,
+      "total": 6,
+      "scope": "Synthetic device objects and tiny PIL frames; no GPU or inference",
+      "sourceBlob": "6d237efae149b97a000e94e869cb4b4cd76f37cb",
+      "testBlob": "c2e3eaa7d991656b065a4a055cbb5a897256c518",
+      "exactBlobsVerified": true
+    },
+    "remaining": "Actual reviewed LTX/other model and ROCm runtime, native inference and production media; exact full pipeline regression not executed locally. Allocator peak is not total physical VRAM. No milestone closure.",
+    "milestoneClosure": false,
+    "implemented": 55,
+    "total": 75
   }
 }
