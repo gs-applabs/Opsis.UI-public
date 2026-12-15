@@ -22,6 +22,8 @@ class SpatialCoatTests(unittest.TestCase):
         q=spatial_uniform(base,.8,.6,[3,4,5],.75,True)
         np.testing.assert_allclose(q[5:],[.8,.6,1,3,4,5,.75])
         self.assertEqual(q.nbytes,48)
+        self.assertEqual(spatial_uniform(base,.8,.6,[3,4,5],.75,True,True)[7],3)
+        self.assertEqual(spatial_uniform(base,.8,.6,[3,4,-1],1.,False,True)[7],2)
         with self.assertRaises(ValueError):spatial_uniform(base,.8,.6,[3,4,-1],1.,True)
     def test_shader_contract(self):
         shader=extend_spatial_shader(SHADER)
@@ -29,6 +31,7 @@ class SpatialCoatTests(unittest.TestCase):
             self.assertIn(t,shader)
         self.assertIn('if coat_strength>0.0',shader)
         self.assertNotIn('coat_uv_slots',SHADER)
+        self.assertIn('material_specular.flags.w>=2.0 && abs(i.tangent.w)',shader)
     def test_batches_real_maps(self):
         s=PBRScene(64,64,50,shadow_size=32)
         strength=np.array([[[0.,1.,1.],[1.,1.,1.]]])
