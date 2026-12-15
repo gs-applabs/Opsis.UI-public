@@ -67,10 +67,10 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 45
     env:
-      HOST_REF: ${{ github.ref == 'refs/heads/main' && '7a3ae78d83dadf8e4c223757dca3f047c09b09d0' || '8f36a955e869d2f5c685fe6c02c8664eeb984eaf' }}
-      HOST_VERSION: ${{ github.ref == 'refs/heads/main' && '3.6.0.3800' || '3.6.0.3750' }}
-      CRAWLER_REF: ${{ github.ref == 'refs/heads/main' && '54974368fa06c7240112d518d349fe32b308fa29' || '0211aeae97ecd9612c1621e9eff3c84e3c479646' }}
-      CHRONIKOLOGIO_REF: ${{ github.ref == 'refs/heads/main' && 'b1c8fe2a92694e5328b6bf022312e9e2f817441e' || 'd54255bd5e8fafbc73fce314b16e97b98b406d04' }}
+      HOST_REF: c0bd25e0b6cf7e4474b76fab7b86e961d87db363
+      HOST_VERSION: '3.6.0.3800'
+      CRAWLER_REF: d15a2aaebf49a1edf519e3939d1fb7d1d4264b43
+      CHRONIKOLOGIO_REF: 3aab31e246e6c1c08b81f796753551b5a0b8785c
     steps:
       - uses: actions/download-artifact@v8
         with:
