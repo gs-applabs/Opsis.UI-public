@@ -5019,5 +5019,45 @@
     "milestoneClosure": false,
     "implemented": 55,
     "total": 75
+  },
+  "r142_r143_water_optics": {
+    "scope": "CE03/CE11 source extension; existing CE05 optics acceptance unchanged",
+    "branch": "chatgpt/cinematic-code-first-r135",
+    "sourceHead": "4c1c793eec3b274884288e6483bea86e1b74cc1f",
+    "passes": [
+      {
+        "id": "R142",
+        "commit": "eb4f69975ec99b174e61a74973a0c98975d5db77",
+        "implementation": "Named-flow optical plates, Fresnel/Snell, depth absorption, approximate distortion/reflection, bounded caustic proxy, linear-light composition",
+        "tests": {
+          "passed": 6,
+          "total": 6,
+          "sourceBlob": "7def3dda1d5a6e52a9abbd56bb7b3eeb94684265",
+          "testBlob": "f24605ae347c09603888737e5c4921662ca45b0a"
+        }
+      },
+      {
+        "id": "R143",
+        "commit": "ae084c64488d2e8292642cfce6de602cd4be2e0f",
+        "implementation": "Masked stationary obstacle wake, downstream paired bands and foam along existing flow arc/cross coordinates",
+        "tests": {
+          "passed": 5,
+          "total": 5,
+          "sourceBlob": "c5dd959758361149e422e77ea1601ded9b0e8410",
+          "testBlob": "20d49921ff879243103a9d548ea4fb97188302d7"
+        }
+      }
+    ],
+    "localEvidence": "11/11 synthetic helper tests passed, exact local Git blobs verified; integrated PlateScene regression authored but unexecuted",
+    "files": 6,
+    "changes": {
+      "added": 284,
+      "removed": 1
+    },
+    "remaining": "Actual fluid/solid physics, true 3D optics, full PlateScene run, combined ROI/resource 1080p/4K evaluation, production visual/physical acceptance. No new milestone credit.",
+    "milestoneClosure": false,
+    "implemented": 55,
+    "total": 75,
+    "evidence": "docs/cinematic-engine/R142-R143-WATER-OPTICS.md"
   }
 }
