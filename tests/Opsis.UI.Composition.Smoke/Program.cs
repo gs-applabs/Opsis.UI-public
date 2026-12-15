@@ -85,6 +85,37 @@ internal static class Program
             Check(snapshots == before + 1, "same-HWND release discards stale callback without losing fresh sync");
             Check(!binding.Active && renderer.PaneCount == 0, "inactive binding owns no pane");
         }
+        // A stale active snapshot must never admit a new backdrop after live policy changes.
+        try
+        {
+            Opsis.UI.GlassEnvironment.HighContrastOverride = () => false;
+            Opsis.UI.GlassEnvironment.TransparencyEnabledOverride = () => true;
+            Opsis.UI.GlassEnvironment.MachineTierOverride = () => Opsis.UI.GlassTier.High;
+            Opsis.UI.GlassEnvironment.RuntimeLimitsProvider = () => new();
+            var cached = Opsis.UI.GlassState.Resolve(Opsis.UI.GlassSettings.CreateSignature());
+            using var form = new Form { ShowInTaskbar = false, StartPosition = FormStartPosition.Manual, Location = new Point(40, 40), Size = new Size(200, 120) };
+            using var binding = new CompositionPaneBinding(form, renderer, () => cached, _ => style, () => true);
+            form.Show();
+            Check(binding.Sync(), "visible fixture admits supported glass");
+            using var frame = new Bitmap(64, 64);
+            Check(binding.SubmitBackdrop(frame), "visible fixture admits backdrop");
+            Opsis.UI.GlassEnvironment.HighContrastOverride = () => true;
+            Check(!binding.SubmitBackdrop(frame), "live high contrast rejects stale active snapshot");
+            Check(!binding.Active && renderer.PaneCount == 0 && renderer.Diagnostics.BackdropPixels == 0,
+                "high contrast releases pane and backdrop accounting");
+            Opsis.UI.GlassEnvironment.HighContrastOverride = () => false;
+            Check(binding.Sync(), "visible fixture restores after high contrast");
+            Opsis.UI.GlassEnvironment.TransparencyEnabledOverride = () => false;
+            Check(!binding.SubmitBackdrop(frame) && !binding.Active && renderer.PaneCount == 0,
+                "live transparency opt-out rejects stale active snapshot");
+        }
+        finally
+        {
+            Opsis.UI.GlassEnvironment.HighContrastOverride = oldContrast;
+            Opsis.UI.GlassEnvironment.TransparencyEnabledOverride = oldTransparency;
+            Opsis.UI.GlassEnvironment.RuntimeLimitsProvider = oldLimits;
+            Opsis.UI.GlassEnvironment.MachineTierOverride = oldTier;
+        }
         Check(renderer.TryRecover(), "healthy recovery is a no-op");
         renderer.Dispose();
         Check(!renderer.TryRecover(), "disposed device cannot resurrect");

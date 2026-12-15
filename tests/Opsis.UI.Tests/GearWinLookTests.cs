@@ -261,6 +261,42 @@ public class GearWinLookTests
     }
 
     [Fact]
+    public void HighContrastButtonsAndComboUseSystemSurfaces()
+    {
+        With(false, true, () =>
+        {
+            using var button = new Btn { Text = "Apply", Kind = ButtonKind.Primary, AutoSize = false, Size = new Size(140, 36) };
+            using var combo = new FlatComboBox { Size = new Size(140, 36), Top = 45 };
+            combo.SetItems(new[] { "One", "Two" });
+            using var form = Sta.Host(button, combo);
+            using var b = Sta.Render(button);
+            using var d = Sta.Render(combo);
+            Assert.Equal(SystemColors.Highlight.ToArgb(), b.GetPixel(b.Width / 2, 4).ToArgb());
+            Assert.Equal(SystemColors.Window.ToArgb(), d.GetPixel(d.Width / 2, 4).ToArgb());
+        });
+    }
+
+    [Fact]
+    public void RunningAnimationsSettleWhenMotionPolicyChanges()
+    {
+        With(true, false, () =>
+        {
+            var finite = new Tween();
+            var loop = new Tween();
+            finite.To(1f, 150);
+            loop.Loop(800, true, .2f);
+            OpsisMotion.Step(40);
+            OpsisMotion.EnabledOverride = false;
+            OpsisMotion.Step(16);
+            Assert.Equal(1f, finite.Value);
+            Assert.Equal(.2f, loop.Value);
+            Assert.False(finite.Running);
+            Assert.False(loop.Running);
+            Assert.Equal(0, OpsisMotion.ActiveCount);
+        });
+    }
+
+    [Fact]
     public void SharedForegroundRemainsReadableAcrossPalettesAndHover()
     {
         With(false, false, () =>

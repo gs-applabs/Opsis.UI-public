@@ -174,12 +174,16 @@ public class FlatComboBox : Panel, IScaledControl
         var rtl = RightToLeft == RightToLeft.Yes;
         var scale = ScaleFactor;
         var radius = FlatDraw.Radius((int)Math.Round(7 * scale), scale);
+        var highContrast = OpsisTokens.HighContrast;
+        var fill = highContrast ? SystemColors.Window : open || hot ? FlatDraw.SurfaceHover : t.Surface;
+        var foreground = highContrast ? (Enabled ? SystemColors.WindowText : SystemColors.GrayText)
+            : Enabled ? FlatDraw.ReadableForeground(t.Text, fill) : t.TextMuted;
 
         var rect = new Rectangle(0, 0, Width - 1, Height - 1);
         using (var path = FlatDraw.Rounded(rect, radius))
         {
-            FlatDraw.FillSurface(g, path, rect, open || hot ? FlatDraw.SurfaceHover : t.Surface);
-            using var pen = new Pen(open ? t.Accent : t.Border);
+            FlatDraw.FillSurface(g, path, rect, fill);
+            using var pen = new Pen(highContrast ? foreground : open ? t.Accent : t.Border);
             g.DrawPath(pen, path);
             FlatDraw.GlassRim(g, path, rect);
         }
@@ -199,13 +203,14 @@ public class FlatComboBox : Panel, IScaledControl
         var text = SelectedItem ?? "";
         var flags = TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine;
         if (rtl) flags |= TextFormatFlags.RightToLeft | TextFormatFlags.Right;
-        TextRenderer.DrawText(g, text, Font, new Rectangle(textX, 0, textWidth, Height), Enabled ? t.Text : t.TextMuted, flags);
+        TextRenderer.DrawText(g, text, Font, new Rectangle(textX, 0, textWidth, Height), foreground, flags);
 
-        using var chevron = new Pen(t.TextMuted, Math.Max(1.6f, 1.6f * scale)) { StartCap = LineCap.Round, EndCap = LineCap.Round };
+        using var chevron = new Pen(highContrast ? foreground : FlatDraw.ReadableForeground(t.TextMuted, fill, 3), Math.Max(1.6f, 1.6f * scale)) { StartCap = LineCap.Round, EndCap = LineCap.Round };
         float cx = rtl ? 18 * scale : Width - 18 * scale, cy = Height / 2f - 1.5f;
         var arm = 4 * scale;
         g.DrawLines(chevron, new[] { new PointF(cx - arm, cy - arm / 2), new PointF(cx, cy + arm / 2), new PointF(cx + arm, cy - arm / 2) });
-        if (Focused && ShowFocusCues) FlatDraw.FocusRing(g, rect, radius);
+        if (Focused && ShowFocusCues)
+            FlatDraw.FocusRing(g, rect, radius, FlatDraw.ReadableForeground(highContrast ? foreground : t.Accent, fill, 3), Math.Max(2f, 2f * scale));
     }
 }
 
@@ -233,6 +238,12 @@ public class FlatMenuRenderer : ToolStripProfessionalRenderer
 
     protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
     {
+        if (OpsisTokens.HighContrast)
+        {
+            e.TextColor = !e.Item.Enabled ? SystemColors.GrayText : e.Item.Selected ? SystemColors.HighlightText : SystemColors.WindowText;
+            base.OnRenderItemText(e);
+            return;
+        }
         var t = OpsisTheme.Current;
         e.TextColor = !e.Item.Enabled ? t.TextMuted : e.Item.Selected && e.Item is ToolStripMenuItem
             ? FlatDraw.ReadableForeground(t.Accent, FlatDraw.SurfaceHover)
@@ -242,7 +253,7 @@ public class FlatMenuRenderer : ToolStripProfessionalRenderer
 
     protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e)
     {
-        using var pen = new Pen(OpsisTheme.Current.Border);
+        using var pen = new Pen(OpsisTokens.HighContrast ? SystemColors.WindowText : OpsisTheme.Current.Border);
         e.Graphics.DrawRectangle(pen, 0, 0, e.ToolStrip.Width - 1, e.ToolStrip.Height - 1);
     }
 
@@ -252,7 +263,9 @@ public class FlatMenuRenderer : ToolStripProfessionalRenderer
         g.SmoothingMode = SmoothingMode.AntiAlias;
         var theme = OpsisTheme.Current;
         var surface = e.Item.Selected ? FlatDraw.SurfaceHover : theme.Surface;
-        using var pen = new Pen(FlatDraw.ReadableForeground(theme.Accent, surface, 3), 2f) { StartCap = LineCap.Round, EndCap = LineCap.Round };
+        var check = OpsisTokens.HighContrast ? (e.Item.Selected ? SystemColors.HighlightText : SystemColors.WindowText)
+            : FlatDraw.ReadableForeground(theme.Accent, surface, 3);
+        using var pen = new Pen(check, 2f) { StartCap = LineCap.Round, EndCap = LineCap.Round };
         var r = e.ImageRectangle;
         g.DrawLines(pen, new[] { new PointF(r.Left + 2, r.Top + r.Height / 2f), new PointF(r.Left + r.Width / 2.5f, r.Bottom - 3), new PointF(r.Right - 2, r.Top + 2) });
     }
@@ -260,16 +273,19 @@ public class FlatMenuRenderer : ToolStripProfessionalRenderer
     private sealed class FlatColors : ProfessionalColorTable
     {
         private static IOpsisTheme T => OpsisTheme.Current;
-        public override Color MenuItemSelected => FlatDraw.SurfaceHover;
-        public override Color MenuItemSelectedGradientBegin => FlatDraw.SurfaceHover;
-        public override Color MenuItemSelectedGradientEnd => FlatDraw.SurfaceHover;
-        public override Color MenuItemBorder => FlatDraw.SurfaceHover;
-        public override Color MenuBorder => T.Border;
-        public override Color ToolStripDropDownBackground => T.Surface;
-        public override Color ImageMarginGradientBegin => T.Surface;
-        public override Color ImageMarginGradientMiddle => T.Surface;
-        public override Color ImageMarginGradientEnd => T.Surface;
-        public override Color SeparatorDark => T.Border;
-        public override Color SeparatorLight => T.Border;
+        private static Color Surface => OpsisTokens.HighContrast ? SystemColors.Window : T.Surface;
+        private static Color Border => OpsisTokens.HighContrast ? SystemColors.WindowText : T.Border;
+        private static Color Selected => OpsisTokens.HighContrast ? SystemColors.Highlight : FlatDraw.SurfaceHover;
+        public override Color MenuItemSelected => Selected;
+        public override Color MenuItemSelectedGradientBegin => Selected;
+        public override Color MenuItemSelectedGradientEnd => Selected;
+        public override Color MenuItemBorder => Selected;
+        public override Color MenuBorder => Border;
+        public override Color ToolStripDropDownBackground => Surface;
+        public override Color ImageMarginGradientBegin => Surface;
+        public override Color ImageMarginGradientMiddle => Surface;
+        public override Color ImageMarginGradientEnd => Surface;
+        public override Color SeparatorDark => Border;
+        public override Color SeparatorLight => Border;
     }
 }

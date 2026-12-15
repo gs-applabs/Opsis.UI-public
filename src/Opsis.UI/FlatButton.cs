@@ -93,24 +93,32 @@ public class FlatButton : Button, IScaledControl
         var rect = new Rectangle(0, 0, Width - 1, Height - 1);
         using var path = FlatDraw.Rounded(rect, Math.Min(Height / 2, FlatDraw.Radius(Height / 2, ScaleFactor)));
         var filled = kind != ButtonKind.Secondary;
-        var h = hover.Value;
+        var highContrast = OpsisTokens.HighContrast;
+        var h = highContrast ? 0f : hover.Value;
         var baseFill = kind == ButtonKind.Danger ? OpsisTokens.Danger(t) : t.Accent;
         var fill = filled ? FlatDraw.Blend(baseFill, Color.White, 0.15 * h) : FlatDraw.Blend(t.Surface, FlatDraw.SurfaceHover, h);
-        if (Enabled && !filled) FlatDraw.FillSurface(g, path, rect, fill);
-        else { using var brush = new SolidBrush(Enabled ? fill : t.Surface); g.FillPath(brush, path); }
-        if (!filled)
+        if (highContrast)
+            fill = Enabled && filled ? SystemColors.Highlight : SystemColors.Window;
+        else if (!Enabled) fill = t.Surface;
+        if (Enabled && !filled && !highContrast) FlatDraw.FillSurface(g, path, rect, fill);
+        else { using var brush = new SolidBrush(fill); g.FillPath(brush, path); }
+        if (!filled || highContrast)
         {
-            using var pen = new Pen(Enabled ? FlatDraw.Blend(t.Border, t.Accent, h) : t.Border);
+            var outline = highContrast ? (Enabled ? SystemColors.WindowText : SystemColors.GrayText)
+                : Enabled ? FlatDraw.Blend(t.Border, t.Accent, h) : t.Border;
+            using var pen = new Pen(outline);
             g.DrawPath(pen, path);
         }
         if (Enabled) FlatDraw.GlassRim(g, path, rect);
         var color = !Enabled ? t.TextMuted : filled
             ? FlatDraw.ReadableForeground(kind == ButtonKind.Danger ? OpsisTokens.OnStatus(baseFill) : t.OnAccent, fill)
             : FlatDraw.ReadableForeground(t.Text, fill);
+        if (highContrast)
+            color = !Enabled ? SystemColors.GrayText : filled ? SystemColors.HighlightText : SystemColors.WindowText;
         var flags = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine;
         if (RightToLeft == RightToLeft.Yes) flags |= TextFormatFlags.RightToLeft;
         TextRenderer.DrawText(g, Text, Font, rect, color, flags);
         if (Focused && ShowFocusCues)
-            FlatDraw.FocusRing(g, rect, Height / 2, FlatDraw.ReadableForeground(t.Accent, fill, 3), Math.Max(2f, 2f * ScaleFactor));
+            FlatDraw.FocusRing(g, rect, Height / 2, FlatDraw.ReadableForeground(highContrast ? color : t.Accent, fill, 3), Math.Max(2f, 2f * ScaleFactor));
     }
 }
