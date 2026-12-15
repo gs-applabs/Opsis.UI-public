@@ -104,10 +104,9 @@ class GLBPBR(GLBMotion):
         if 'NORMAL' in a:
             n=self.morphed_attribute(node_index,t,primitive_index,animation,'NORMAL');world=self.pose(t,animation)
             if 'skin' in node:
-                skin=self.doc['skins'][node['skin']];joints=skin['joints'];ib=self.accessor(skin['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1) if 'inverseBindMatrices' in skin else np.repeat(np.eye(4)[None],len(joints),axis=0);mats=world[joints]@ib
-                ji=self.accessor(a['JOINTS_0']).astype(int);wt=self.accessor(a['WEIGHTS_0']).astype(float);wt/=wt.sum(1,keepdims=True)
-                # Inverse transpose of per-vertex blended linear transform.
-                blend=np.einsum('nkij,nk->nij',mats[ji,:,:],wt)[:,:3,:3];normals=unit(np.einsum('nji,nj->ni',np.linalg.pinv(blend),n))
+                # The identical eight-weight blend drives positions, normals and tangents.
+                blend=self.skin_blend(node_index,a,world,len(v))[:,:3,:3]
+                normals=unit(np.einsum('nji,nj->ni',np.linalg.pinv(blend),n))
             else:
                 blend=world[node_index,:3,:3];normals=unit(n@np.linalg.pinv(blend))
         if 'TANGENT' in a:
