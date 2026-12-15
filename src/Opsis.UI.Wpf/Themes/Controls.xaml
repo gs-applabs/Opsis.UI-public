@@ -456,4 +456,19 @@
   <Style x:Key="OpsisWpfHyperlink" TargetType="Hyperlink">
     <Setter Property="Foreground" Value="{DynamicResource OpsisAccentBrush}"/>
   </Style>
+  <!-- Opt-in reading hierarchy; no implicit styles or font-family overrides. -->
+  <Style x:Key="OpsisWpfPageHeading" TargetType="TextBlock" BasedOn="{StaticResource OpsisWpfTextBlock}">
+    <Setter Property="FontSize" Value="24"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="TextWrapping" Value="Wrap"/>
+  </Style>
+  <Style x:Key="OpsisWpfSectionHeading" TargetType="TextBlock" BasedOn="{StaticResource OpsisWpfTextBlock}">
+    <Setter Property="FontSize" Value="18"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="TextWrapping" Value="Wrap"/>
+  </Style>
+  <Style x:Key="OpsisWpfSupportingText" TargetType="TextBlock" BasedOn="{StaticResource OpsisWpfMutedText}">
+    <Setter Property="TextWrapping" Value="Wrap"/>
+    <Setter Property="LineHeight" Value="20"/>
+  </Style>
 </ResourceDictionary>
