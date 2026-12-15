@@ -4,8 +4,10 @@ import io
 import json
 import re
 import sys
+import runpy
 import zipfile
 from pathlib import Path
+from ui_version import ROOT, version
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
@@ -33,14 +35,15 @@ def package(root, source, win_run, wpf_run, composition_run, license_path, dest)
     if not all(re.fullmatch(r"[1-9][0-9]*", r) for r in (win_run, wpf_run, composition_run)):
         raise ValueError("Invalid workflow run")
     root, dest = Path(root), Path(dest)
+    product = version()
     wm = json.loads(one(root / "winforms", "manifest.json"))
     core = one(root / "winforms", "Opsis.UI.dll")
-    if wm["source"] != source or str(wm["run"]) != win_run or wm["version"] != "0.7.0" or wm["assemblyVersion"] != "0.1.0.0" or wm["sha256"].lower() != sha(core):
+    if wm["source"] != source or str(wm["run"]) != win_run or wm["version"] != product or wm["assemblyVersion"] != "0.1.0.0" or wm["sha256"].lower() != sha(core):
         raise ValueError("Wrong WinForms artifact")
     c_names = ["Opsis.UI.dll", "Opsis.UI.Composition.dll", "Opsis.UI.Composition.Native.dll"]
-    comp = checked_zip(root / "composition", "Opsis.UI-0.7.0-composition-candidate.zip", c_names + ["LICENSE", "composition-manifest.json"])
+    comp = checked_zip(root / "composition", f"Opsis.UI-{product}-composition-candidate.zip", c_names + ["LICENSE", "composition-manifest.json"])
     cm = json.loads(comp["composition-manifest.json"])
-    if cm["source"] != source or cm["version"] != "0.7.0" or comp["Opsis.UI.dll"] != core:
+    if cm["source"] != source or cm["version"] != product or comp["Opsis.UI.dll"] != core:
         raise ValueError("Different canonical WinForms DLL in Composition")
     host = json.loads(one(root / "host", "provider-identity.json"))
     if host["source"] != source or host["hostVersion"] != "3.6.0.3800":
@@ -48,9 +51,9 @@ def package(root, source, win_run, wpf_run, composition_run, license_path, dest)
     for name in c_names:
         if sha(comp[name]) != cm["files"][name].lower() or sha(comp[name]) != host["files"][name].lower():
             raise ValueError(f"Different tested binary: {name}")
-    wp = checked_zip(root / "wpf", "Opsis.UI.Wpf-0.6.1-net11-reproducible.zip", ["LICENSE", "Opsis.UI.Wpf.dll", "Opsis.UI.Wpf.dll.sha256", "manifest.json"])
+    wp = checked_zip(root / "wpf", f"Opsis.UI.Wpf-{product}-net11-reproducible.zip", ["LICENSE", "Opsis.UI.Wpf.dll", "Opsis.UI.Wpf.dll.sha256", "manifest.json"])
     pm = json.loads(wp["manifest.json"])
-    if pm["source"] != source or pm["version"] != "0.6.1" or pm["assemblyVersion"] != "0.6.1.0" or pm["sha256"].lower() != sha(wp["Opsis.UI.Wpf.dll"]):
+    if pm["source"] != source or pm["version"] != product or pm["fileVersion"] != product+".0" or pm["assemblyVersion"] != "0.6.1.0" or pm["sha256"].lower() != sha(wp["Opsis.UI.Wpf.dll"]):
         raise ValueError("Wrong WPF artifact")
     if wp["Opsis.UI.Wpf.dll.sha256"].decode("ascii").split() != [sha(wp["Opsis.UI.Wpf.dll"]), "Opsis.UI.Wpf.dll"]:
         raise ValueError("Wrong WPF DLL checksum")
@@ -60,13 +63,21 @@ def package(root, source, win_run, wpf_run, composition_run, license_path, dest)
     files = {name: comp[name] for name in c_names}
     files["Opsis.UI.Wpf.dll"] = wp["Opsis.UI.Wpf.dll"]
     files["LICENSE"] = license_bytes
-    manifest = dict(schema=1, source=source, version="0.7.0", wpfVersion="0.6.1",
+    # Include the exact generated design adapters, not a second hand-maintained CSS copy.
+    exports = runpy.run_path(str(ROOT / "tools/export-ui6-tokens.py"))["outputs"]()
+    for path, content in exports.items():
+        data = path.read_bytes()
+        if path.read_text(encoding="utf-8") != content:
+            raise ValueError(f"Stale design export: {path}")
+        files[path.relative_to(ROOT).as_posix()] = content.encode("utf-8")
+    manifest = dict(schema=1, source=source, version=product, wpfVersion=product,
+                    wpfAssemblyVersion="0.6.1.0", designVersion=product,
                     runs=dict(winforms=win_run, wpf=wpf_run, composition=composition_run),
                     hostSource=host["hostSource"], files={name:sha(data) for name,data in files.items()},
                     status="development-candidate-not-release", physicalAcceptance="NOT_TESTED")
     files["manifest.json"] = (json.dumps(manifest, sort_keys=True, indent=2) + "\n").encode()
     dest.mkdir(parents=True, exist_ok=True)
-    target = dest / "Opsis.UI-unified-0.7.0-development.zip"
+    target = dest / f"Opsis.UI-unified-{product}-development.zip"
     with zipfile.ZipFile(target, "w", compression=zipfile.ZIP_STORED) as out:
         for name, value in sorted(files.items()):
             info = zipfile.ZipInfo(name, date_time=(1980,1,1,0,0,0))
