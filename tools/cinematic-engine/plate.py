@@ -16,6 +16,8 @@ class PlateScene:
         self.renderer_transparency=self.spec.get("renderer_transparency","planar")
         self.renderer_fragment_capacity=self.spec.get("renderer_fragment_capacity",8)
         if self.renderer_transparency not in ("planar","per-pixel") or type(self.renderer_fragment_capacity) is not int or not 1<=self.renderer_fragment_capacity<=16 or (self.renderer_backend=="cpu" and self.renderer_transparency!="planar"):raise ValueError("invalid renderer transparency selection")
+        self.renderer_spatial_clearcoat=self.spec.get('renderer_spatial_clearcoat',False)
+        if type(self.renderer_spatial_clearcoat) is not bool or (self.renderer_spatial_clearcoat and self.renderer_backend=='cpu'):raise ValueError('spatial clearcoat requires explicit Vulkan renderer')
         self.renderer_persistent_device=self.spec.get('renderer_persistent_device',False)
         self.renderer_reuse_materials=self.spec.get('renderer_reuse_materials',False)
         if any(type(x) is not bool for x in (self.renderer_persistent_device,self.renderer_reuse_materials)) or (self.renderer_backend=='cpu' and (self.renderer_persistent_device or self.renderer_reuse_materials)):
@@ -119,7 +121,7 @@ class PlateScene:
                     obj['geometry']=(np.asarray(mesh.vertices),np.asarray(mesh.faces))
                     obj['uv']=getattr(mesh.visual,'uv',None);obj['normals']=np.asarray(mesh.vertex_normals)
                     mat=dict(layer['pbr'])
-                    for key in ('base_texture','mr_texture','normal_texture','occlusion_texture','emissive_texture'):
+                    for key in ('base_texture','mr_texture','normal_texture','occlusion_texture','emissive_texture','clearcoat_texture','clearcoat_roughness_texture','clearcoat_normal_texture'):
                         if key in mat:
                             tex=cv.imread(str(self.checked(mat[key])),cv.IMREAD_COLOR)
                             if tex is None:raise ValueError('cannot decode PBR texture')
@@ -194,6 +196,7 @@ class PlateScene:
         options={}
         if self._render_session is not None:options['session']=self._render_session
         if self.renderer_reuse_materials:options['reuse_materials']=True
+        if self.renderer_spatial_clearcoat:options['enable_spatial_clearcoat']=True
         frame,depth,report=render_scene(group,background,self.renderer_backend,self.renderer_adapter_index,transparency=self.renderer_transparency,capacity=self.renderer_fragment_capacity,**options)
         self.last_renderer_reports.append(report)
         return frame
