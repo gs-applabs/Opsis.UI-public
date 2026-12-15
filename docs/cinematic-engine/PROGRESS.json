@@ -5059,5 +5059,22 @@
     "implemented": 55,
     "total": 75,
     "evidence": "docs/cinematic-engine/R142-R143-WATER-OPTICS.md"
+  },
+  "r144_ncnn_chain": {
+    "scope": "CE07/CE08 actual source extension, not model or GPU acceptance",
+    "branch": "chatgpt/cinematic-code-first-r135",
+    "sourceHead": "9256f39f5c22da1eafcdeedfe061baa43e2b96c9",
+    "implementation": "Existing NCNN sequence pipeline optionally runs RIFE at source resolution and Real-ESRGAN for each source and interpolated midpoint. Full profile restricts 30–60 whole seconds at FHD/UHD60, loop interpolation, no duplicated source endpoint, explicit SHA256 model manifest pins and per-frame multi-stage provenance. Bounded disk/media/deadline and no-clobber publication; old single-stage diagnostic remains.",
+    "localTests": {
+      "pass": 5,
+      "total": 5,
+      "sourceBlob": "85f87407f17f7d782b6ed47502d215473e253894",
+      "testBlob": "c1ac314afc8d8108b93d1ff9a36f48bc18d7783f",
+      "exactBlobsVerified": true
+    },
+    "remaining": "Actual NCNN model acquisition, explicit license review, native Vulkan execution, full sequence runtime and temporal/visual quality evaluation. No approved model or output generated. No GPU or physical milestone credit. Hummingbird I2V separately needs approved isolated code/checkpoint review; do not allow unsafe pickle checkpoint into LTX safe snapshot.",
+    "milestoneClosure": false,
+    "implemented": 55,
+    "total": 75
   }
 }
