@@ -131,13 +131,20 @@ public class FlatComboBox : Panel, IScaledControl
 
         var t = OpsisTheme.Current;
         var itemHeight = TextRenderer.MeasureText("Ag", Font).Height + (int)Math.Round(10 * ScaleFactor);
-        var menu = new ContextMenuStrip { Renderer = new FlatMenuRenderer(), BackColor = t.Surface, Font = Font, ShowImageMargin = icons is not null };
+        var workArea = Screen.FromControl(this).WorkingArea;
+        // Let the native dropdown choose its available vertical space and scrolling.
+        // Fixed height proportional to item count could extend beyond the monitor.
+        var menuWidth = Math.Min(Math.Max(1, Width), Math.Max(1, workArea.Width - 8));
+        var menu = new ContextMenuStrip { Renderer = new FlatMenuRenderer(),
+            BackColor = OpsisTokens.HighContrast ? SystemColors.Window : t.Surface,
+            Font = Font, ShowImageMargin = icons is not null, AutoSize = true,
+            MaximumSize = new Size(Math.Max(1, workArea.Width - 8), Math.Max(1, workArea.Height - 8)) };
         for (var i = 0; i < items.Count; i++)
         {
             var index = i;
             var item = new ToolStripMenuItem(items[i])
             {
-                Checked = index == selected, ForeColor = t.Text, AutoSize = false, Size = new Size(Width, itemHeight)
+                Checked = index == selected, ForeColor = t.Text, AutoSize = false, Size = new Size(menuWidth, itemHeight)
             };
             if (icons is not null && i < icons.Count && icons[i] is { } image) { item.Image = image; item.ImageScaling = ToolStripItemImageScaling.None; }
             // A live refresh may replace/reorder items while the menu is open.
@@ -145,8 +152,7 @@ public class FlatComboBox : Panel, IScaledControl
             item.Click += (_, _) => { if (!IsDisposed && revision == itemRevision) SelectedIndex = index; };
             menu.Items.Add(item);
         }
-        menu.AutoSize = false;
-        menu.Size = new Size(Width, itemHeight * items.Count + 4);
+        menu.MinimumSize = new Size(menuWidth, 0);
         if (RightToLeft == RightToLeft.Yes) menu.RightToLeft = RightToLeft.Yes;
         // No direct Dispose() here: the drop-down is still inside its own closing code when Closed is raised (a re-entrant Dispose crashes).
         // 0.4.0: dispose it AFTER the closing code, otherwise every open leaked a ContextMenuStrip with all its items (window handles).
