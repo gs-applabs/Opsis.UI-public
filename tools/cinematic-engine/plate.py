@@ -134,8 +134,10 @@ class PlateScene:
                 if layer.get('pbr'):
                     if not layer.get('shared_depth') or layer['pbr'] is not True:raise ValueError('animated PBR requires pbr:true and shared_depth:true')
                     from gltf_pbr import GLBPBR
-                    obj['model']=GLBPBR(self.checked(layer['asset']))
-                else:obj['model']=GLBMotion(self.checked(layer['asset']))
+                    obj['model']=GLBPBR(self.checked(layer['asset']),material_variant=layer.get('material_variant'))
+                else:
+                    if 'material_variant' in layer:raise ValueError('material_variant requires animated PBR')
+                    obj['model']=GLBMotion(self.checked(layer['asset']))
                 obj['node']=int(layer['node']);obj['clip_seconds']=float(layer['clip_seconds'])
                 if obj['clip_seconds']<=0:raise ValueError('positive clip_seconds required')
                 obj['position']=np.asarray(layer.get('position',[0,0,4]),float)
