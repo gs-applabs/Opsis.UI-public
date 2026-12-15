@@ -78,6 +78,21 @@ class PlateScene:
                     from water_flow import wheel_motion
                     if obj['effect'].profile!='millrace' or 'id' not in layer:raise ValueError('wheel drive needs named millrace')
                     wheel_motion(layer['wheel_revolutions'],[0,0,1])
+            elif mode=='water_optics':
+                from water_optics import WaterOptics
+                ident=layer.get('water_source')
+                if not isinstance(ident,str) or ident not in water_flows:raise ValueError('water optics requires preceding named flow')
+                drive=water_flows[ident];x,y,bw,bh=drive['roi']
+                mask=cv.cvtColor(self.read(layer['mask'],False),cv.COLOR_BGR2GRAY).astype(np.float32)/255
+                if 'occlusion' in layer:mask*=1-cv.cvtColor(self.read(layer['occlusion'],False),cv.COLOR_BGR2GRAY).astype(np.float32)/255
+                outside=mask.copy();outside[y:y+bh,x:x+bw]=0
+                if np.any(outside>0):raise ValueError('optical mask outside named water ROI')
+                water_area+=bw*bh
+                if water_area>2*w*h:raise ValueError('water optical workspace exceeds scene budget')
+                bottom=self.read(layer['bottom_plate'],False)[y:y+bh,x:x+bw]
+                reflection=self.read(layer['reflection_plate'],False)[y:y+bh,x:x+bw]
+                obj['roi']=drive['roi']
+                obj['effect']=WaterOptics(drive['effect'],mask[y:y+bh,x:x+bw],bottom,reflection,**layer.get('optics',{}))
             elif mode in ('water_spray','water_impact_ripples'):
                 from water_spray import WaterSpray,ImpactRipples
                 ident=layer.get('water_source')
@@ -332,7 +347,7 @@ class PlateScene:
             if mode=='static_mesh':raise ValueError('static_mesh requires shared_depth=true')
             if mode=='motion_fields':
                 l['effect'].apply(f,t,self.d)
-            elif mode in ('water_flow','water_spray','water_impact_ripples'):
+            elif mode in ('water_flow','water_spray','water_impact_ripples','water_optics'):
                 x,y,bw,bh=l['roi'];roi=f[y:y+bh,x:x+bw];roi[:]=l['effect'].apply(roi,t,self.d)
             elif mode in ('volume_smoke','volume_fire') and (l.get('self_shadow',False) or mode=='volume_fire'):
                 from volume import lit_projection
