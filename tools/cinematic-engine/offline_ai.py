@@ -109,8 +109,11 @@ def encode_draft(frames, output, width, height, fps):
         publish_outputs(((temp,output),))
         return {"sha256":digest(output),"width":width,"height":height,"nativeFps":fps,"decodedFrames":len(frames),"durationSeconds":len(frames)/fps,"approved":False,"installerEligible":False,"seamlessLoopCertified":False,"interpolated":False}
 
-def generate(root, manifest, image, prompt, output, width=704, height=512, frames=97, fps=24, steps=30, seed=42, *, gpu_index=None, expected_gpu_name=None):
+def generate(root, manifest, image, prompt, output, width=704, height=512, frames=97, fps=24, steps=30, seed=42, *, gpu_index=None, expected_gpu_name=None, expected_manifest_sha256=None):
     validate_spec(width,height,frames,fps,steps)
+    from ncnn_chain_contract import verify_manifest_pin
+    from ai_inference_evidence import DenoisingEvidence, frame_evidence
+    manifest_sha = verify_manifest_pin(manifest, expected_manifest_sha256)
     model = verify_model(root, manifest)
     info = capabilities(gpu_index=gpu_index,expected_gpu_name=expected_gpu_name)
     if not info["runtimeReady"]:
@@ -121,6 +124,8 @@ def generate(root, manifest, image, prompt, output, width=704, height=512, frame
     if not prompt.strip():
         raise ValueError("prompt required")
     output=Path(output)
+    if output.resolve().is_relative_to(Path(root).resolve()) or output.with_suffix('.json').resolve().is_relative_to(Path(root).resolve()):
+        raise ValueError('draft must be outside model snapshot')
     if output.suffix.lower()!='.webm':raise ValueError('draft must be WebM')
     require_new_paths((output,output.with_suffix('.json')))
     model_bytes=sum((Path(root)/rel).stat().st_size for rel in model['files'] if rel.endswith('.safetensors'))
@@ -138,17 +143,23 @@ def generate(root, manifest, image, prompt, output, width=704, height=512, frame
     index=info['gpuIndex']
     if torch.cuda.get_device_name(index)!=info['gpuName']:
         raise RuntimeError('GPU selection changed before inference')
+    evidence=DenoisingEvidence(index,steps)
     with torch.cuda.device(index):
+        torch.cuda.reset_peak_memory_stats(index)
         pipe = LTXImageToVideoPipeline.from_pretrained(str(Path(root).resolve()), torch_dtype=dtype, local_files_only=True, use_safetensors=True)
         pipe.enable_model_cpu_offload(gpu_id=index)
-        result = pipe(image=source,prompt=prompt,width=width,height=height,num_frames=frames,frame_rate=fps,num_inference_steps=steps,generator=torch.Generator(device="cpu").manual_seed(seed),output_type="pil").frames[0]
+        result = pipe(image=source,prompt=prompt,width=width,height=height,num_frames=frames,frame_rate=fps,num_inference_steps=steps,generator=torch.Generator(device="cpu").manual_seed(seed),output_type="pil",callback_on_step_end=evidence.callback,callback_on_step_end_tensor_inputs=["latents"]).frames[0]
         torch.cuda.synchronize(index)
-    if len(result)!=frames:
-        raise ValueError("unexpected number of generated frames")
+        gpu_evidence=evidence.finish(int(torch.cuda.max_memory_allocated(index)),int(torch.cuda.max_memory_reserved(index)))
+    motion=frame_evidence(result,width,height,frames)
+    if verify_manifest_pin(manifest,manifest_sha)!=manifest_sha:
+        raise RuntimeError('model manifest changed')
+    verify_prepared(root,manifest)
     with tempfile.TemporaryDirectory(prefix='.opsis-ai-result-',dir=output.parent) as stage:
         draft=Path(stage)/'draft.webm';meta=Path(stage)/'draft.json'
         report=encode_draft(result,draft,width,height,fps)
-        report.update({"pipeline":model["pipeline"],"modelRevision":model["sourceCommit"],"modelSource":model["source"],"modelManifestSHA256":digest(manifest),"inputSHA256":input_sha,"seed":seed,"inferenceSteps":steps,"resourceBudget":budget,"gpuBackend":info['gpuBackend'],"gpuIndex":index,"gpuName":info['gpuName']})
+        report.update({"pipeline":model["pipeline"],"modelRevision":model["sourceCommit"],"modelSource":model["source"],"modelManifestSHA256":manifest_sha,"inputSHA256":input_sha,"seed":seed,"inferenceSteps":steps,"resourceBudget":budget,"gpuBackend":info['gpuBackend'],"gpuIndex":index,"gpuName":info['gpuName']})
+        report.update(gpu_evidence,motion,modelManifestExternallyPinned=expected_manifest_sha256 is not None,physicalGPUCertified=False,productionEligible=False)
         meta.write_text(json.dumps(report,indent=2),encoding='utf-8')
         publish_outputs(((meta,output.with_suffix('.json')),(draft,output)))
     return report
@@ -160,7 +171,7 @@ if __name__=="__main__":
     v=sub.add_parser("verify");v.add_argument("--model",required=True,type=Path);v.add_argument("--manifest",required=True,type=Path)
     g=sub.add_parser("generate")
     for n in ("model","manifest","image","output"):g.add_argument("--"+n,required=True,type=Path)
-    g.add_argument("--prompt",required=True)
+    g.add_argument("--prompt",required=True);g.add_argument("--manifest-sha256")
     for n,val in (("width",704),("height",512),("frames",97),("fps",24),("steps",30),("seed",42)):g.add_argument("--"+n,type=int,default=val)
     for q in (cap,g):
         q.add_argument('--gpu-index',type=int);q.add_argument('--expected-gpu-name')
@@ -170,5 +181,5 @@ if __name__=="__main__":
         from model_manifest import verify_prepared
         doc=verify_prepared(a.model,a.manifest)
         r={"verified":True,"structuralChecksPassed":True,"modelRevision":doc["sourceCommit"],"inferenceCertified":False}
-    else:r=generate(a.model,a.manifest,a.image,a.prompt,a.output,a.width,a.height,a.frames,a.fps,a.steps,a.seed,gpu_index=a.gpu_index,expected_gpu_name=a.expected_gpu_name)
+    else:r=generate(a.model,a.manifest,a.image,a.prompt,a.output,a.width,a.height,a.frames,a.fps,a.steps,a.seed,gpu_index=a.gpu_index,expected_gpu_name=a.expected_gpu_name,expected_manifest_sha256=a.manifest_sha256)
     print(json.dumps(r,indent=2))
