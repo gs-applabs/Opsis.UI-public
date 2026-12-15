@@ -1,5 +1,5 @@
-"""Bounded 2-D fully wet shallow-water solver, periodic flat bed.
-Hydraulic shocks approximate breaking bores; no overturning, spray or wet/dry.
+"""Bounded 2-D shallow-water solver, periodic bed and optional wet/dry shoreline.
+Hydraulic shocks approximate breaking bores; no overturning or spray.
 """
 import numpy as np
 
