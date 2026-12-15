@@ -29,3 +29,8 @@
 # The cross-platform unified distribution verifies the exact LICENSE blob bytes.
 # Prevent Windows autocrlf from changing the licensed payload in producer ZIPs.
 /LICENSE -text
+
+# Generated design artifacts must retain exact cross-platform bytes.
+/design/opsis-ui6*.css text eol=lf
+/design/opsis-ui6*.json text eol=lf
+/design/wpf/opsis-ui6-*.xaml text eol=lf
