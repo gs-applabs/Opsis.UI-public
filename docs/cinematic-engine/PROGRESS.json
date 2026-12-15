@@ -4945,5 +4945,33 @@
     ],
     "releaseApproved": false,
     "installerEligible": false
+  },
+  "r139_water_flow": {
+    "scope": "Additional user-required water scenes in CE03/CE11; source partial only",
+    "branch": "chatgpt/cinematic-code-first-r135",
+    "sourceHead": "9423c5d99faa7a36ba6d9f95e56a52f6498b9214",
+    "plateCommit": "467138920b03455b61857879cc9de45c0abb2f5e",
+    "profiles": [
+      "faucet",
+      "millrace",
+      "river",
+      "stream",
+      "waterfall",
+      "fountain",
+      "canal"
+    ],
+    "implementation": "Directional path travelling screen-space detail, accelerating fall proxy, impact foam, explicit occlusion, millrace-linked existing rigid wheel rotation",
+    "localTests": {
+      "pass": 6,
+      "total": 6,
+      "sourceBlob": "7b6516742ebe7f1cd01abb8d1362b1f6bb0f6f00",
+      "testBlob": "a0c75a1ab3eb7affbb71328889e3ca39069346d0",
+      "exactBlobsVerified": true
+    },
+    "remaining": "Full PlateScene integration, native FHD/UHD photorealistic scene render, spray/overturning/optics, actual wheel torque if required, visual and physical approval. No model or GPU test.",
+    "milestoneClosure": false,
+    "implemented": 55,
+    "total": 75,
+    "evidence": "docs/cinematic-engine/R139-WATER-FLOW.md"
   }
 }
