@@ -5094,5 +5094,59 @@
     "milestoneClosure": false,
     "implemented": 55,
     "total": 75
+  },
+  "r146_r147_gltf": {
+    "scope": "CE01 source extension; not full glTF conformance or renderer certification",
+    "branch": "chatgpt/cinematic-code-first-r135",
+    "sourceHead": "827f66d7defdcc4f6326c7ca7ca59e9b582f852f",
+    "files": [
+      "tools/cinematic-engine/gltf_container.py",
+      "tools/cinematic-engine/gltf_motion.py",
+      "tools/cinematic-engine/gltf_pbr.py",
+      "tools/cinematic-engine/gltf_skinning.py",
+      "tools/cinematic-engine/test_r146_skin_integration.py",
+      "tools/cinematic-engine/test_r146_skinning.py",
+      "tools/cinematic-engine/test_r147_gltf_container.py"
+    ],
+    "changes": {
+      "added": 334,
+      "removed": 21
+    },
+    "passes": [
+      {
+        "id": "R146",
+        "commit": "b073a1e819ccd4328d504cd73cb3bd01d61c1b81",
+        "implementation": "Shared four/eight influence linear blend skinning for positions, normals and tangents; combined normalization, typed JOINTS/WEIGHTS and inverse-bind admission, bounded chunk gather and 128 MiB blend-array cap.",
+        "localTests": {
+          "pass": 7,
+          "total": 7,
+          "sourceBlob": "46eadf8c449083349850e133b0f0f26f8967e280",
+          "testBlob": "27dcd4dd329626f9cdeaa826a3b829f6a93ee4d7",
+          "exactBlobsVerified": true
+        }
+      },
+      {
+        "id": "R147",
+        "commit": "a9c45ab0e8dcef791efdd0ed951a07a333ac8ff9",
+        "implementation": "Shared bounded GLB reader (256 MiB container, 16 MiB JSON), rejects duplicate chunks/keys, malformed headers, wrong buffer length/padding, external buffers and truncation; ignores unknown chunks without allocating payload.",
+        "localTests": {
+          "pass": 7,
+          "total": 7,
+          "sourceBlob": "154e5666947a72896115bd5464b0dee9606f95e7",
+          "testBlob": "ff2fffb3baea038138cff061da17dbc044e68522",
+          "exactBlobsVerified": true
+        }
+      }
+    ],
+    "integrationRegression": {
+      "commit": "827f66d7defdcc4f6326c7ca7ca59e9b582f852f",
+      "tests": 2,
+      "executed": false,
+      "scope": "Actual GLB fixture with eight influences; compare motion/PBR positions, normals and tangents; reject incomplete second attribute set."
+    },
+    "remaining": "Run integrated GLB/PBR regressions and full conformance, reconcile parallel renderer branch, remaining glTF extensions, native Vulkan pixel parity and production scene acceptance. No GPU or milestone closure.",
+    "milestoneClosure": false,
+    "implemented": 55,
+    "total": 75
   }
 }
