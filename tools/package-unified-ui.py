@@ -43,7 +43,7 @@ def package(root, source, win_run, wpf_run, composition_run, license_path, dest)
     c_names = ["Opsis.UI.dll", "Opsis.UI.Composition.dll", "Opsis.UI.Composition.Native.dll"]
     comp = checked_zip(root / "composition", f"Opsis.UI-{product}-composition-candidate.zip", c_names + ["LICENSE", "composition-manifest.json"])
     cm = json.loads(comp["composition-manifest.json"])
-    if cm["source"] != source or cm["version"] != product or comp["Opsis.UI.dll"] != core:
+    if cm["source"] != source or cm["version"] != product or cm["nativeVersion"] != product or comp["Opsis.UI.dll"] != core:
         raise ValueError("Different canonical WinForms DLL in Composition")
     host = json.loads(one(root / "host", "provider-identity.json"))
     if host["source"] != source or host["hostVersion"] != "3.6.0.3800":
@@ -67,9 +67,9 @@ def package(root, source, win_run, wpf_run, composition_run, license_path, dest)
     exports = runpy.run_path(str(ROOT / "tools/export-ui6-tokens.py"))["outputs"]()
     for path, content in exports.items():
         data = path.read_bytes()
-        if path.read_text(encoding="utf-8") != content:
+        if data != content.encode("utf-8"):
             raise ValueError(f"Stale design export: {path}")
-        files[path.relative_to(ROOT).as_posix()] = content.encode("utf-8")
+        files[path.relative_to(ROOT).as_posix()] = data
     manifest = dict(schema=1, source=source, version=product, wpfVersion=product,
                     wpfAssemblyVersion="0.6.1.0", designVersion=product,
                     runs=dict(winforms=win_run, wpf=wpf_run, composition=composition_run),
