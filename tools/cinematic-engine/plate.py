@@ -39,6 +39,7 @@ class PlateScene:
             from bullet_backend import make_contact_clip
             for name,params in self.spec["contact_clips"].items():self.contact_clips[name]=make_contact_clip(d,params)
         motion_claimed=None;motion_area=0;motion_count=0;non_motion_seen=False
+        water_flows={};water_area=0
         for layer in self.spec.get('layers',[]):
             mode=layer['mode'];obj=dict(layer)
             if mode!='motion_fields':non_motion_seen=True
@@ -53,6 +54,30 @@ class PlateScene:
                 l,t,r,b=obj['effect'].roi;motion_area+=(r-l)*(b-t)
                 if motion_area>2*w*h:raise ValueError('motion field workspace exceeds two frame areas')
                 motion_claimed|=active;motion_count+=1
+            elif mode=='water_flow':
+                from water_flow import WaterFlow
+                mask=cv.cvtColor(self.read(layer['mask'],False),cv.COLOR_BGR2GRAY).astype(np.float32)/255
+                if 'occlusion' in layer:mask*=1-cv.cvtColor(self.read(layer['occlusion'],False),cv.COLOR_BGR2GRAY).astype(np.float32)/255
+                x,y,bw,bh=cv.boundingRect(np.uint8(mask>0))
+                if min(bw,bh)<2:raise ValueError('empty or degenerate water flow mask')
+                water_area+=bw*bh
+                if water_area>2*w*h:raise ValueError('water flow workspace exceeds two frame areas')
+                # Paths are normalized within the water mask bounding box, not the entire frame.
+                impact=None
+                if 'impact_mask' in layer:
+                    raw=cv.cvtColor(self.read(layer['impact_mask'],False),cv.COLOR_BGR2GRAY).astype(np.float32)/255
+                    if np.any(raw>mask+1e-6):raise ValueError('impact mask outside visible water')
+                    impact=raw[y:y+bh,x:x+bw]
+                obj['roi']=(x,y,bw,bh)
+                obj['effect']=WaterFlow(mask[y:y+bh,x:x+bw],layer['flow_path'],layer.get('profile','river'),layer.get('cycles'),layer.get('opacity',.8),impact)
+                if 'id' in layer:
+                    ident=layer['id']
+                    if not isinstance(ident,str) or not ident or ident in water_flows:raise ValueError('invalid or duplicate water flow id')
+                    water_flows[ident]=obj
+                if 'wheel_revolutions' in layer:
+                    from water_flow import wheel_motion
+                    if obj['effect'].profile!='millrace' or 'id' not in layer:raise ValueError('wheel drive needs named millrace')
+                    wheel_motion(layer['wheel_revolutions'],[0,0,1])
             elif mode in ('water','heat','cloud','smoke','fire','water_surface','fluid_smoke','volume_smoke','volume_fire','water_refraction','combustion','glass_slab'):
                 m=self.read(layer['mask'],False);m=cv.cvtColor(m,cv.COLOR_BGR2GRAY).astype(np.float32)/255
                 x,y,bw,bh=cv.boundingRect(np.uint8(m>.001));assert bw>0 and bh>0
@@ -155,6 +180,14 @@ class PlateScene:
             elif mode in ('rain','snow','sparks','petals'):
                 rng=np.random.default_rng(layer.get('seed',20));n=int(layer.get('count',400));obj['xy']=rng.uniform(0,1,(n,2));obj['speed']=rng.integers(1,4,n);obj['phase']=rng.uniform(0,TAU,n)
             else:raise ValueError(f'Unsupported layer: {mode}')
+            if 'waterwheel_of' in layer:
+                from water_flow import wheel_motion
+                ident=layer['waterwheel_of']
+                if mode!='static_mesh' or not layer.get('pbr') or not layer.get('shared_depth') or any(k in layer for k in ('rigid_motion','contact_body','hull_of')) or not isinstance(ident,str) or ident not in water_flows:
+                    raise ValueError('wheel requires preceding named millrace and exclusive static PBR binding')
+                drive=water_flows[ident]
+                if drive['effect'].profile!='millrace' or 'wheel_revolutions' not in drive:raise ValueError('missing millrace wheel drive')
+                obj['rigid_motion']=wheel_motion(drive['wheel_revolutions'],layer.get('wheel_axis',[0,0,1]))
             if 'hull_of' in layer:
                 if mode!='static_mesh' or not layer.get('pbr') or layer['hull_of'] not in self.wake_layers or 'contact_body' in layer or 'rigid_motion' in layer:raise ValueError('hull requires preceding named wake and exclusive static PBR binding')
                 water=self.wake_layers[layer['hull_of']]
@@ -273,12 +306,18 @@ class PlateScene:
                 v=v*l['scale']+l['position']+offset
                 if group_pbr:
                     if l['scale']<=0:raise ValueError('PBR scale must be positive')
-                    group.add(v,faces,l['material'],l.get('uv'),normals,l.get('occlusion'))
+                    mat=l['material']
+                    if 'waterwheel_of' in l:
+                        from pbr_scene import rotate_material_tangents
+                        mat=rotate_material_tangents(mat,l['rigid_motion'],p)
+                    group.add(v,faces,mat,l.get('uv'),normals,l.get('occlusion'))
                 else:group.add(v,faces,tuple(l.get('color',[115,160,200])),l.get('occlusion'))
                 continue
             if mode=='static_mesh':raise ValueError('static_mesh requires shared_depth=true')
             if mode=='motion_fields':
                 l['effect'].apply(f,t,self.d)
+            elif mode=='water_flow':
+                x,y,bw,bh=l['roi'];roi=f[y:y+bh,x:x+bw];roi[:]=l['effect'].apply(roi,t,self.d)
             elif mode in ('volume_smoke','volume_fire') and (l.get('self_shadow',False) or mode=='volume_fire'):
                 from volume import lit_projection
                 x,y,bw,bh=l['roi'];roi=f[y:y+bh,x:x+bw];a,shade,glow=lit_projection(l['effect'].sample(t,self.d),float(l.get('extinction',4)),float(l.get('shadow',2)),float(l.get('emission',2 if mode=='volume_fire' else 0)))
