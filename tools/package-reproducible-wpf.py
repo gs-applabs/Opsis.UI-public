@@ -5,6 +5,7 @@ import re
 import sys
 import zipfile
 from pathlib import Path
+from ui_version import version
 
 def package(dll_path, license_path, source, sdk, destination):
     if not re.fullmatch(r"[a-f0-9]{40}", source):
@@ -13,7 +14,7 @@ def package(dll_path, license_path, source, sdk, destination):
     if not dll.startswith(b"MZ"):
         raise ValueError("Expected Windows assembly")
     sha = hashlib.sha256(dll).hexdigest()
-    manifest = dict(schema=1, source=source, sdk=sdk, version="0.6.1",
+    manifest = dict(schema=1, source=source, sdk=sdk, version=version(), fileVersion=version()+".0",
                     targetFramework="net11.0-windows", assemblyName="Opsis.UI.Wpf",
                     assemblyVersion="0.6.1.0", sha256=sha,
                     status="development-candidate-not-release")
