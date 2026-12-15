@@ -151,7 +151,7 @@ def ltx(out,media,work):
     a=Image.new('RGB',(448,256),(100,150,210));draw=ImageDraw.Draw(a);draw.rectangle((0,160,447,255),fill=(45,100,130));draw.ellipse((140,100,210,170),fill=(230,220,150));a.save(p)
     with torch.cuda.device(i):
         torch.cuda.reset_peak_memory_stats(i)
-        result=generate(root,manifest,p,'A fixed view of a calm sea with gentle moving waves and clouds',media/'ltx-short.webm',width=448,height=256,frames=17,fps=16,steps=12,gpu_index=i,expected_gpu_name=info['gpuName'])
+        result=generate(root,manifest,p,'A fixed view of a calm sea with gentle moving waves and clouds',media/'ltx-short.webm',width=448,height=256,frames=17,fps=16,steps=12,gpu_index=i,expected_gpu_name=info['gpuName'],expected_manifest_sha256=pin)
         torch.cuda.synchronize(i)
         peak=int(torch.cuda.max_memory_allocated(i))
     save(out/'ltx-actual-inference.json',dict(result,allocatorPeakBytes=peak,modelManifestSHA256=pin,scope='reviewed local LTX model, synthetic input, short inference only'))
