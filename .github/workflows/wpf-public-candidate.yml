@@ -1,10 +1,10 @@
-name: Public WPF 0.6.1 NET 11 candidate certification
+name: Public WPF 0.7.0 NET 11 candidate certification
 on:
   push:
-    branches: ['candidate/wpf-0.6.1-net11', 'integration/r3-one-public-ui', 'integration/r3-glass-composition', 'candidate/ui-0.7.0', 'main']
+    branches: ['candidate/ui-0.7.0', 'main']
   workflow_dispatch:
 concurrency:
-  group: wpf061-${{ github.ref }}
+  group: wpf070-${{ github.ref }}
   cancel-in-progress: false
 permissions:
   contents: read
@@ -24,6 +24,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Validate common version and design exports
+        run: python tools/export-ui6-tokens.py --check
       - name: Build and execute independent STA WPF smoke
         shell: powershell
         run: |
@@ -47,7 +49,7 @@ jobs:
           $hash = (Get-FileHash $dll -Algorithm SHA256).Hash.ToLowerInvariant()
           if ((Get-FileHash $tested -Algorithm SHA256).Hash.ToLowerInvariant() -ne $hash) { throw 'Smoke DLL mismatch' }
           $identity = [Reflection.AssemblyName]::GetAssemblyName($dll)
-          if ($identity.Name -ne 'Opsis.UI.Wpf' -or $identity.Version.ToString() -ne '0.6.1.0' -or [Diagnostics.FileVersionInfo]::GetVersionInfo($dll).FileVersion -ne '0.6.1.0') { throw 'Invalid WPF assembly identity' }
+          if ($identity.Name -ne 'Opsis.UI.Wpf' -or $identity.Version.ToString() -ne '0.6.1.0' -or [Diagnostics.FileVersionInfo]::GetVersionInfo($dll).FileVersion -ne '0.7.0.0') { throw 'Invalid WPF assembly identity' }
           New-Item -ItemType Directory -Force candidate | Out-Null
           Copy-Item $dll candidate/
           Copy-Item LICENSE candidate/
@@ -73,16 +75,16 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Second package failed' }
           $hash = (Get-FileHash wpf-evidence/first.zip -Algorithm SHA256).Hash.ToLowerInvariant()
           if ((Get-FileHash wpf-evidence/second.zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne $hash) { throw 'Reproducible package mismatch' }
-          Move-Item wpf-evidence/first.zip Opsis.UI.Wpf-0.6.1-net11-reproducible.zip
+          Move-Item wpf-evidence/first.zip Opsis.UI.Wpf-0.7.0-net11-reproducible.zip
           Remove-Item wpf-evidence/second.zip
-          "$hash  Opsis.UI.Wpf-0.6.1-net11-reproducible.zip" | Set-Content Opsis.UI.Wpf-0.6.1-net11-reproducible.zip.sha256 -Encoding ascii
+          "$hash  Opsis.UI.Wpf-0.7.0-net11-reproducible.zip" | Set-Content Opsis.UI.Wpf-0.7.0-net11-reproducible.zip.sha256 -Encoding ascii
           [ordered]@{source=$env:GITHUB_SHA;sdk=$sdk;dllSha256=$first;zipSha256=$hash;scope='Two clean builds in one pinned CI environment; distribution only, separate from runtime evidence'} | ConvertTo-Json | Set-Content wpf-evidence/reproducibility.json
       - uses: actions/upload-artifact@v7
         with:
-          name: wpf061-reproducible-distribution
+          name: wpf070-reproducible-distribution
           path: |
-            Opsis.UI.Wpf-0.6.1-net11-reproducible.zip
-            Opsis.UI.Wpf-0.6.1-net11-reproducible.zip.sha256
+            Opsis.UI.Wpf-0.7.0-net11-reproducible.zip
+            Opsis.UI.Wpf-0.7.0-net11-reproducible.zip.sha256
             wpf-evidence/reproducibility.json
           if-no-files-found: error
       - uses: actions/checkout@v7
@@ -118,31 +120,31 @@ jobs:
           $hash = (Get-FileHash candidate/Opsis.UI.Wpf.dll -Algorithm SHA256).Hash.ToLowerInvariant()
           $output = 'consumer/src/Chronikologio.Wpf/bin/Release/net11.0-windows/Opsis.UI.Wpf.dll'
           if ((Get-FileHash $output -Algorithm SHA256).Hash.ToLowerInvariant() -ne $hash) { throw 'Consumer DLL changed' }
-          [ordered]@{schema=1;version='0.6.1';targetFramework='net11.0-windows';assemblyName='Opsis.UI.Wpf';assemblyVersion='0.6.1.0';fileVersion='0.6.1.0';sha256=$hash;source=$env:GITHUB_SHA;run=$env:GITHUB_RUN_ID;consumerSource=$env:CHRON_REF;scope='Public-source STA visual, resource churn and exact binary Chronikologio 2.0 smoke';status='verified-candidate'} | ConvertTo-Json | Set-Content candidate/manifest.json -Encoding utf8
+          [ordered]@{schema=1;version='0.7.0';targetFramework='net11.0-windows';assemblyName='Opsis.UI.Wpf';assemblyVersion='0.6.1.0';fileVersion='0.7.0.0';sha256=$hash;source=$env:GITHUB_SHA;run=$env:GITHUB_RUN_ID;consumerSource=$env:CHRON_REF;scope='Public-source STA visual, resource churn and exact binary Chronikologio 2.0 smoke';status='verified-candidate'} | ConvertTo-Json | Set-Content candidate/manifest.json -Encoding utf8
           Copy-Item wpf-evidence/smoke.txt candidate/
           Copy-Item wpf-evidence/visual/resource-audit.json candidate/
-          Compress-Archive -Path candidate/* -DestinationPath Opsis.UI.Wpf-0.6.1-net11.zip
-          $zip = (Get-FileHash Opsis.UI.Wpf-0.6.1-net11.zip -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$zip  Opsis.UI.Wpf-0.6.1-net11.zip" | Set-Content Opsis.UI.Wpf-0.6.1-net11.zip.sha256 -Encoding ascii
+          Compress-Archive -Path candidate/* -DestinationPath Opsis.UI.Wpf-0.7.0-net11.zip
+          $zip = (Get-FileHash Opsis.UI.Wpf-0.7.0-net11.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$zip  Opsis.UI.Wpf-0.7.0-net11.zip" | Set-Content Opsis.UI.Wpf-0.7.0-net11.zip.sha256 -Encoding ascii
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: wpf061-diagnostics
+          name: wpf070-diagnostics
           path: |
             wpf-evidence/
             consumer-render/
           if-no-files-found: warn
       - uses: actions/upload-artifact@v7
         with:
-          name: Opsis.UI.Wpf-0.6.1-net11-verified-candidate
+          name: Opsis.UI.Wpf-0.7.0-net11-verified-candidate
           path: |
-            Opsis.UI.Wpf-0.6.1-net11.zip
-            Opsis.UI.Wpf-0.6.1-net11.zip.sha256
+            Opsis.UI.Wpf-0.7.0-net11.zip
+            Opsis.UI.Wpf-0.7.0-net11.zip.sha256
             candidate/manifest.json
           if-no-files-found: error
 
   consumers:
-    name: "WPF 0.6.1 integration - ${{ matrix.app }}"
+    name: "WPF 0.7.0 integration - ${{ matrix.app }}"
     needs: wpf
     runs-on: windows-2025
     timeout-minutes: 45
@@ -154,7 +156,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: Opsis.UI.Wpf-0.6.1-net11-verified-candidate
+          name: Opsis.UI.Wpf-0.7.0-net11-verified-candidate
           path: delivery
       - uses: actions/checkout@v7
         with:
@@ -171,13 +173,13 @@ jobs:
           EXPECTED_REVISION: ${{ matrix.revision }}
         run: |
           if ((git -C consumer rev-parse HEAD).Trim() -ne $env:EXPECTED_REVISION) { throw 'Wrong consumer source' }
-          $zip = (Get-ChildItem delivery -Recurse -Filter Opsis.UI.Wpf-0.6.1-net11.zip | Select-Object -First 1).FullName
-          $checksum = (Get-ChildItem delivery -Recurse -Filter Opsis.UI.Wpf-0.6.1-net11.zip.sha256 | Select-Object -First 1).FullName
+          $zip = (Get-ChildItem delivery -Recurse -Filter Opsis.UI.Wpf-0.7.0-net11.zip | Select-Object -First 1).FullName
+          $checksum = (Get-ChildItem delivery -Recurse -Filter Opsis.UI.Wpf-0.7.0-net11.zip.sha256 | Select-Object -First 1).FullName
           if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne ((Get-Content $checksum -Raw).Trim() -split '\s+')[0]) { throw 'Package hash mismatch' }
           Expand-Archive $zip candidate
           $manifest = Get-Content candidate/manifest.json -Raw | ConvertFrom-Json
           $dll = (Resolve-Path candidate/Opsis.UI.Wpf.dll).Path
-          if ($manifest.source -ne $env:GITHUB_SHA -or [string]$manifest.run -ne $env:GITHUB_RUN_ID -or $manifest.targetFramework -ne 'net11.0-windows' -or $manifest.version -ne '0.6.1' -or (Get-FileHash $dll -Algorithm SHA256).Hash -ne $manifest.sha256) { throw 'Wrong candidate DLL' }
+          if ($manifest.source -ne $env:GITHUB_SHA -or [string]$manifest.run -ne $env:GITHUB_RUN_ID -or $manifest.targetFramework -ne 'net11.0-windows' -or $manifest.version -ne '0.7.0' -or $manifest.assemblyVersion -ne '0.6.1.0' -or $manifest.fileVersion -ne '0.7.0.0' -or (Get-FileHash $dll -Algorithm SHA256).Hash -ne $manifest.sha256) { throw 'Wrong candidate DLL' }
           New-Item -ItemType Directory -Force integration-evidence | Out-Null
       - uses: actions/setup-python@v5
         if: matrix.pgk == true || matrix.app == 'HELLENIKA-development'
@@ -261,30 +263,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: wpf061-consumer-${{ matrix.app }}
+          name: wpf070-consumer-${{ matrix.app }}
           path: integration-evidence/
           if-no-files-found: warn
 
-  publish_candidate:
-    if: github.ref == 'refs/heads/candidate/wpf-0.6.1-net11'
-    needs: [wpf, consumers]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          name: Opsis.UI.Wpf-0.6.1-net11-verified-candidate
-          path: delivery
-      - name: Publish public-only verified prerelease for private app testing
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          zip=$(find delivery -name Opsis.UI.Wpf-0.6.1-net11.zip -print -quit)
-          check=$(find delivery -name Opsis.UI.Wpf-0.6.1-net11.zip.sha256 -print -quit)
-          manifest=$(find delivery -name manifest.json -print -quit)
-          (cd "$(dirname "$zip")"; sha256sum -c "$(basename "$check")")
-          tag="wpf-v0.6.1-rc-${GITHUB_SHA:0:12}"
-          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false --title "Opsis.UI.Wpf 0.6.1 .NET 11 candidate" --notes "Public WPF and five public consumer gates passed. Private application checks still required. Not a stable release." "$zip" "$check" "$manifest"
