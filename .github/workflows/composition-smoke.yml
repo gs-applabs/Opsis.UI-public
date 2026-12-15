@@ -120,7 +120,7 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 45
     env:
-      HOST_REF: ${{ github.ref == 'refs/heads/main' && '7a3ae78d83dadf8e4c223757dca3f047c09b09d0' || '2e349a04c93c082ce67e3b0f7b07e3706d2b73a2' }}
+      HOST_REF: c0bd25e0b6cf7e4474b76fab7b86e961d87db363
     steps:
       - uses: actions/checkout@v4
         with:
