@@ -20,6 +20,17 @@ jobs:
           dotnet-version: 11.0.x
       - name: Validate design exports
         run: python tools/export-ui6-tokens.py --check
+      - name: Test canonical version and design contract
+        run: python -m unittest discover -s tools -p test_ui070_contract.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Opsis.UI-design-0.7.0
+          path: |
+            design/opsis-ui6.css
+            design/opsis-ui6-tokens.json
+            design/opsis-ui6-manifest.json
+            design/wpf/opsis-ui6-*.xaml
+          if-no-files-found: error
       - name: Test the library
         shell: pwsh
         run: |
