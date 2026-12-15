@@ -4973,5 +4973,51 @@
     "implemented": 55,
     "total": 75,
     "evidence": "docs/cinematic-engine/R139-WATER-FLOW.md"
+  },
+  "r140_r141_water_impact": {
+    "scope": "CE03/CE11 additional source work; no milestone promotion",
+    "branch": "chatgpt/cinematic-code-first-r135",
+    "sourceHead": "b40705f07564f34bcd29aa0feb2ed1bdf69a9f20",
+    "passes": [
+      {
+        "id": "R140",
+        "commit": "4f031b68d8444d584c56b19a28b577d7032955cf",
+        "implementation": "Projected ballistic spray, gravity, mist approximation, impact ripples, explicit masks and linked PlateScene modes",
+        "localTests": "6/6 exact-blob tests"
+      },
+      {
+        "id": "R141",
+        "commit": "47926979c781eb66a84e2082cfceac458fabbd8d",
+        "implementation": "Continuous native liquid inflow, initial velocity, bounded drains, settings evidence verification, existing Mantaflow and Cycles path",
+        "localTests": "6/6 exact-blob contract tests; no Blender execution"
+      }
+    ],
+    "syntheticTemporal": {
+      "width": 128,
+      "height": 96,
+      "fps": 60,
+      "seconds": 30,
+      "frames": 1800,
+      "distinct": 1800,
+      "exactRepeatOffsets": [],
+      "longestIdenticalRun": 1,
+      "endpointsEqual": true,
+      "anchorsUnchanged": true,
+      "seamMAE": 0.046142578125,
+      "adjacentP99": 0.10278428819444445,
+      "streamSHA256": "3af3bb1a0eb446f4a8cc7328586cf391b5e4e1e556fa9d35063c4890551def6f",
+      "encodedVideo": false,
+      "productionApproval": false
+    },
+    "sourceFiles": 11,
+    "changes": {
+      "added": 496,
+      "removed": 12
+    },
+    "remaining": "PlateScene integration, native Blender bake and render, real 3D particle/optical effects, production scenes, full visual and physical approval",
+    "evidence": "docs/cinematic-engine/R140-R141-WATER-IMPACT.md",
+    "milestoneClosure": false,
+    "implemented": 55,
+    "total": 75
   }
 }
