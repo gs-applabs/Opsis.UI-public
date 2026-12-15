@@ -8,6 +8,7 @@ CI:  python tools/export-ui6-tokens.py --check
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -180,6 +181,10 @@ def outputs() -> dict[Path, str]:
     }
     for name, palette in themes.items():
         files[OUT / "wpf" / f"opsis-ui6-{name}.xaml"] = xaml_export(name, palette)
+    manifest = {"schemaVersion": 1, "designVersion": VERSION,
+                "files": {p.relative_to(ROOT).as_posix(): hashlib.sha256(text.encode("utf-8")).hexdigest()
+                          for p, text in sorted(files.items(), key=lambda item: item[0].as_posix())}}
+    files[OUT / "opsis-ui6-manifest.json"] = json.dumps(manifest, indent=2) + "\n"
     return files
 
 
@@ -190,7 +195,7 @@ def main() -> None:
     mismatches = []
     for path, content in outputs().items():
         if args.check:
-            if not path.exists() or path.read_text(encoding="utf-8") != content:
+            if not path.exists() or path.read_bytes() != content.encode("utf-8"):
                 mismatches.append(str(path.relative_to(ROOT)))
         else:
             path.parent.mkdir(parents=True, exist_ok=True)
