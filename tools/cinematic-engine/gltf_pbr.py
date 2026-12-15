@@ -3,16 +3,18 @@ import cv2 as cv
 import numpy as np
 from dataclasses import replace
 SUPPORTED_EXTENSIONS={'KHR_materials_unlit','KHR_materials_emissive_strength','KHR_texture_transform','KHR_materials_ior','KHR_materials_specular','KHR_materials_clearcoat'}
-SUPPORTED_EXTENSIONS.add('EXT_texture_webp')
+SUPPORTED_EXTENSIONS.update({'EXT_texture_webp','KHR_materials_variants'})
+from gltf_topology import MaterialVariants
 from gltf_webp import embedded_texture_source, decode_embedded_webp
 from gltf_motion import GLBMotion
 from pbr_scene import Material,unit,WRAPS,MAX_UV_SETS
 
 class GLBPBR(GLBMotion):
-    def __init__(self,path):
+    def __init__(self,path,material_variant=None):
         super().__init__(path)
         if set(self.doc.get('extensionsRequired',[]))-SUPPORTED_EXTENSIONS:raise ValueError('required glTF extensions unsupported')
         self._materials={};self._images={}
+        self._variants=MaterialVariants(self.doc,material_variant)
     def sampler(self,info):
         t=self.doc['textures'][info['index']];s=self.doc.get('samplers',[])[t['sampler']] if 'sampler' in t else {}
         wrap=(s.get('wrapS',10497),s.get('wrapT',10497));mag=s.get('magFilter',9729);mini=s.get('minFilter',9729)
@@ -79,7 +81,7 @@ class GLBPBR(GLBMotion):
         return self._materials[index]
     def surface(self,node_index,t,primitive_index=0,animation=0):
         node=self.nodes[node_index];p=self.doc['meshes'][node['mesh']]['primitives'][primitive_index];a=p['attributes'];v,faces=self.primitive(node_index,t,primitive_index,animation)
-        mat=self.material(p.get('material'))
+        mat=self.material(self._variants.material_for(p))
         if 'COLOR_0' in a:
             ac=self.doc['accessors'][a['COLOR_0']]
             if ac['type'] not in ('VEC3','VEC4') or ac['componentType'] not in (5121,5123,5126) or (ac['componentType']!=5126 and ac.get('normalized') is not True):raise ValueError('invalid COLOR_0 accessor')
