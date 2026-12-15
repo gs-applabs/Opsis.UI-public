@@ -13,7 +13,7 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 45
     env:
-      CHRON_REF: dc64d39748c38828735ee3fdf8f83c1f704733f3
+      CHRON_REF: 3aab31e246e6c1c08b81f796753551b5a0b8785c
     steps:
       - uses: actions/checkout@v7
         with:
@@ -99,7 +99,8 @@ jobs:
           if ((git -C consumer rev-parse HEAD).Trim() -ne $env:CHRON_REF) { throw 'Wrong consumer source' }
           $p = 'consumer/src/Chronikologio.Wpf/Chronikologio.Wpf.csproj'
           $candidate = (Resolve-Path candidate/Opsis.UI.Wpf.dll).Path
-          dotnet build $p -c Release -p:ChronNet=11.0 "-p:OpsisWpfDll=$candidate" -m:1 --nologo
+          $hash = (Get-FileHash $candidate -Algorithm SHA256).Hash
+          dotnet build $p -c Release -p:ChronNet=11.0 "-p:OpsisWpfDll=$candidate" -p:OpsisWpfCertification=true "-p:OpsisWpfExpectedSha256=$hash" -m:1 --nologo
           if ($LASTEXITCODE -ne 0) { throw 'Chronikologio WPF build failed' }
           $out = 'consumer/src/Chronikologio.Wpf/bin/Release/net11.0-windows'
           $hash = (Get-FileHash candidate/Opsis.UI.Wpf.dll -Algorithm SHA256).Hash
@@ -111,9 +112,10 @@ jobs:
           $env:CHRON_WPF_RENDER_DIR = Join-Path $PWD 'consumer-render'
           $env:CHRON_VERIFY_CULTURAL_PACK = '1'
           $candidate = (Resolve-Path candidate/Opsis.UI.Wpf.dll).Path
+          $hash = (Get-FileHash $candidate -Algorithm SHA256).Hash
           Push-Location consumer
           try {
-            dotnet run --no-build --project src/Chronikologio.Wpf -c Release -p:ChronNet=11.0 "-p:OpsisWpfDll=$candidate" -- --smoke (Resolve-Path data).Path
+            dotnet run --no-build --project src/Chronikologio.Wpf -c Release -p:ChronNet=11.0 "-p:OpsisWpfDll=$candidate" -p:OpsisWpfCertification=true "-p:OpsisWpfExpectedSha256=$hash" -- --smoke (Resolve-Path data).Path
             if ($LASTEXITCODE -ne 0) { throw 'Consumer smoke failed' }
           } finally { Pop-Location }
           if (@(Get-ChildItem consumer-render/*.png).Count -lt 1) { throw 'No WPF rendering evidence' }
@@ -152,7 +154,7 @@ jobs:
       fail-fast: false
       # Main tracks exact current visual branches; frozen candidate matrix remains unchanged.
       matrix:
-        include: ${{ fromJSON(github.ref == 'refs/heads/main' && '[{"app":"GearWin-7.5-visual","repository":"gs-applabs/GearWin","revision":"ed78dc982525e5faf12954ed22e5a86239d3c87b","project":"wpf/OptimizerWpf/OptimizerWpf.csproj","tests":"wpf/OptimizerWpf.Tests/OptimizerWpf.Tests.csproj"},{"app":"Kombos-development","repository":"gs-applabs/Kombos","revision":"ed56316c2f0cd2f0c7ef3e112c0dfd449a173b7b","project":"Kombos.csproj","tests":"Kombos.Tests/Kombos.Tests.csproj"},{"app":"HELLENIKA-development","repository":"gs-applabs/HELLENIKA","revision":"1a6c91e5e3e7857ce02bcd25cb792ee57604f1fd","project":"Hellenika.Desktop.Wpf/Hellenika.Desktop.Wpf.csproj","tests":"tests/Hellenika.Tests/Hellenika.Tests.csproj"},{"app":"PGK-public-development","repository":"gs-applabs/Pagkosmia-Logotechnia-App","revision":"d896ef9301f416e9e415139fa414d86e18274e0a","project":"PGK.Desktop.Wpf/PGK.Desktop.Wpf.csproj","tests":"","pgk":true},{"app":"ENFIA-Pro-current","repository":"gs-applabs/EnfiaPro","revision":"6aa91f561ea856671e19276a598a3abf3052d356","project":"EnfiaPro.csproj","tests":"tests/EnfiaPro.Tests/EnfiaPro.Tests.csproj"}]' || '[{"app":"GearWin-7.1-development","repository":"gs-applabs/GearWin","revision":"7fa9681146288964c4a278c073f776856b500a87","project":"wpf/OptimizerWpf/OptimizerWpf.csproj","tests":"wpf/OptimizerWpf.Tests/OptimizerWpf.Tests.csproj"},{"app":"Kombos-development","repository":"gs-applabs/Kombos","revision":"3d7050baa0546f68e3b31c1ad50c5388dec7a1b0","project":"Kombos.csproj","tests":"Kombos.Tests/Kombos.Tests.csproj"},{"app":"HELLENIKA-development","repository":"gs-applabs/HELLENIKA","revision":"b032babbd49d1a767d283e123d93402e4bc4ba0f","project":"Hellenika.Desktop.Wpf/Hellenika.Desktop.Wpf.csproj","tests":"tests/Hellenika.Tests/Hellenika.Tests.csproj"},{"app":"PGK-public-development","repository":"gs-applabs/Pagkosmia-Logotechnia-App","revision":"242244a7cf7af6d797d4b28019633f2df1deb640","project":"PGK.Desktop.Wpf/PGK.Desktop.Wpf.csproj","tests":"","pgk":true}]') }}
+        include: ${{ fromJSON('[{"app":"GearWin-7.5-visual","repository":"gs-applabs/GearWin","revision":"917f32dbe5cf67c44645cd4871284fae30dfb","project":"wpf/OptimizerWpf/OptimizerWpf.csproj","tests":"wpf/OptimizerWpf.Tests/OptimizerWpf.Tests.csproj"},{"app":"Kombos-development","repository":"gs-applabs/Kombos","revision":"75b9d543545e32dfc7c6477417958a360b355fd9","project":"Kombos.csproj","tests":"Kombos.Tests/Kombos.Tests.csproj"},{"app":"HELLENIKA-development","repository":"gs-applabs/HELLENIKA","revision":"00259fc1d778cc9eb4c57d8ff93f6e64c618ceee","project":"Hellenika.Desktop.Wpf/Hellenika.Desktop.Wpf.csproj","tests":"tests/Hellenika.Tests/Hellenika.Tests.csproj"},{"app":"PGK-public-development","repository":"gs-applabs/Pagkosmia-Logotechnia-App","revision":"aaab63f0d3a8b447ecbdd4597b916f090237d677","project":"PGK.Desktop.Wpf/PGK.Desktop.Wpf.csproj","tests":"","pgk":true},{"app":"ENFIA-Pro-current","repository":"gs-applabs/EnfiaPro","revision":"238160c7451936f4c3c9160f498668c85419d3f9","project":"EnfiaPro.csproj","tests":"tests/EnfiaPro.Tests/EnfiaPro.Tests.csproj"}]') }}
     steps:
       - uses: actions/download-artifact@v8
         with:
