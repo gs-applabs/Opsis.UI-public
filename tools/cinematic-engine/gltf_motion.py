@@ -4,6 +4,7 @@ Supports cubic Hermite TRS and dense/sparse accessors. Rejects external resource
 import json,struct
 from pathlib import Path
 import numpy as np
+from gltf_topology import triangle_faces
 
 TYPES={5120:'i1',5121:'u1',5122:'<i2',5123:'<u2',5125:'<u4',5126:'<f4'}
 SIZES={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4,'MAT4':16}
@@ -123,8 +124,16 @@ class GLBMotion:
         return value
     def primitive(self,node_index,t,primitive_index=0,animation=0):
         node=self.nodes[node_index];p=self.doc['meshes'][node['mesh']]['primitives'][primitive_index];a=p['attributes'];pos=self.morphed_attribute(node_index,t,primitive_index,animation,'POSITION');world=self.pose(t,animation);hom=np.column_stack([pos,np.ones(len(pos))]);
-        if p.get('mode',4)!=4:raise ValueError('triangles only')
-        idx=self.accessor(p['indices']).ravel() if 'indices' in p else np.arange(len(pos));faces=idx.reshape(-1,3)
+        if pos.ndim!=2 or pos.shape[1]!=3 or not np.isfinite(pos).all():raise ValueError('invalid positions')
+        if 'indices' in p:
+            ix=p['indices']
+            if type(ix) is not int or not 0<=ix<len(self.doc['accessors']):raise ValueError('invalid index accessor')
+            ac=self.doc['accessors'][ix]
+            if ac['type']!='SCALAR' or ac['componentType'] not in (5121,5123,5125) or ac.get('normalized',False):raise ValueError('invalid index accessor')
+            idx=self.accessor(ix).ravel()
+            if np.any(idx==np.iinfo(idx.dtype).max):raise ValueError('reserved primitive restart index')
+        else:idx=np.arange(len(pos))
+        faces=triangle_faces(idx,len(pos),p.get('mode',4))
         if 'skin' in node:
             skin=self.doc['skins'][node['skin']];joints=skin['joints'];ib=self.accessor(skin['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1) if 'inverseBindMatrices' in skin else np.repeat(np.eye(4)[None],len(joints),axis=0);mats=world[joints]@ib
             if 'JOINTS_1' in a or 'WEIGHTS_1' in a:raise ValueError('more than four joint weights unsupported')
