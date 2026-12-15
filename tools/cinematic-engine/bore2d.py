@@ -44,14 +44,15 @@ def energy(q, dx, dz, g):
 
 class Bore2D:
     def __init__(self,width=12.,length=8.,duration=4.,cells_x=96,cells_z=64,frames=48,
-                 left_depth=1.,right_depth=.25,gravity=9.81,playback='pingpong',foam_gain=1.,initial='radial',bed_height=0.):
+                 left_depth=1.,right_depth=.25,gravity=9.81,playback='pingpong',foam_gain=1.,initial='radial',bed_height=0.,shoreline=False):
         if (any(type(v) is not int for v in (cells_x,cells_z,frames)) or
             not 16<=cells_x<=256 or not 16<=cells_z<=256 or not 8<=frames<=240 or cells_x*cells_z*frames>1000000):
             raise ValueError('invalid 2D cache budget')
+        if type(shoreline) is not bool:raise ValueError('invalid shoreline option')
         if (not np.isfinite([width,length,duration,left_depth,right_depth,gravity,foam_gain,bed_height]).all() or
             not 1<=width<=100 or not 1<=length<=100 or not .1<=duration<=30 or
             not .01<=right_depth<left_depth<=5 or not 1<=gravity<=20 or not 0<=foam_gain<=10 or
-            not 0<=bed_height<=right_depth*.5 or playback not in ('forward','pingpong') or initial not in ('radial','planar')):
+            not 0<=bed_height<=(left_depth if shoreline else right_depth*.5) or playback not in ('forward','pingpong') or initial not in ('radial','planar')):
             raise ValueError('invalid 2D options')
         self.width,self.length,self.duration,self.playback = width,length,duration,playback
         self.dx,self.dz,self.g,self.foam_gain = width/cells_x,length/cells_z,gravity,foam_gain
@@ -60,9 +61,17 @@ class Bore2D:
         q=np.zeros((cells_z,cells_x,3));q[...,0]=np.where(high,left_depth,right_depth)
         self.rest=float(q[...,0].mean());self.bed_height=bed_height
         self.bed=bed_height*.5*(1+np.cos(2*np.pi*x/width)*np.cos(2*np.pi*z/length))
+        self.shoreline=shoreline
         q[...,0]-=self.bed
+        if shoreline:q[...,0]=np.maximum(q[...,0],0)
         initial_total=q.sum(axis=(0,1))*self.dx*self.dz
-        if bed_height:
+        get_speeds=speeds
+        if shoreline:
+            from shoreline import advance_shoreline,wet_energy,wet_speeds
+            step=lambda q,dt:advance_shoreline(q,self.bed,self.dx,self.dz,dt,gravity)
+            measure=lambda q:wet_energy(q,self.bed,self.dx,self.dz,gravity)
+            get_speeds=wet_speeds
+        elif bed_height:
             from hydro_bed import advance_bed,bed_energy
             step=lambda q,dt:advance_bed(q,self.bed,self.dx,self.dz,dt,gravity)
             measure=lambda q:bed_energy(q,self.bed,self.dx,self.dz,gravity)
@@ -74,11 +83,11 @@ class Bore2D:
         states=[q.copy()];now=0.;steps=0;max_error=0.;last_energy=self.initial_energy
         for target in self.times[1:]:
             while now<target-1e-12:
-                sx,sz=speeds(q,gravity);dt=min(target-now,.35/(sx.max()/self.dx+sz.max()/self.dz))
+                sx,sz=get_speeds(q,gravity);rate=sx.max()/self.dx+sz.max()/self.dz;dt=min(target-now,.35/rate) if rate else target-now
                 q=step(q,dt);now+=dt;steps+=1
                 if steps>8000:raise ValueError('2D integration step budget exceeded')
             total=q.sum(axis=(0,1))*self.dx*self.dz
-            error=abs(total[0]-initial_total[0]) if bed_height else np.max(np.abs(total-initial_total))
+            error=abs(total[0]-initial_total[0]) if bed_height or shoreline else np.max(np.abs(total-initial_total))
             max_error=max(max_error,float(error))
             e=measure(q)
             if e>last_energy+1e-9*max(self.initial_energy,1):raise RuntimeError('2D energy audit failed')
@@ -116,15 +125,25 @@ class Bore2D:
         return height,n,self._interp(dq[...,0],c)
 
     def wake(self,x,z,t):
-        c=self._coords(x,z);q,_=self._state(t);u=q[...,1]/q[...,0];v=q[...,2]/q[...,0]
+        c=self._coords(x,z);q,_=self._state(t)
+        if self.shoreline:
+            from shoreline import velocities
+            uv=velocities(q);u,v=uv[...,0],uv[...,1]
+        else:u=q[...,1]/q[...,0];v=q[...,2]/q[...,0]
         div=(np.roll(u,-1,1)-np.roll(u,1,1))/(2*self.dx)+(np.roll(v,-1,0)-np.roll(v,1,0))/(2*self.dz)
-        return self._interp(q[...,0]+self.bed,c)-self.rest,np.clip(self._interp(np.maximum(-div,0),c)*self.foam_gain,0,1)
+        foam=np.clip(self._interp(np.maximum(-div,0),c)*self.foam_gain,0,1)
+        if self.shoreline:foam=np.where(self._interp(q[...,0],c)>1e-6,foam,0.)
+        return self._interp(q[...,0]+self.bed,c)-self.rest,foam
 
     def mesh(self,t,nx=48,nz=32):
         from waves import WaveField
-        return WaveField.mesh(self,t,nx,nz)
+        vertices,faces,normals=WaveField.mesh(self,t,nx,nz)
+        if self.shoreline:
+            q,_=self._state(t);wet=self._interp(q[...,0],self._coords(vertices[:,0],vertices[:,2]))>1e-6
+            faces=faces[np.all(wet[faces],axis=1)]
+        return vertices,faces,normals
 
     def report(self):
-        return {'solver':'2D periodic fully-wet Rusanov','steps':self.steps,'conservationError':self.conservation_error,
+        return {'solver':'2D periodic wet/dry hydrostatic Rusanov' if self.shoreline else '2D periodic fully-wet Rusanov','steps':self.steps,'conservationError':self.conservation_error,
                 'initialEnergy':self.initial_energy,'finalEnergy':self.final_energy,'playback':self.playback,
-                'bedHeight':self.bed_height,'conservationScope':'mass only over variable bed' if self.bed_height else 'mass and momentum','physicalValidation':False,'overturning':False}
+                'bedHeight':self.bed_height,'shoreline':self.shoreline,'conservationScope':'mass only over variable bed or wet/dry' if self.bed_height or self.shoreline else 'mass and momentum','physicalValidation':False,'overturning':False}
