@@ -198,7 +198,7 @@ jobs:
           win=$(wait_run ci.yml)
           wpf=$(wait_run wpf-public-candidate.yml)
           gh run download "$win" --repo "$GITHUB_REPOSITORY" -n ui-validation -D bundle-input/winforms
-          gh run download "$wpf" --repo "$GITHUB_REPOSITORY" -n wpf061-reproducible-distribution -D bundle-input/wpf
+          gh run download "$wpf" --repo "$GITHUB_REPOSITORY" -n wpf070-reproducible-distribution -D bundle-input/wpf
           python tools/package-unified-ui.py bundle-input "$GITHUB_SHA" "$win" "$wpf" "$GITHUB_RUN_ID" LICENSE dist
       - uses: actions/upload-artifact@v4
         with:
