@@ -1,11 +1,10 @@
 """Offline glTF 2.0 animation subset: GLB, linear/step TRS channels and linear skinning.
 Supports cubic Hermite TRS and dense/sparse accessors. Rejects external resources. No network.
 """
-import json,struct
-from pathlib import Path
 import numpy as np
 from gltf_topology import triangle_faces
 from gltf_skinning import blend_skin
+from gltf_container import parse_glb
 
 TYPES={5120:'i1',5121:'u1',5122:'<i2',5123:'<u2',5125:'<u4',5126:'<f4'}
 SIZES={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4,'MAT4':16}
@@ -26,16 +25,7 @@ def trs(t,r,s):
 
 class GLBMotion:
     def __init__(self,path):
-        data=Path(path).read_bytes();magic,version,size=struct.unpack_from('<4sII',data)
-        if magic!=b'glTF' or version!=2 or size!=len(data):raise ValueError('invalid GLB2')
-        self.bin=b'';self.doc=None;i=12
-        while i<len(data):
-            n,k=struct.unpack_from('<I4s',data,i);i+=8;chunk=data[i:i+n];i+=n
-            if len(chunk)!=n:raise ValueError('truncated chunk')
-            if k==b'JSON':self.doc=json.loads(chunk)
-            elif k==b'BIN\x00':self.bin=chunk
-        if self.doc is None:raise ValueError('missing GLB JSON')
-        if any('uri' in b for b in self.doc.get('buffers',[])) or len(self.doc.get('buffers',[]))>1:raise ValueError('external/multiple buffers unsupported')
+        self.doc,self.bin=parse_glb(path)
         self.nodes=self.doc.get('nodes',[]);self.parents={}
         for i,node in enumerate(self.nodes):
             for j in node.get('children',[]):
