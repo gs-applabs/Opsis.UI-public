@@ -25,4 +25,25 @@ class ShorelineTests(unittest.TestCase):
         q=np.zeros((16,16,3));q[...,0]=1
         with self.assertRaisesRegex(ValueError,'CFL'):advance_shoreline(q,np.zeros(q.shape[:2]),.1,.1,1)
 
+class ShorelineIntegrationTests(unittest.TestCase):
+    def test_existing_bore_mesh(self):
+        from bore2d import Bore2D
+        b=Bore2D(width=8.,length=8.,duration=.8,cells_x=48,cells_z=48,frames=16,
+                 bed_height=.7,shoreline=True,initial='planar',playback='forward')
+        self.assertEqual(b.cache[0,...,0].min(),0.)
+        self.assertLess(b.conservation_error,1e-9)
+        self.assertLessEqual(b.final_energy,b.initial_energy)
+        x,z=np.meshgrid(np.linspace(0,8,32),np.linspace(0,8,32))
+        _,foam=b.wake(x,z,.13)
+        self.assertTrue(np.isfinite(foam).all())
+        v,f,n=b.mesh(0.,32,32)
+        self.assertGreater(len(f),0)
+        self.assertLess(len(f),2*31*31)
+        q,_=b._state(0.)
+        depth=b._interp(q[...,0],b._coords(v[:,0],v[:,2]))
+        self.assertTrue(np.all(depth[f]>1e-6))
+        self.assertTrue(np.isfinite(n).all())
+        self.assertTrue(b.report()['shoreline'])
+        self.assertFalse(b.report()['overturning'])
+
 if __name__=='__main__':unittest.main()
