@@ -5,6 +5,7 @@ import json,struct
 from pathlib import Path
 import numpy as np
 from gltf_topology import triangle_faces
+from gltf_skinning import blend_skin
 
 TYPES={5120:'i1',5121:'u1',5122:'<i2',5123:'<u2',5125:'<u4',5126:'<f4'}
 SIZES={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4,'MAT4':16}
@@ -122,6 +123,30 @@ class GLBMotion:
                     if delta.shape!=value.shape or not np.isfinite(delta).all():raise ValueError('invalid morph delta')
                     value+=weight*delta
         return value
+    def skin_blend(self,node_index,attributes,world,vertex_count):
+        node=self.nodes[node_index]
+        skin_index=node['skin']
+        skins=self.doc.get('skins',[])
+        if type(skin_index) is not int or not 0<=skin_index<len(skins):raise ValueError('invalid skin index')
+        skin=skins[skin_index];joints=skin['joints']
+        if not isinstance(joints,list) or not joints or len(joints)>65536 or any(type(j) is not int or not 0<=j<len(world) for j in joints) or len(set(joints))!=len(joints):raise ValueError('invalid skin joints')
+        if 'inverseBindMatrices' in skin:
+            ix=skin['inverseBindMatrices'];ac=self.doc['accessors'][ix]
+            if ac['type']!='MAT4' or ac['componentType']!=5126 or ac.get('normalized',False) or ac['count']!=len(joints):raise ValueError('invalid inverse bind matrices')
+            ib=self.accessor(ix).reshape(-1,4,4).transpose(0,2,1)
+        else:ib=np.repeat(np.eye(4)[None],len(joints),axis=0)
+        if any(k.startswith(('JOINTS_','WEIGHTS_')) and k not in ('JOINTS_0','WEIGHTS_0','JOINTS_1','WEIGHTS_1') for k in attributes):raise ValueError('more than eight joint weights unsupported')
+        js=[];ws=[]
+        for i in range(2):
+            jk,wk=f'JOINTS_{i}',f'WEIGHTS_{i}'
+            if jk not in attributes and wk not in attributes and i==1:continue
+            if jk not in attributes or wk not in attributes:raise ValueError('unpaired skin attributes')
+            ji,wi=attributes[jk],attributes[wk];ja,wa=self.doc['accessors'][ji],self.doc['accessors'][wi]
+            if ja['type']!='VEC4' or ja['componentType'] not in (5121,5123) or ja.get('normalized',False) or ja['count']!=vertex_count:raise ValueError('invalid JOINTS accessor')
+            if wa['type']!='VEC4' or wa['componentType'] not in (5121,5123,5126) or (wa['componentType']!=5126 and wa.get('normalized') is not True) or wa['count']!=vertex_count:raise ValueError('invalid WEIGHTS accessor')
+            js.append(self.accessor(ji));ws.append(self.accessor(wi))
+        return blend_skin(world[joints]@ib,js,ws)
+
     def primitive(self,node_index,t,primitive_index=0,animation=0):
         node=self.nodes[node_index];p=self.doc['meshes'][node['mesh']]['primitives'][primitive_index];a=p['attributes'];pos=self.morphed_attribute(node_index,t,primitive_index,animation,'POSITION');world=self.pose(t,animation);hom=np.column_stack([pos,np.ones(len(pos))]);
         if pos.ndim!=2 or pos.shape[1]!=3 or not np.isfinite(pos).all():raise ValueError('invalid positions')
@@ -135,10 +160,7 @@ class GLBMotion:
         else:idx=np.arange(len(pos))
         faces=triangle_faces(idx,len(pos),p.get('mode',4))
         if 'skin' in node:
-            skin=self.doc['skins'][node['skin']];joints=skin['joints'];ib=self.accessor(skin['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1) if 'inverseBindMatrices' in skin else np.repeat(np.eye(4)[None],len(joints),axis=0);mats=world[joints]@ib
-            if 'JOINTS_1' in a or 'WEIGHTS_1' in a:raise ValueError('more than four joint weights unsupported')
-            ji=self.accessor(a['JOINTS_0']).astype(int);wt=self.accessor(a['WEIGHTS_0']).astype(float);ws=wt.sum(1,keepdims=True)
-            if np.any(ws<=0) or np.any(ji<0) or np.any(ji>=len(joints)):raise ValueError('invalid skin weights/joints')
-            result=np.einsum('nkij,nj,nk->ni',mats[ji],hom,wt/ws)
+            blend=self.skin_blend(node_index,a,world,len(pos))
+            result=np.einsum('nij,nj->ni',blend,hom)
         else:result=hom@world[node_index].T
         return result[:,:3],faces
