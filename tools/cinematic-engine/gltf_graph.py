@@ -103,3 +103,49 @@ def animation_channels(doc,animation,nodes):
             or out.get('type')!=expected or out.get('componentType')!=5126 or out.get('normalized',False)):
             raise ValueError('invalid animation accessor semantics')
         yield n,kind,s,method
+
+def scene_mesh_nodes(doc,nodes,parents,*,root=None,scene=None):
+    """Select one subtree or one explicit glTF scene, with no duplicate draws."""
+    if (root is None)==(scene is None):
+        raise ValueError('select exactly one root or scene')
+    if root is not None:
+        roots=[index(root,len(nodes),'root')]
+    else:
+        scenes=doc.get('scenes',[])
+        roots=scenes[index(scene,len(scenes),'scene')].get('nodes',[])
+        if not isinstance(roots,list) or not roots:
+            raise ValueError('empty scene root list')
+        for r in roots:
+            index(r,len(nodes),'scene root')
+            if r in parents:raise ValueError('scene root is a child')
+    todo=list(reversed(roots));seen=set();selected=[];primitive_count=0;triangle_count=0;vertex_count=0
+    meshes=doc.get('meshes',[]);acc=doc.get('accessors',[])
+    while todo:
+        n=index(todo.pop(),len(nodes),'scene node')
+        if n in seen:raise ValueError('duplicate scene node')
+        seen.add(n)
+        node=nodes[n]
+        if 'mesh' in node:
+            mesh=meshes[index(node['mesh'],len(meshes),'mesh')]
+            primitives=mesh.get('primitives',[])
+            if not isinstance(primitives,list) or not primitives:raise ValueError('empty mesh')
+            primitive_count+=len(primitives)
+            if primitive_count>128:raise ValueError('scene primitive budget exceeded')
+            for p in primitives:
+                ac=acc[index(p['attributes']['POSITION'],len(acc),'position')]
+                count=ac.get('count')
+                if type(count) is not int or count<3:raise ValueError('invalid position count')
+                vertex_count+=count
+                if 'indices' in p:
+                    count=acc[index(p['indices'],len(acc),'index accessor')].get('count')
+                    if type(count) is not int or count<3:raise ValueError('invalid index count')
+                mode=p.get('mode',4)
+                if type(mode) is not int or mode not in (4,5,6):raise ValueError('unsupported scene topology')
+                if mode==4 and count%3:raise ValueError('incomplete triangle')
+                triangle_count+=count//3 if mode==4 else count-2
+                if vertex_count>600000 or triangle_count>200000:
+                    raise ValueError('scene geometry budget exceeded')
+            selected.append(n)
+        todo.extend(reversed(node.get('children',[])))
+    if not selected:raise ValueError('scene contains no mesh')
+    return tuple(selected)
