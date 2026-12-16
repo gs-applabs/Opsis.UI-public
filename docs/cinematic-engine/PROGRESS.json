@@ -5445,5 +5445,64 @@
       "claudeInvoked": false
     },
     "remaining": "Native shader/material parity, nonlinear breaking waves and fluid-rigid feedback, combustion production coverage, reviewed AI models, external gallery and scene assets, real installer migration/recovery integration remain open; no production renders or physical QA."
+  },
+  "r160_r162_code_first": {
+    "date": "2026-12-16",
+    "sourceHead": "a493b143a26a971622740ebd8bb120b95b98bdfa",
+    "branch": "chatgpt/cinematic-code-first-r135",
+    "passes": [
+      {
+        "id": "R160",
+        "commit": "0398adbc6e01292d9f90b90dbb9c5b7d114f2736",
+        "scope": "CE03/CE11",
+        "source": "Nonlinear depth-averaged 2D water/hull horizontal exchange, exact opposing drag impulse, hydrostatic hull pose, mass/momentum/energy audit, existing PlateScene and Bore2D integration."
+      },
+      {
+        "id": "R161",
+        "commit": "f7ce66721b89a9df249a6423de9817fbb6b22048",
+        "scope": "CE05/CE11",
+        "source": "Multiple authored reactive fire emitters, fresh air/exhaust reservoir and wind, explicit reservoir species mass balance, existing combustion renderer."
+      },
+      {
+        "id": "R162",
+        "commit": "a493b143a26a971622740ebd8bb120b95b98bdfa",
+        "scope": "CE03/CE11",
+        "source": "Named 3D spray impact events directly drive perspective-projected crest/trough ripples, separate mask and ROI, periodic event phases."
+      }
+    ],
+    "files": [
+      {
+        "path": "tools/cinematic-engine/hull_bore2d.py",
+        "added": 142,
+        "removed": 0
+      },
+      {
+        "path": "tools/cinematic-engine/plate.py",
+        "added": 31,
+        "removed": 6
+      },
+      {
+        "path": "tools/cinematic-engine/reactive_fire.py",
+        "added": 111,
+        "removed": 8
+      },
+      {
+        "path": "tools/cinematic-engine/spatial_impact_ripples.py",
+        "added": 79,
+        "removed": 0
+      }
+    ],
+    "changes": {
+      "added": 363,
+      "removed": 14
+    },
+    "testsExecuted": 0,
+    "newCertificationCredit": 0,
+    "sourceClosure": false,
+    "handoff": {
+      "path": "docs/cinematic-engine/CLAUDE-HANDOFF-R152.md",
+      "claudeInvoked": false
+    },
+    "remaining": "Full 3D overturning/breaking waves and six-DOF hull dynamics not implemented; native fluid/renderer parity, external approved model and production assets, glTF residual extensions, installer host integration remain."
   }
 }
