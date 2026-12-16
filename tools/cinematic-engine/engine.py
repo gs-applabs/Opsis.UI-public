@@ -1,7 +1,7 @@
 """Offline deterministic scene renderer. Python, OpenCV, NumPy; optional trimesh."""
 from pathlib import Path
-import math, json, hashlib, subprocess, shutil, tempfile
-from safe_runner import require_new_paths, publish_outputs
+import math, json, hashlib, subprocess, shutil, tempfile, os, threading
+from safe_runner import require_new_paths, publish_outputs, stop_child
 import numpy as np
 import cv2 as cv
 cv.setNumThreads(1)
@@ -72,41 +72,61 @@ def render_mesh(vertices,faces,w=640,h=360,focal=400,color=(115,160,200)):
         out[y0:y1,x0:x1][mask]=rgba;dr[mask]=d[mask]
     return out,depth
 
+def media_probe(cmd,timeout=300,max_bytes=16*1024*1024):
+    """Bound probe time and JSON memory; spool subprocess output to disk."""
+    with tempfile.TemporaryFile() as output:
+        subprocess.run(cmd,stdin=subprocess.DEVNULL,stdout=output,check=True,timeout=timeout)
+        if output.tell()>max_bytes:raise ValueError('media probe output exceeds limit')
+        output.seek(0)
+        return json.load(output)
+
 def validate(path,w,h,fps,duration):
     cmd=['ffprobe','-v','error','-count_frames','-select_streams','v:0','-show_entries','stream=codec_name,width,height,r_frame_rate,nb_read_frames:format=duration','-of','json',str(path)]
-    j=json.loads(subprocess.check_output(cmd));s=j['streams'][0]
+    j=media_probe(cmd);s=j['streams'][0]
     if (s['codec_name'],s['width'],s['height'],s['r_frame_rate'],int(s['nb_read_frames']))!=('vp9',w,h,f'{fps}/1',fps*duration):raise ValueError(f'Unexpected stream: {j}')
     if not abs(float(j['format']['duration'])-duration)<.02:raise ValueError(f'Unexpected duration: {j}')
-    subprocess.run(['ffmpeg','-v','error','-xerror','-threads','2','-i',str(path),'-f','null','-'],check=True)
+    subprocess.run(['ffmpeg','-v','error','-xerror','-threads','2','-i',str(path),'-f','null','-'],stdin=subprocess.DEVNULL,check=True,timeout=600)
     with open(path,'rb') as f:j['sha256']=hashlib.file_digest(f,'sha256').hexdigest()
     return j
 
-def encode(scene,path,w=1920,h=1080,fps=60,duration=30):
+def encode(scene,path,w=1920,h=1080,fps=60,duration=30,*,timeout=7200):
     path=Path(path);path.parent.mkdir(parents=True,exist_ok=True)
     preview=path.with_suffix('.webp')
-    if path.suffix.lower()!='.webm' or min(w,h,fps,duration)<=0:raise ValueError('invalid encode specification')
+    if path.suffix.lower()!='.webm' or min(w,h,fps,duration)<=0 or not math.isfinite(timeout) or not 1<=timeout<=14400:raise ValueError('invalid encode specification')
     require_new_paths((path,preview,path.with_suffix('.json')))
     a=scene.frame(0);b=scene.frame(duration)
     if a.shape!=(h,w,3) or a.dtype!=np.uint8 or not np.array_equal(a,b):raise ValueError('invalid/nonperiodic scene endpoint')
     with tempfile.TemporaryDirectory(prefix='.opsis-render-',dir=path.parent) as tmp:
         staged=Path(tmp)/'video.webm';still=Path(tmp)/'preview.webp'
         if not cv.imwrite(str(still),a,[cv.IMWRITE_WEBP_QUALITY,94]):raise RuntimeError('preview write failed')
-        p=subprocess.Popen(['ffmpeg','-hide_banner','-loglevel','error','-n','-f','rawvideo','-pix_fmt','bgr24','-s',f'{w}x{h}','-r',str(fps),'-i','-','-an','-c:v','libvpx-vp9','-pix_fmt','yuv420p','-b:v','0','-crf','25','-deadline','realtime','-cpu-used','8','-row-mt','1','-threads','3','-g',str(fps*5),str(staged)],stdin=subprocess.PIPE)
+        p=subprocess.Popen(['ffmpeg','-hide_banner','-loglevel','error','-n','-f','rawvideo','-pix_fmt','bgr24','-s',f'{w}x{h}','-r',str(fps),'-i','-','-an','-c:v','libvpx-vp9','-pix_fmt','yuv420p','-b:v','0','-crf','25','-deadline','realtime','-cpu-used','8','-row-mt','1','-threads','3','-g',str(fps*5),str(staged)],stdin=subprocess.PIPE,**({'creationflags':subprocess.CREATE_NEW_PROCESS_GROUP} if os.name=='nt' else {'start_new_session':True}))
+        expired=threading.Event()
+        def deadline():
+            expired.set()
+            try:stop_child(p)
+            except (OSError,subprocess.TimeoutExpired):
+                if p.poll() is None:p.kill()
+        watchdog=threading.Timer(timeout,deadline);watchdog.daemon=True;watchdog.start()
         try:
             for i in range(fps*duration):
+                if expired.is_set():raise TimeoutError('video encode deadline exceeded')
                 frame=scene.frame(i/fps)
                 if frame.shape!=(h,w,3) or frame.dtype!=np.uint8:raise ValueError('invalid frame shape/type')
                 p.stdin.write(frame.tobytes())
                 if i%(fps*5)==0:print(path.stem,i,flush=True)
             p.stdin.close()
             if p.wait()!=0:raise RuntimeError('ffmpeg failed')
-        except BaseException:
-            if p.poll() is None:p.kill()
-            p.wait()
+            if expired.is_set():raise TimeoutError('video encode deadline exceeded')
+        except BaseException as exc:
+            if p.poll() is None:stop_child(p)
+            p.wait(timeout=10)
             if p.stdin and not p.stdin.closed:
                 try:p.stdin.close()
                 except OSError:pass # Preserve the original render/validation exception.
+            if expired.is_set():raise TimeoutError('video encode deadline exceeded') from exc
             raise
+        finally:
+            watchdog.cancel();watchdog.join()
         report=validate(staged,w,h,fps,duration)
         publish_outputs(((still,preview),(staged,path)))
         return report
