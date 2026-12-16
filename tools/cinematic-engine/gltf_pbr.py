@@ -2,7 +2,8 @@
 import numpy as np
 from dataclasses import replace
 SUPPORTED_EXTENSIONS={'KHR_materials_unlit','KHR_materials_emissive_strength','KHR_texture_transform','KHR_materials_ior','KHR_materials_specular','KHR_materials_clearcoat'}
-SUPPORTED_EXTENSIONS.update({'EXT_texture_webp','KHR_materials_variants'})
+SUPPORTED_EXTENSIONS.update({'EXT_texture_webp','KHR_materials_variants','KHR_mesh_quantization'})
+from gltf_quantization import attribute
 from gltf_topology import MaterialVariants
 from gltf_webp import embedded_texture_source, MAX_BYTES
 from gltf_image import decode_texture
@@ -101,9 +102,7 @@ class GLBPBR(GLBMotion):
         for i in range(MAX_UV_SETS):
             key=f'TEXCOORD_{i}'
             if key not in a:continue
-            ac=self.doc['accessors'][a[key]]
-            if ac['type']!='VEC2' or ac['componentType'] not in (5121,5123,5126) or (ac['componentType']!=5126 and ac.get('normalized') is not True):raise ValueError('invalid UV accessor')
-            u=self.accessor(a[key]).astype(float)
+            u=self.morphed_attribute(node_index,t,primitive_index,animation,key)
             if u.shape!=(len(v),2) or not np.isfinite(u).all():raise ValueError('invalid UV shape')
             u[:,1]=1-u[:,1];sets[i]=u
         if any(i not in sets for name,i in mat.texture_uv_sets.items() if getattr(mat,name) is not None):raise ValueError('missing required UV set')
@@ -118,14 +117,15 @@ class GLBPBR(GLBMotion):
             else:
                 blend=world[node_index,:3,:3];normals=unit(n@np.linalg.pinv(blend))
         if 'TANGENT' in a:
-            ac=self.doc['accessors'][a['TANGENT']]
-            if normals is None or ac['type']!='VEC4' or ac['componentType']!=5126:raise ValueError('invalid tangent accessor')
+            attribute(self.doc,a['TANGENT'],'TANGENT')
+            if normals is None:raise ValueError('tangent requires normals')
             tangent=self.accessor(a['TANGENT']).astype(float)
             if tangent.shape!=(len(v),4) or not np.isfinite(tangent).all() or not np.all(np.isin(tangent[:,3],[-1,1])):raise ValueError('invalid tangent data')
             xyz=tangent[:,:3].copy()
             if p.get('targets'):
                 for weight,target in zip(self.morph_weights(node_index,t,animation),p['targets']):
                     if 'TANGENT' in target:
+                        attribute(self.doc,target['TANGENT'],'TANGENT',morph=True)
                         delta=self.accessor(target['TANGENT']).astype(float)
                         if delta.shape!=xyz.shape or not np.isfinite(delta).all():raise ValueError('invalid tangent morph delta')
                         xyz+=weight*delta
