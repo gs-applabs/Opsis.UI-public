@@ -275,6 +275,14 @@ class PlateScene:
             elif mode in ('rain','snow','sparks','petals'):
                 rng=np.random.default_rng(layer.get('seed',20));n=int(layer.get('count',400));obj['xy']=rng.uniform(0,1,(n,2));obj['speed']=rng.integers(1,4,n);obj['phase']=rng.uniform(0,TAU,n)
             else:raise ValueError(f'Unsupported layer: {mode}')
+            if 'actor_path' in layer:
+                from actor_path import ActorPath
+                if mode not in ('static_mesh','animated_glb','sprite') or any(k in layer for k in ('rigid_motion','contact_body','hull_of','waterwheel_of')):
+                    raise ValueError('actor path requires exclusive mesh, GLB or sprite binding')
+                if mode!='sprite' and (not layer.get('pbr') or not layer.get('shared_depth')):
+                    raise ValueError('mesh actor path requires shared PBR depth')
+                obj['actor']=ActorPath(layer['actor_path'],d)
+                if mode=='sprite' and obj['actor'].wheel_radius is not None:raise ValueError('wheel rotation requires mesh')
             if 'waterwheel_of' in layer:
                 from water_flow import wheel_motion
                 ident=layer['waterwheel_of']
@@ -358,6 +366,10 @@ class PlateScene:
                         if l['scale']<=0:raise ValueError('PBR scale must be positive')
                         surfaces=l['model'].scene_surfaces(l['mesh_nodes'],clip,l['animation']) if 'mesh_nodes' in l else l['model'].surfaces(l['node'],clip,l['animation'])
                         for v,faces,mat,uv,normals in surfaces:
+                            if 'actor' in l:
+                                from actor_path import transform_actor
+                                v,normals,mat,offset=transform_actor(l['actor'],t,v*l['scale'],normals,mat)
+                                group.add(v+l['position']+offset,faces,mat,uv,normals,l.get('occlusion'));continue
                             if 'rigid_motion' in l:
                                 from pbr_scene import rigid_transform,rotate_material_tangents
                                 v,normals,offset=rigid_transform(v,normals,l['rigid_motion'],p)
@@ -396,6 +408,11 @@ class PlateScene:
                         offset=pos*axes
                     else:offset=clip.sample(t)[idx]*axes
                     group.add(v*l['scale']+l['position']+offset,faces,mat,l.get('uv'),normals,l.get('occlusion'));continue
+                if 'actor' in l:
+                    from actor_path import transform_actor
+                    if l['scale']<=0:raise ValueError('PBR scale must be positive')
+                    v,normals,mat,offset=transform_actor(l['actor'],t,v*l['scale'],normals,l['material'])
+                    group.add(v+l['position']+offset,faces,mat,l.get('uv'),normals,l.get('occlusion'));continue
                 if group_pbr and 'rigid_motion' in l:
                     from pbr_scene import rigid_transform
                     drive=l.get('wheel_drive');rigid_phase=p if drive is None else drive.rotation_phase(t)
@@ -462,6 +479,7 @@ class PlateScene:
             elif mode=='sprite':
                 # Explicit periodic x,y,z path. Cycles must be integers for exact loop.
                 a=np.asarray(l.get('center_xyz',[0,0,4]),float);b=np.asarray(l.get('motion_xyz',[1,.3,.5]),float);k=int(l.get('cycles',1));a=a+b*np.array([math.sin(k*p),math.sin(k*p+.8),math.cos(k*p)])
+                if 'actor' in l:a,_=l['actor'].pose(t)
                 center,scale=perspective(a,float(l.get('focal',w*.45)),(w*.5,h*.5));scale*=float(l.get('asset_scale',.01));opacity=float(l.get('opacity',1));before=f.copy() if 'occlusion' in l else None
                 sprite(f,l['image'],center,scale,float(l.get('angle_amplitude',0))*math.sin(k*p),opacity,bool(l.get('emissive',False)))
                 if before is not None:
