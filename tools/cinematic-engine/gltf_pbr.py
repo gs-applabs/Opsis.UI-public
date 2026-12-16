@@ -85,8 +85,10 @@ class GLBPBR(GLBMotion):
             uv_sets={name:self.uv_set(info) for name,info in [('base_texture',base),('alpha_texture',base),('mr_texture',mr),('normal_texture',normal),('occlusion_texture',ao),('emissive_texture',em),('specular_texture',st),('specular_color_texture',sct),('clearcoat_texture',ct),('clearcoat_roughness_texture',crt),('clearcoat_normal_texture',cnt)] if info is not None}
             self._materials[index]=Material(double_sided=double_sided,clearcoat_factor=cc.get('clearcoatFactor',0.),clearcoat_roughness=cc.get('clearcoatRoughnessFactor',0.),clearcoat_texture=self.texture(ct) if ct is not None else None,clearcoat_roughness_texture=self.texture(crt) if crt is not None else None,clearcoat_normal_texture=self.texture(cnt) if cnt is not None else None,clearcoat_normal_scale=cnt.get('scale',1.) if cnt is not None else 1.,ior=ior,specular_factor=sf,specular_color=sc,specular_texture=self.texture(st,alpha=True) if st is not None else None,specular_color_texture=self.texture(sct) if sct is not None else None,texture_uv_sets=uv_sets,unlit='KHR_materials_unlit' in ext,texture_transforms=transforms,samplers=samplers,base_color=tuple(col[:3]),metallic=p.get('metallicFactor',1),roughness=max(.04,rough),emissive=tuple(np.asarray(m.get('emissiveFactor',[0,0,0]),float)*strength),base_texture=self.texture(base) if base else None,mr_texture=self.texture(mr) if mr else None,alpha_mode=m.get('alphaMode','OPAQUE'),opacity=col[3],alpha_cutoff=m.get('alphaCutoff',.5),alpha_texture=self.texture(base,alpha=True) if base else None,normal_texture=self.texture(normal) if normal else None,normal_scale=normal.get('scale',1) if normal else 1,occlusion_texture=self.texture(ao) if ao else None,occlusion_strength=ao.get('strength',1) if ao else 1,emissive_texture=self.texture(em) if em else None)
         return self._materials[index]
-    def surface(self,node_index,t,primitive_index=0,animation=0):
-        node=self.nodes[node_index];p=self.doc['meshes'][node['mesh']]['primitives'][primitive_index];a=p['attributes'];v,faces=self.primitive(node_index,t,primitive_index,animation)
+    def surface(self,node_index,t,primitive_index=0,animation=0,*,_world=None):
+        world=self.pose(t,animation) if _world is None else _world
+        v,faces=self.primitive(node_index,t,primitive_index,animation,_world=world)
+        node=self.nodes[node_index];p=self.doc['meshes'][node['mesh']]['primitives'][primitive_index];a=p['attributes']
         mat=self.material(self._variants.material_for(p))
         if 'COLOR_0' in a:
             ac=self.doc['accessors'][a['COLOR_0']]
@@ -108,7 +110,7 @@ class GLBPBR(GLBMotion):
         uv=np.column_stack([sets.get(i,np.zeros((len(v),2))) for i in range(max(sets)+1)]) if sets else None
         normals=None
         if 'NORMAL' in a:
-            n=self.morphed_attribute(node_index,t,primitive_index,animation,'NORMAL');world=self.pose(t,animation)
+            n=self.morphed_attribute(node_index,t,primitive_index,animation,'NORMAL')
             if 'skin' in node:
                 # The identical eight-weight blend drives positions, normals and tangents.
                 blend=self.skin_blend(node_index,a,world,len(v))[:,:3,:3]
@@ -140,4 +142,12 @@ class GLBPBR(GLBMotion):
             mat=replace(mat,tangents=np.column_stack([xyz,tangent[:,3]*np.sign(det)]))
         return v,faces,mat,uv,normals
     def surfaces(self,node_index,t,animation=0):
-        return [self.surface(node_index,t,i,animation) for i in range(len(self.doc['meshes'][self.nodes[node_index]['mesh']]['primitives']))]
+        world=self.pose(t,animation)
+        return [self.surface(node_index,t,i,animation,_world=world) for i in range(len(self.doc['meshes'][self.nodes[node_index]['mesh']]['primitives']))]
+
+    def scene_surfaces(self,mesh_nodes,t,animation=0):
+        # mesh_nodes comes from the admitted subtree/scene selection, not raw recipe indices.
+        world=self.pose(t,animation)
+        for n in mesh_nodes:
+            for i in range(len(self.doc['meshes'][self.nodes[n]['mesh']]['primitives'])):
+                yield self.surface(n,t,i,animation,_world=world)
