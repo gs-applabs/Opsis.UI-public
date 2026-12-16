@@ -369,6 +369,11 @@ class PlateScene:
                 binding=layer['contact_body'];clip=self.contact_clips[binding['clip']];idx=int(binding['index'])
                 if not 0<=idx<clip.cache.shape[1]:raise ValueError('invalid contact body index')
                 obj['contact']=(clip,idx)
+            if 'locomotion' in layer:
+                from locomotion_clock import LocomotionClock
+                if mode!='animated_glb' or 'actor' not in obj or not layer.get('pbr') or not layer.get('shared_depth'):
+                    raise ValueError('locomotion requires existing shared PBR GLB actor')
+                obj['locomotion_clock']=LocomotionClock(obj['actor'],obj['model'],obj['animation'],layer['locomotion'],d)
             self.layers.append(obj)
     def checked(self,item):
         if not isinstance(item,dict) or not item.get('sha256') or not item.get('path'):raise ValueError('asset path and SHA256 required')
@@ -425,7 +430,7 @@ class PlateScene:
                     else:group=DepthScene(w,h,focal,near)
                 elif group.focal!=focal or group.near!=near:raise ValueError('shared depth requires identical camera settings')
                 if mode=='animated_glb':
-                    clip=(p/TAU*l['cycles']%1)*l['clip_seconds']
+                    clip=l['locomotion_clock'].sample(t) if 'locomotion_clock' in l else (p/TAU*l['cycles']%1)*l['clip_seconds']
                     if group_pbr:
                         if l['scale']<=0:raise ValueError('PBR scale must be positive')
                         surfaces=l['model'].scene_surfaces(l['mesh_nodes'],clip,l['animation']) if 'mesh_nodes' in l else l['model'].surfaces(l['node'],clip,l['animation'])

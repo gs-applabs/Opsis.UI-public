@@ -61,6 +61,11 @@ class ActorPath:
         A=2*b;B=-a+c;C=2*a-5*b+4*c-d;D=-a+3*b-3*c+d
         return .5*(A+B*s+C*s*s+D*s*s*s),.5*(B+2*C*s+3*D*s*s)
 
+    def travel_distance(self,t):
+        """Unwrapped constant-speed path distance (excluding cosmetic bob)."""
+        if not math.isfinite(t):raise ValueError('invalid actor time')
+        return (t/self.duration)*self.length*self.cycles
+
     def pose(self,t):
         if not math.isfinite(t):raise ValueError('invalid actor time')
         p=(t%self.duration)/self.duration

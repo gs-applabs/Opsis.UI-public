@@ -109,6 +109,7 @@ class ActorGroup:
             vel=(candidate-pos)/dt;distance+=float(np.linalg.norm(candidate-pos,axis=1).sum())
             pos=candidate;cache.append(pos.copy());vel_cache.append(vel.copy())
         self.positions=np.stack(cache);self.velocities=np.stack(vel_cache)
+        self.travel=np.concatenate([np.zeros((1,n)),np.cumsum(np.linalg.norm(np.diff(self.positions,axis=0),axis=-1),axis=0)],axis=0)
         self.dt=dt;self.closest=closest;self.limited=limited;self.distance=distance;self.steps=steps
         self.headings=np.empty((steps+1,n),float)
         _,R=self.path.pose(0);last=np.full(n,math.atan2(R[0,2],R[2,2]))
@@ -131,6 +132,15 @@ class ActorGroup:
 class GroupMember:
     def __init__(self,group,index):
         self.group=group;self.index=index;self.wheel_radius=None
+
+    def travel_distance(self,t):
+        """Monotonic travelled distance even on artistic reverse playback."""
+        if not math.isfinite(t):raise ValueError('invalid group time')
+        g=self.group;period=math.floor(t/g.duration);p=t%g.duration
+        f=min(p,g.duration-p)/g.dt;i=min(int(f),g.steps-1);a=np.clip(f-i,0,1)
+        j=self.index;half=g.travel[-1,j]
+        distance=(1-a)*g.travel[i,j]+a*g.travel[i+1,j]
+        return float(2*half*period+(distance if p<=g.duration*.5 else 2*half-distance))
 
     def pose(self,t):
         if not math.isfinite(t):raise ValueError('invalid group time')
