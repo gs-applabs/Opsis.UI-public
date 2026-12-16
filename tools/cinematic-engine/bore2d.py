@@ -124,6 +124,17 @@ class Bore2D:
         height=self._interp(h,c)-self.rest;n=np.stack([-sx,np.ones_like(height),-sz],-1);n/=np.linalg.norm(n,axis=-1,keepdims=True)
         return height,n,self._interp(dq[...,0],c)
 
+    def flow_velocity(self,x,z,t):
+        """Depth-averaged X/Z velocity from the actual cached conservative state."""
+        c=self._coords(x,z);q,_=self._state(t)
+        if self.shoreline:
+            from shoreline import velocities
+            uv=velocities(q)
+        else:uv=q[...,1:]/q[...,0,None]
+        # Reverse horizontal flow on artistic reverse playback.
+        if self.playback=='pingpong' and t%self.duration>self.duration*.5:uv=-uv
+        return np.stack([self._interp(uv[...,0],c),self._interp(uv[...,1],c)],axis=-1)
+
     def wake(self,x,z,t):
         c=self._coords(x,z);q,_=self._state(t)
         if self.shoreline:

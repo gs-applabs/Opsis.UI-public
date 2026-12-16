@@ -38,7 +38,7 @@ class PlateScene:
         if self.spec.get("contact_clips"):
             from bullet_backend import make_contact_clip
             for name,params in self.spec["contact_clips"].items():self.contact_clips[name]=make_contact_clip(d,params)
-        self.actor_groups={};actor_members=set()
+        self.actor_groups={};actor_members=set();drift_count=0;named_water_meshes={}
         if 'actor_groups' in self.spec:
             from actor_group import ActorGroup
             groups=self.spec['actor_groups']
@@ -226,6 +226,11 @@ class PlateScene:
                 if 'id' in layer:
                     if layer['id'] in self.wake_layers or ('wake' not in layer and model!='hull_bore2d'):raise ValueError('wave ID must be unique and have hull/wake support')
                     self.wake_layers[layer['id']]=obj
+                if 'water_field_id' in layer:
+                    ident=layer['water_field_id']
+                    if not isinstance(ident,str) or not ident or ident in named_water_meshes or not hasattr(obj['wave'],'flow_velocity'):
+                        raise ValueError('water field id requires unique nonlinear 2D water mesh')
+                    named_water_meshes[ident]=obj
                 if 'occlusion' in layer:obj['occlusion']=cv.cvtColor(self.read(layer['occlusion'],False),cv.COLOR_BGR2GRAY).astype(np.float32)/255
             elif mode=='static_mesh':
                 from engine import load_mesh
@@ -283,6 +288,24 @@ class PlateScene:
             elif mode in ('rain','snow','sparks','petals'):
                 rng=np.random.default_rng(layer.get('seed',20));n=int(layer.get('count',400));obj['xy']=rng.uniform(0,1,(n,2));obj['speed']=rng.integers(1,4,n);obj['phase']=rng.uniform(0,TAU,n)
             else:raise ValueError(f'Unsupported layer: {mode}')
+            if 'drift_path' in layer:
+                from drift_path import DriftPath
+                if mode not in ('static_mesh','animated_glb','sprite') or any(k in layer for k in ('actor_group','actor_path','rigid_motion','contact_body','hull_of','waterwheel_of')):
+                    raise ValueError('drift requires exclusive actor binding')
+                if mode!='sprite' and (not layer.get('pbr') or not layer.get('shared_depth') or np.any(obj['position']!=0)):
+                    raise ValueError('drift mesh requires shared PBR depth and zero additive position')
+                drift_count+=1
+                if drift_count>32:raise ValueError('drift actor budget')
+                water=None
+                if 'drift_water' in layer:
+                    ident=layer['drift_water']
+                    if not isinstance(ident,str) or ident not in named_water_meshes:raise ValueError('drift requires preceding named nonlinear water mesh')
+                    source=named_water_meshes[ident]
+                    if mode!='sprite' and (float(layer.get('focal',w*.45))!=float(source.get('focal',w*.45)) or float(layer.get('near',.05))!=float(source.get('near',.05))):
+                        raise ValueError('drift water camera mismatch')
+                    water=(source['wave'],source['position'],source['scale'])
+                obj['actor']=DriftPath(layer['drift_path'],d,water=water)
+            elif 'drift_water' in layer:raise ValueError('drift water requires drift path')
             if 'actor_group' in layer:
                 binding=layer['actor_group']
                 if not isinstance(binding,dict) or set(binding)!={'group','index'} or not isinstance(binding['group'],str) or binding['group'] not in self.actor_groups:
