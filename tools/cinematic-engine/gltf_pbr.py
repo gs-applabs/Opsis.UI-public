@@ -1,11 +1,11 @@
 """Embedded opaque glTF 2.0 materials and skinned normals. Unsupported semantics fail closed."""
-import cv2 as cv
 import numpy as np
 from dataclasses import replace
 SUPPORTED_EXTENSIONS={'KHR_materials_unlit','KHR_materials_emissive_strength','KHR_texture_transform','KHR_materials_ior','KHR_materials_specular','KHR_materials_clearcoat'}
 SUPPORTED_EXTENSIONS.update({'EXT_texture_webp','KHR_materials_variants'})
 from gltf_topology import MaterialVariants
-from gltf_webp import embedded_texture_source, decode_embedded_webp
+from gltf_webp import embedded_texture_source, MAX_BYTES
+from gltf_image import decode_texture
 from gltf_motion import GLBMotion
 from pbr_scene import Material,unit,WRAPS,MAX_UV_SETS
 
@@ -16,7 +16,11 @@ class GLBPBR(GLBMotion):
         self._materials={};self._images={}
         self._variants=MaterialVariants(self.doc,material_variant)
     def sampler(self,info):
-        t=self.doc['textures'][info['index']];s=self.doc.get('samplers',[])[t['sampler']] if 'sampler' in t else {}
+        textures=self.doc.get('textures',[]);ix=info.get('index')
+        if type(ix) is not int or not 0<=ix<len(textures):raise ValueError('invalid texture index')
+        t=textures[ix];samplers=self.doc.get('samplers',[])
+        if 'sampler' in t and (type(t['sampler']) is not int or not 0<=t['sampler']<len(samplers)):raise ValueError('invalid sampler index')
+        s=samplers[t['sampler']] if 'sampler' in t else {}
         wrap=(s.get('wrapS',10497),s.get('wrapT',10497));mag=s.get('magFilter',9729);mini=s.get('minFilter',9729)
         if any(x not in WRAPS for x in wrap) or mag not in (9728,9729) or mini not in (9728,9729,9984,9985,9986,9987):raise ValueError('invalid glTF sampler')
         return (*wrap,mag,mini)
@@ -37,11 +41,11 @@ class GLBPBR(GLBMotion):
         if i not in self._images:
             im=self.doc['images'][i]
             if 'bufferView' not in im or 'uri' in im:raise ValueError('only embedded images supported')
-            v=self.doc['bufferViews'][im['bufferView']];off=v.get('byteOffset',0);end=off+v['byteLength']
-            if off<0 or end>len(self.bin):raise ValueError('image bounds')
-            raw=decode_embedded_webp(self.bin[off:end]) if webp else cv.imdecode(np.frombuffer(self.bin[off:end],np.uint8),cv.IMREAD_UNCHANGED)
-            if raw is None or raw.dtype!=np.uint8 or raw.ndim!=3 or raw.shape[2] not in (3,4):raise ValueError('invalid embedded RGB image')
-            self._images[i]=np.dstack([raw[:,:,:3][:,:,::-1],raw[:,:,3] if raw.shape[2]==4 else np.full(raw.shape[:2],255,np.uint8)]).astype(np.float32)/255
+            views=self.doc.get('bufferViews',[]);ix=im['bufferView']
+            if type(ix) is not int or not 0<=ix<len(views):raise ValueError('invalid image buffer view')
+            v=views[ix];off=v.get('byteOffset',0);length=v.get('byteLength')
+            if type(off) is not int or type(length) is not int or off<0 or not 0<length<=MAX_BYTES or off+length>len(self.bin) or v.get('buffer',0)!=0 or 'byteStride' in v:raise ValueError('image bounds or buffer layout')
+            self._images[i]=decode_texture(self.bin[off:off+length],im.get('mimeType'),webp,sum(q.nbytes for q in self._images.values()))
         return self._images[i][:,:,3:4] if alpha else self._images[i][:,:,:3]
     def material(self,index):
         if index not in self._materials:
