@@ -5,7 +5,7 @@ import numpy as np
 from gltf_topology import triangle_faces
 from gltf_skinning import blend_skin
 from gltf_container import parse_glb
-from gltf_graph import admit_nodes,evaluate_world,animation_channels,index
+from gltf_graph import admit_nodes,evaluate_world,animation_channels,index,scene_mesh_nodes
 
 TYPES={5120:'i1',5121:'u1',5122:'<i2',5123:'<u2',5125:'<u4',5126:'<f4'}
 SIZES={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4,'MAT4':16}
@@ -132,8 +132,11 @@ class GLBMotion:
             js.append(self.accessor(ji));ws.append(self.accessor(wi))
         return blend_skin(world[joints]@ib,js,ws)
 
-    def primitive(self,node_index,t,primitive_index=0,animation=0):
-        node=self.nodes[index(node_index,len(self.nodes),'node')];primitives=self.doc['meshes'][node['mesh']]['primitives'];p=primitives[index(primitive_index,len(primitives),'primitive')];a=p['attributes'];pos=self.morphed_attribute(node_index,t,primitive_index,animation,'POSITION');world=self.pose(t,animation);hom=np.column_stack([pos,np.ones(len(pos))]);
+    def mesh_nodes(self,*,root=None,scene=None):
+        return scene_mesh_nodes(self.doc,self.nodes,self.parents,root=root,scene=scene)
+
+    def primitive(self,node_index,t,primitive_index=0,animation=0,*,_world=None):
+        node=self.nodes[index(node_index,len(self.nodes),'node')];primitives=self.doc['meshes'][node['mesh']]['primitives'];p=primitives[index(primitive_index,len(primitives),'primitive')];a=p['attributes'];pos=self.morphed_attribute(node_index,t,primitive_index,animation,'POSITION');world=self.pose(t,animation) if _world is None else _world;hom=np.column_stack([pos,np.ones(len(pos))]);
         if pos.ndim!=2 or pos.shape[1]!=3 or not np.isfinite(pos).all():raise ValueError('invalid positions')
         if 'indices' in p:
             ix=p['indices']
