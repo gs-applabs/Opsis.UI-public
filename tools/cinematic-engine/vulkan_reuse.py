@@ -12,7 +12,7 @@ class VulkanSession:
             raise ValueError('invalid Vulkan session selection')
         self.kind,self.index=kind,index
         self._owner=None;self._closed=False;self._adapter=None;self._device=None
-        self.device_requests=0
+        self.device_requests=0;self.requested_limits=None
         from vulkan_immutable_cache import ImmutableGPUCache
         self.cache=ImmutableGPUCache(cache_mib,smart_admission=smart_admission)
         if type(reuse_pipelines) is not bool:raise ValueError('invalid pipeline reuse flag')
@@ -38,11 +38,19 @@ class VulkanSession:
             self._adapter=adapters[index]
         return self._adapter
 
-    def device(self,adapter):
+    def device(self,adapter,required_limits=None):
         self.check(self.kind,self.index)
         if adapter is not self._adapter or adapter is None:raise ValueError('foreign adapter')
+        if required_limits is not None and (not isinstance(required_limits,dict) or
+                any(not isinstance(k,str) or type(v) is not int or v<=0 for k,v in required_limits.items())):
+            raise ValueError('invalid required limits')
         if self._device is None:
-            self._device=adapter.request_device_sync();self.device_requests+=1
+            self._device=(adapter.request_device_sync() if required_limits is None else
+                          adapter.request_device_sync(required_limits=dict(required_limits)))
+            self.requested_limits=None if required_limits is None else dict(required_limits)
+            self.device_requests+=1
+        # The renderer checks actual device limits on every frame. No implicit
+        # destruction/replacement while immutable buffers or pipelines are live.
         return self._device
 
     def close(self,primary=None):

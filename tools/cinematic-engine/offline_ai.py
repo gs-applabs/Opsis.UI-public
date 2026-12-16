@@ -67,6 +67,8 @@ def capabilities(cpu_only=False, *, gpu_index=None, expected_gpu_name=None):
     return info
 
 def validate_spec(width, height, frames, fps, steps):
+    if any(type(x) is not int for x in (width,height,frames,fps,steps)):
+        raise ValueError("integer inference settings required")
     if not (256 <= width <= 1280 and 256 <= height <= 1280 and width%32==height%32==0):
         raise ValueError("LTX dimensions must be multiples of 32 within 256..1280")
     if not (9 <= frames <= 257 and (frames-1)%8==0):
@@ -74,43 +76,55 @@ def validate_spec(width, height, frames, fps, steps):
     if not (1 <= fps <= 60 and 1 <= steps <= 100):
         raise ValueError("invalid fps or inference steps")
 
-def encode_draft(frames, output, width, height, fps):
+def encode_draft(frames, output, width, height, fps, *, timeout=1800):
     from PIL import Image
-    if not frames:
-        raise ValueError("empty frame sequence")
+    if (type(timeout) is not int or not 1<=timeout<=7200 or
+            any(type(x) is not int for x in (width,height,fps)) or
+            not 1<=fps<=60 or not 2<=width<=1280 or not 2<=height<=1280 or
+            width%2 or height%2 or not 1<=len(frames)<=257):
+        raise ValueError("invalid bounded draft settings")
+    raw_bytes=len(frames)*width*height*3
+    if raw_bytes>1280*1280*3*257:
+        raise ValueError("draft frame budget exceeded")
     output = Path(output)
     if output.suffix.lower() != ".webm":
         raise ValueError("draft must be WebM")
     output.parent.mkdir(parents=True, exist_ok=True)
     require_new_paths((output,output.with_suffix('.json')))
+    import time
+    deadline=time.monotonic()+timeout
+    def remaining():
+        seconds=deadline-time.monotonic()
+        if seconds<=0:raise TimeoutError("AI draft encoding deadline exceeded")
+        return seconds
+    if shutil.disk_usage(output.parent).free<raw_bytes+512*1024**2:
+        raise RuntimeError("insufficient AI draft staging disk")
     with tempfile.TemporaryDirectory(prefix='.opsis-ai-',dir=output.parent) as stage:
-        temp=Path(stage)/'draft.webm'
-        p = subprocess.Popen(["ffmpeg","-v","error","-n","-f","rawvideo","-pix_fmt","rgb24","-s",f"{width}x{height}","-r",str(fps),"-i","-","-an","-c:v","libvpx-vp9","-pix_fmt","yuv420p","-crf","23","-b:v","0","-deadline","good","-cpu-used","4",str(temp)],stdin=subprocess.PIPE)
-        try:
+        temp=Path(stage)/'draft.webm';raw=Path(stage)/'frames.rgb'
+        with raw.open('xb') as f:
             for im in frames:
+                remaining()
                 if not isinstance(im, Image.Image) or im.size != (width,height):
                     raise ValueError("unexpected native frame size")
-                p.stdin.write(im.convert("RGB").tobytes())
-            p.stdin.close()
-            if p.wait() != 0:
-                raise RuntimeError("FFmpeg failed")
-        except BaseException:
-            if p.poll() is None:p.kill()
-            p.wait()
-            if p.stdin and not p.stdin.closed:
-                try:p.stdin.close()
-                except OSError:pass
-            raise
-        report = json.loads(subprocess.check_output(["ffprobe","-v","error","-count_frames","-select_streams","v:0","-show_entries","stream=codec_name,width,height,r_frame_rate,nb_read_frames","-of","json",str(temp)]))
+                f.write(im.convert("RGB").tobytes())
+        if raw.stat().st_size!=raw_bytes:raise RuntimeError("draft raw frame count mismatch")
+        subprocess.run(["ffmpeg","-v","error","-xerror","-nostdin","-n","-f","rawvideo","-pix_fmt","rgb24","-s",f"{width}x{height}","-r",str(fps),"-i",str(raw),"-an","-c:v","libvpx-vp9","-pix_fmt","yuv420p","-crf","23","-b:v","0","-deadline","good","-cpu-used","4","-threads","2","-frames:v",str(len(frames)),"-fs",str(512*1024**2),str(temp)],check=True,timeout=remaining(),stdin=subprocess.DEVNULL)
+        if not 0<temp.stat().st_size<512*1024**2:raise RuntimeError("draft media budget exceeded")
+        report = json.loads(subprocess.check_output(["ffprobe","-v","error","-count_frames","-select_streams","v:0","-show_entries","stream=codec_name,width,height,r_frame_rate,nb_read_frames","-of","json",str(temp)],timeout=remaining(),stdin=subprocess.DEVNULL))
         s = report["streams"][0]
         if (s["codec_name"],s["width"],s["height"],s["r_frame_rate"],int(s["nb_read_frames"])) != ("vp9",width,height,f"{fps}/1",len(frames)):
             raise ValueError("draft stream mismatch")
-        subprocess.run(["ffmpeg","-v","error","-xerror","-i",str(temp),"-f","null","-"],check=True)
+        subprocess.run(["ffmpeg","-v","error","-xerror","-nostdin","-threads","2","-i",str(temp),"-f","null","-"],check=True,timeout=remaining(),stdin=subprocess.DEVNULL)
+        remaining()
         publish_outputs(((temp,output),))
         return {"sha256":digest(output),"width":width,"height":height,"nativeFps":fps,"decodedFrames":len(frames),"durationSeconds":len(frames)/fps,"approved":False,"installerEligible":False,"seamlessLoopCertified":False,"interpolated":False}
 
 def generate(root, manifest, image, prompt, output, width=704, height=512, frames=97, fps=24, steps=30, seed=42, *, gpu_index=None, expected_gpu_name=None, expected_manifest_sha256=None):
     validate_spec(width,height,frames,fps,steps)
+    if type(seed) is not int or not 0<=seed<=2**63-1:
+        raise ValueError("invalid inference seed")
+    if not isinstance(prompt,str) or not prompt.strip() or len(prompt)>4096:
+        raise ValueError("invalid inference prompt")
     from ncnn_chain_contract import verify_manifest_pin
     from ai_inference_evidence import DenoisingEvidence, frame_evidence
     manifest_sha = verify_manifest_pin(manifest, expected_manifest_sha256)
