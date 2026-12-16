@@ -13,6 +13,7 @@ def vertices(scene,far=1000.):
     for v,faces,m,uv,normals,occ in scene.meshes:
         if m.clearcoat_factor or any(t is not None for t in (m.clearcoat_texture,m.clearcoat_roughness_texture,m.clearcoat_normal_texture)):raise ValueError('clearcoat requires CPU renderer')
         if m.specular_texture is not None or m.specular_color_texture is not None:raise ValueError('specular textures require CPU renderer')
+        if not m.double_sided:raise ValueError("single-sided materials require composite Vulkan renderer")
         if not m.unlit or m.alpha_mode!="OPAQUE" or m.opacity!=1 or occ is not None or any(getattr(m,k) is not None for k in ("base_texture","mr_texture","alpha_texture","normal_texture","occlusion_texture","emissive_texture")):raise ValueError("unsupported Vulkan raster material; choose CPU renderer explicitly")
         pos=v[faces].reshape(-1,3)
         color=np.broadcast_to(np.asarray(m.base_color,float),(len(pos),3)).copy()
