@@ -124,6 +124,11 @@ class Bore2D:
         height=self._interp(h,c)-self.rest;n=np.stack([-sx,np.ones_like(height),-sz],-1);n/=np.linalg.norm(n,axis=-1,keepdims=True)
         return height,n,self._interp(dq[...,0],c)
 
+    def water_depth(self,x,z,t):
+        """Interpolated depth above bed, not absolute free surface elevation."""
+        q,_=self._state(t)
+        return self._interp(q[...,0],self._coords(x,z))
+
     def flow_velocity(self,x,z,t):
         """Depth-averaged X/Z velocity from the actual cached conservative state."""
         c=self._coords(x,z);q,_=self._state(t)

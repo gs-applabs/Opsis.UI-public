@@ -328,10 +328,10 @@ class PlateScene:
                     ident=layer['drift_water']
                     if not isinstance(ident,str) or ident not in named_water_meshes:raise ValueError('drift requires preceding named nonlinear water mesh')
                     source=named_water_meshes[ident]
-                    if mode!='sprite' and (float(layer.get('focal',w*.45))!=float(source.get('focal',w*.45)) or float(layer.get('near',.05))!=float(source.get('near',.05))):
+                    if float(layer.get('focal',w*.45))!=float(source.get('focal',w*.45)) or float(layer.get('near',.05))!=float(source.get('near',.05)):
                         raise ValueError('drift water camera mismatch')
                     water=(source['wave'],source['position'],source['scale'])
-                obj['actor']=DriftPath(layer['drift_path'],d,water=water)
+                obj['actor']=DriftPath(layer['drift_path'],d,water=water,near=float(layer.get('near',.05)))
             elif 'drift_water' in layer:raise ValueError('drift water requires drift path')
             if 'actor_group' in layer:
                 binding=layer['actor_group']

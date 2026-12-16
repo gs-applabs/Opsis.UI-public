@@ -10,13 +10,14 @@ from actor_path import scalar
 from actor_group import vector,cap
 
 class DriftPath:
-    def __init__(self,settings,duration,*,water=None):
+    def __init__(self,settings,duration,*,water=None,near=.15):
         keys={'kind','position','velocity','wind','center','circulation','core','lift','gravity','drag','rate','spin_axis','spin_turns','max_speed'}
         if not isinstance(settings,dict) or set(settings)-keys:raise ValueError('invalid drift options')
         kind=settings.get('kind','wind')
         if kind not in ('wind','vortex','water'):raise ValueError('invalid drift kind')
         if (kind=='water')!=(water is not None):raise ValueError('water drift requires named nonlinear water field')
         self.duration=scalar(duration,.1,120,'duration')
+        near=max(.15,scalar(near,.001,100,'near plane'))
         pos=vector(settings['position'],'drift start');vel=vector(settings.get('velocity',[0,0,0]),'drift velocity')
         wind=vector(settings.get('wind',[0,0,0]),'wind')
         center=vector(settings.get('center',[0,0,5]),'vortex center')
@@ -42,19 +43,24 @@ class DriftPath:
             # Input is source-world X,Z, and Y is freeboard above the water.
             # The existing wave mesh uses the same fixed world-to-camera axes.
             field,offset,scale=water
-            if not np.isfinite(scale) or scale<=0:raise ValueError('invalid water source scale')
+            offset=np.asarray(offset,float)
+            if not np.isfinite(scale) or scale<=0 or offset.shape!=(3,) or not np.isfinite(offset).all():raise ValueError('invalid water source transform')
+            if field.playback!='pingpong' or abs(field.duration-self.duration)>1e-8:
+                raise ValueError('water drift requires matching periodic pingpong water playback')
             freeboard=float(pos[1])
             if not 0<=freeboard<=5 or abs(vel[1])>1e-8:raise ValueError('water drift freeboard/velocity')
         def check(p):
             if not np.isfinite(p).all() or np.max(np.abs(p))>110:raise ValueError('drift leaves authored domain')
             if kind=='water':
                 if not 0<=p[0]<=field.width or not 0<=p[2]<=field.length:raise ValueError('drift leaves water domain')
-            elif p[2]<=.15:raise ValueError('drift crosses near plane')
+            elif p[2]<=near:raise ValueError('drift crosses near plane')
         def camera(p,t):
             if kind!='water':return p.copy()
+            if field.water_depth(p[0],p[2],t)<=1e-6:
+                raise ValueError('floating drift enters dry shoreline')
             y,_,_=field.sample(p[0],p[2],t)
             out=np.array([p[0],float(y)+freeboard,p[2]])*np.array([-1.,-1.,1.])*scale+offset
-            if out[2]<=.15 or not np.isfinite(out).all():raise ValueError('water drift crosses near plane')
+            if out[2]<=near or not np.isfinite(out).all():raise ValueError('water drift crosses near plane')
             return out
         def flow(p,t):
             if kind=='water':
