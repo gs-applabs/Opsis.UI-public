@@ -3,7 +3,7 @@ Explicit opt-in. HDR environment and imported tangent basis; arbitrary intersect
 """
 import os
 import numpy as np
-from pbr_scene import select_uv,transform_uv,unit,mip_chain,linear_to_srgb
+from pbr_scene import select_uv,transform_uv,unit,mip_chain,linear_to_srgb,camera_front_faces
 from vulkan_specular_payload import material_uniform,pack_uv
 from vulkan_clearcoat import scalar_uniform,extend_shader
 from vulkan_constant_coat import coat_factors
@@ -72,7 +72,7 @@ def batches(scene,far=1000.,per_pixel=False,include_specular=False,include_maps=
             holdout=mask_payload(occ,scene.w,scene.h)
             budget+=holdout.nbytes
         # Match CPU convention: transformed UVs regenerate derivative tangents.
-        imported=m.normal_texture is not None and m.tangents is not None and not m.texture_transforms.get("normal_texture")
+        imported=m.normal_texture is not None and m.tangents is not None and m.texture_uv_sets.get("normal_texture",0)==0 and not m.texture_transforms.get("normal_texture")
         coat_imported=bool(include_spatial_coat and m.clearcoat_normal_texture is not None and m.tangents is not None and m.texture_uv_sets.get('clearcoat_normal_texture',0)==0 and not m.texture_transforms.get('clearcoat_normal_texture'))
         pos=v[faces].reshape(-1,3)
         blend=m.alpha_mode=="BLEND"
@@ -108,7 +108,11 @@ def batches(scene,far=1000.,per_pixel=False,include_specular=False,include_maps=
             coords,coat_slots=assign_uvs(coords[:8],[getattr(m,k) is not None for k in names[:8]],[coords[i+8] if getattr(m,k) is not None else None for i,k in enumerate(COAT_SLOTS)])
         z=pos[:,2];a=far/(far-scene.near)
         clip=np.column_stack([pos[:,0]*2*scene.focal/scene.w,-pos[:,1]*2*scene.focal/scene.h,a*(z-scene.near),z])
-        factors=np.broadcast_to([m.metallic,m.roughness,(-1. if m.unlit else m.dielectric_f0),scene.exposure],(len(pos),4))
+        factors=np.broadcast_to([m.metallic,m.roughness,(-1. if m.unlit else m.dielectric_f0),scene.exposure],(len(pos),4)).copy()
+        # Positive exposure is an existing invariant. Its sign encodes per-triangle
+        # camera visibility, preserving the vertex ABI and complete shadow geometry.
+        if not m.double_sided:
+            factors[~np.repeat(camera_front_faces(v,faces),3),3]*=-1
         light=np.broadcast_to([*scene.light,float(scene.tone_map)],(len(pos),4));em=np.broadcast_to(m.emissive,(len(pos),3))
         tangent=m.tangents[faces].reshape(-1,4) if imported or coat_imported else np.zeros((len(pos),4))
         extra=np.column_stack([alpha,np.full(len(pos),m.alpha_cutoff if m.alpha_mode=="MASK" else (-2 if blend else -1)),np.full(len(pos),m.normal_scale if m.normal_texture is not None else 0),np.full(len(pos),m.occlusion_strength)])
@@ -196,6 +200,7 @@ fn shade(i:Out)->Targets {
  let sf0=min(material_specular.raw.rgb*textureSample(tex_specular_color,smp_specular_color,i.specular_uv.zw).rgb,vec3<f32>(1.0))*sw;
  let px=dpdx(i.pos);let py=dpdy(i.pos);let ux=dpdx(i.uv_normal);let uy=dpdy(i.uv_normal);
  let det=ux.x*uy.y-ux.y*uy.x;
+ if i.factors.w<0.0 {discard;}
  if i.extra.y>=0.0 && opacity<i.extra.y {discard;}
  if i.extra.y< -1.5 && opacity<=0.0 {discard;}
  var rgb=base;
@@ -456,7 +461,7 @@ def render_composite(scene,background,device_kind,adapter_index=0,far=1000.,tran
                 if np.any(count_data):
                     record_data=np.frombuffer(device.queue.read_buffer(records),np.float32).reshape(rows,w,capacity,8)[:nrows]
                     out[origin:origin+nrows]=resolve_fragments(out[origin:origin+nrows],z[origin:origin+nrows],count_data,record_data)
-        return out,z,{"backend":"wgpu-native Vulkan shadow and planar blend subset","adapter":dict(adapter.info),"deviceKind":device_kind,"estimatedBytes":budget+w*h*12+scene.shadow_size**2*4+env_values.nbytes+sum(q.nbytes for q in env_levels)+collect_bytes,"resourcePlan":allocation,"materialReuse":None if reuse is None else reuse.report(),"persistentDevice":session is not None,"crossFrameCache":None if cache is None else cache.report(),"pipelineCache":None if pipeline_cache is None else pipeline_cache.report(),"combinedLogicalBudgetBytes":combined,"sessionDeviceRequests":None if session is None else session.device_requests,"hostRAMPreflight":{"beforeBatches":host_before,"afterBatches":host_after},"clearcoatScalarCandidateEnabled":enable_scalar_clearcoat,"clearcoatTexturesSupported":enable_spatial_clearcoat,"clearcoatSpatialCandidateEnabled":enable_spatial_clearcoat,"clearcoatUVPairLimit":8,"constantClearcoatChannelsSupported":enable_scalar_clearcoat,"limitEvidence":{"adapter":adapter_checks,"device":device_checks,"nativePipelineAndReadbackCompleted":True,"pythonVersion":wgpu.__version__,"nativeVersion":list(lib_version_info)},"featureParity":False,"screenSpaceHoldout":enable_holdout,"holdoutShadowScope":"camera-only, CPU-compatible","ambientEnvironmentExclusive":True,"shadows":True,"shadowBackend":"Vulkan depth pass / PCF","blendScope":"bounded per-pixel GPU fragments / CPU resolve" if per_pixel else "distinct planar camera-depth layers","fragmentBufferBytes":collect_bytes,"fragmentTileRows":rows,"fragmentTileCount":len(tiles),"fragmentCapacity":capacity if collect_enabled else 0,"alphaMask":True,"importedTangents":True,"imageBasedLighting":scene.environment is not None,"environmentApproximation":"SH diffuse / latlong mip reflection","materialMaps":list(SLOTS+SPECULAR_SLOTS+(COAT_SLOTS if enable_spatial_clearcoat else ())),"physicalGPUCertified":False,"approved":False}
+        return out,z,{"backend":"wgpu-native Vulkan shadow and planar blend subset","adapter":dict(adapter.info),"deviceKind":device_kind,"estimatedBytes":budget+w*h*12+scene.shadow_size**2*4+env_values.nbytes+sum(q.nbytes for q in env_levels)+collect_bytes,"resourcePlan":allocation,"materialReuse":None if reuse is None else reuse.report(),"persistentDevice":session is not None,"crossFrameCache":None if cache is None else cache.report(),"pipelineCache":None if pipeline_cache is None else pipeline_cache.report(),"combinedLogicalBudgetBytes":combined,"sessionDeviceRequests":None if session is None else session.device_requests,"hostRAMPreflight":{"beforeBatches":host_before,"afterBatches":host_after},"clearcoatScalarCandidateEnabled":enable_scalar_clearcoat,"clearcoatTexturesSupported":enable_spatial_clearcoat,"clearcoatSpatialCandidateEnabled":enable_spatial_clearcoat,"clearcoatUVPairLimit":8,"constantClearcoatChannelsSupported":enable_scalar_clearcoat,"limitEvidence":{"adapter":adapter_checks,"device":device_checks,"nativePipelineAndReadbackCompleted":True,"pythonVersion":wgpu.__version__,"nativeVersion":list(lib_version_info)},"featureParity":False,"screenSpaceHoldout":enable_holdout,"holdoutShadowScope":"camera-only, CPU-compatible","ambientEnvironmentExclusive":True,"singleSidedCameraCulling":True,"shadows":True,"shadowBackend":"Vulkan depth pass / PCF","blendScope":"bounded per-pixel GPU fragments / CPU resolve" if per_pixel else "distinct planar camera-depth layers","fragmentBufferBytes":collect_bytes,"fragmentTileRows":rows,"fragmentTileCount":len(tiles),"fragmentCapacity":capacity if collect_enabled else 0,"alphaMask":True,"importedTangents":True,"imageBasedLighting":scene.environment is not None,"environmentApproximation":"SH diffuse / latlong mip reflection","materialMaps":list(SLOTS+SPECULAR_SLOTS+(COAT_SLOTS if enable_spatial_clearcoat else ())),"physicalGPUCertified":False,"approved":False}
     except BaseException as exc:
         primary=exc
         raise
