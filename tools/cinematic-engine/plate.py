@@ -204,8 +204,19 @@ class PlateScene:
                 else:
                     if 'material_variant' in layer:raise ValueError('material_variant requires animated PBR')
                     obj['model']=GLBMotion(self.checked(layer['asset']))
-                obj['node']=int(layer['node']);obj['clip_seconds']=float(layer['clip_seconds'])
-                if obj['clip_seconds']<=0:raise ValueError('positive clip_seconds required')
+                subtree=layer.get('subtree',False)
+                if type(subtree) is not bool:raise ValueError('invalid subtree flag')
+                if 'scene' in layer or subtree:
+                    if not layer.get('pbr') or not layer.get('shared_depth'):raise ValueError('scene/subtree requires shared PBR depth')
+                    if 'scene' in layer:
+                        if 'node' in layer or subtree:raise ValueError('choose scene or node subtree')
+                        obj['mesh_nodes']=obj['model'].mesh_nodes(scene=layer['scene'])
+                    else:obj['mesh_nodes']=obj['model'].mesh_nodes(root=layer['node'])
+                else:
+                    from gltf_graph import index
+                    obj['node']=index(layer['node'],len(obj['model'].nodes),'node')
+                obj['clip_seconds']=float(layer['clip_seconds'])
+                if not np.isfinite(obj['clip_seconds']) or obj['clip_seconds']<=0:raise ValueError('positive finite clip_seconds required')
                 obj['position']=np.asarray(layer.get('position',[0,0,4]),float)
                 obj['scale']=float(layer.get('scale',1))
                 obj['animation']=int(layer.get('animation',0))
@@ -300,7 +311,8 @@ class PlateScene:
                     clip=(p/TAU*l['cycles']%1)*l['clip_seconds']
                     if group_pbr:
                         if l['scale']<=0:raise ValueError('PBR scale must be positive')
-                        for v,faces,mat,uv,normals in l['model'].surfaces(l['node'],clip,l['animation']):
+                        surfaces=l['model'].scene_surfaces(l['mesh_nodes'],clip,l['animation']) if 'mesh_nodes' in l else l['model'].surfaces(l['node'],clip,l['animation'])
+                        for v,faces,mat,uv,normals in surfaces:
                             if 'rigid_motion' in l:
                                 from pbr_scene import rigid_transform,rotate_material_tangents
                                 v,normals,offset=rigid_transform(v,normals,l['rigid_motion'],p)
