@@ -68,7 +68,7 @@ class WaterFlow:
         if profile in ('faucet','waterfall') and (np.any(np.diff(points[:,1])<0) or points[-1,1]<=points[0,1]):
             raise ValueError('falling water path must descend')
         self.mask=mask.copy();self.opacity=float(opacity);self.profile=profile;self.cycles=cycles
-        self.contrast=contrast;self.foam_gain=foam
+        self.contrast=contrast;self.foam_gain=foam;self.wheel_drive=None
         self.spatial=TAU*bands*travel_coordinate(self.along,accel)
         # Separate, author-provided impact area; no foam painted on rock or pipe.
         if impact_mask is None:
@@ -78,11 +78,12 @@ class WaterFlow:
             if impact.shape!=mask.shape or not np.isfinite(impact).all() or np.any((impact<0)|(impact>mask+1e-6)):
                 raise ValueError('impact mask must lie within water mask')
             self.impact=impact.copy()
-        self.impact=np.divide(self.impact,self.mask,out=np.zeros_like(self.mask),where=self.mask>0)
+        self.impact=np.clip(np.divide(self.impact,self.mask,out=np.zeros_like(self.mask),where=self.mask>0),0,1)
     def fields(self,t,duration):
         if not math.isfinite(t) or not math.isfinite(duration) or duration<=0:
             raise ValueError('invalid water time')
-        p=(t%duration)/duration
+        if self.wheel_drive is not None and duration!=self.wheel_drive.duration:raise ValueError('wheel/flow duration mismatch')
+        p=(t%duration)/duration if self.wheel_drive is None else self.wheel_drive.flow_fraction(t)
         # Both coprime temporal frequencies travel downstream; no reversed clip.
         a=self.spatial-TAU*self.cycles*p
         b=1.73*self.spatial+TAU*5*self.cross-TAU*(self.cycles+1)*p
