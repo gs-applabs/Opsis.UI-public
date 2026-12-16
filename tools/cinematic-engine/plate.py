@@ -54,7 +54,7 @@ class PlateScene:
                 if not isinstance(name,str) or not name:raise ValueError('invalid rig name')
                 self.vehicle_rigs[name]=VehicleRig(settings,d)
         motion_claimed=None;motion_area=0;motion_count=0;non_motion_seen=False
-        water_flows={};spatial_sprays={};water_area=0;water_impact_count=0;phenomena_area=0;phenomena_count=0
+        water_flows={};spatial_sprays={};water_area=0;water_impact_count=0;phenomena_area=0;phenomena_count=0;phenomena_sources={}
         for layer in self.spec.get('layers',[]):
             mode=layer['mode'];obj=dict(layer)
             if mode!='motion_fields':non_motion_seen=True
@@ -78,6 +78,10 @@ class PlateScene:
                 if min(bw,bh)<2 or phenomena_area>2*w*h or phenomena_count>8:raise ValueError('phenomena workspace budget')
                 obj['roi']=(x,y,bw,bh)
                 obj['effect']=NaturalPhenomenon(mask[y:y+bh,x:x+bw],layer['kind'],**layer.get('phenomenon',{}))
+                if 'id' in layer:
+                    ident=layer['id']
+                    if not isinstance(ident,str) or not ident or ident in phenomena_sources:raise ValueError('invalid phenomenon id')
+                    phenomena_sources[ident]=obj['effect']
             elif mode=='water_flow':
                 from water_flow import WaterFlow
                 mask=cv.cvtColor(self.read(layer['mask'],False),cv.COLOR_BGR2GRAY).astype(np.float32)/255
@@ -382,6 +386,10 @@ class PlateScene:
                     raise ValueError('locomotion requires existing shared PBR GLB actor')
                 obj['locomotion_clock']=LocomotionClock(obj['actor'],obj['model'],obj['animation'],layer['locomotion'],d)
             self.layers.append(obj)
+        self.light_track=None
+        if 'light_track' in self.spec:
+            from scene_light_track import SceneLightTrack
+            self.light_track=SceneLightTrack(self.spec['light_track'],phenomena_sources,d,self.spec.get('exposure',1))
     def checked(self,item):
         if not isinstance(item,dict) or not item.get('sha256') or not item.get('path'):raise ValueError('asset path and SHA256 required')
         path=(self.root/item['path']).resolve()
@@ -417,6 +425,7 @@ class PlateScene:
         if self.renderer_persistent_device and self._render_session is None:raise RuntimeError('persistent Vulkan recipe requires render_session scope')
         self.last_renderer_reports=[]
         p=phase(t,self.d);f=self.base.copy();w,h=self.w,self.h
+        light,exposure=((-0.5,-0.7,-1.),self.spec.get('exposure',1)) if self.light_track is None else self.light_track.sample(t)
         # Consecutive opted-in opaque meshes share depth. Legacy layers retain ordering.
         group=None;group_pbr=False
         for l in self.layers:
@@ -433,7 +442,7 @@ class PlateScene:
                     group_pbr=is_pbr
                     if is_pbr:
                         from pbr_scene import PBRScene
-                        group=PBRScene(w,h,focal,near,environment=self.environment,exposure=self.spec.get("exposure",1),tone_map=self.spec.get("tone_map",False))
+                        group=PBRScene(w,h,focal,near,light=light,environment=self.environment,exposure=exposure,tone_map=self.spec.get("tone_map",False))
                     else:group=DepthScene(w,h,focal,near)
                 elif group.focal!=focal or group.near!=near:raise ValueError('shared depth requires identical camera settings')
                 if mode=='animated_glb':

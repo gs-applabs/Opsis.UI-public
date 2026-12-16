@@ -38,6 +38,16 @@ class NaturalPhenomenon:
         b=cv.remap(self.noise2,(u*.75).astype(np.float32),(v*.8).astype(np.float32),cv.INTER_LINEAR,borderMode=cv.BORDER_WRAP)
         return np.clip(.65*a+.35*b,0,1)
 
+    def light_signal(self,p):
+        """Normalized artistic emission driver shared by visual and light tracks."""
+        p=p%1
+        if self.kind=='lightning':
+            return max(0,1-abs(p-.35)/.035)+.6*max(0,1-abs(p-.43)/.025)
+        if self.kind=='volcano':return .6+.4*np.cos(2*np.pi*p)
+        if self.kind=='lava_flow':return .7+.3*np.cos(2*np.pi*p)
+        if self.kind=='fireball':return np.sin(np.pi*p)**2*(1-p)
+        raise ValueError('phenomenon has no authored light signal')
+
     def fields(self,p):
         x=self.x-self.origin[0];y=self.origin[1]-self.y;a=2*np.pi*p
         grain=self._grain(self.x+.08*np.sin(7*self.y+a),self.y,p)
@@ -49,7 +59,7 @@ class NaturalPhenomenon:
             plume=np.exp(-((x-axis)/radius)**2)*np.clip(y*18,0,1)*np.clip((1-y)*5,0,1)
             cap=np.exp(-((x-self.wind*.7)/.36)**2-((y-.68)/.13)**2)
             rho=(plume+.7*cap)*(.25+1.4*grain)
-            hot=np.exp(-(x/.12)**2-(y/.08)**2)*(.6+.4*np.cos(a))
+            hot=np.exp(-(x/.12)**2-(y/.08)**2)*self.light_signal(p)
         elif kind in ('tornado','waterspout','dust_devil'):
             z=np.clip(y,0,1);axis=.12*np.sin(4*z+a)*z+self.wind*z
             radius=.035+.20*z**1.4
@@ -113,7 +123,7 @@ class NaturalPhenomenon:
         else:rho+=particles*.65
         if kind=='lightning':
             # Two short flashes per authored cycle, zero at the seam.
-            envelope=max(0,1-abs(p-.35)/.035)+.6*max(0,1-abs(p-.43)/.025)
+            envelope=self.light_signal(p)
             if envelope:
                 ox,oy=self.origin;v=self.bolt[:,0]
                 points=np.column_stack([(ox+.1*self.bolt[:,1]*np.sin(np.pi*v))*self.gw,oy*v*self.gh])
