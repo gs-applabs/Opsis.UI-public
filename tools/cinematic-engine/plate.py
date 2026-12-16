@@ -1,7 +1,9 @@
 """Reusable photographic-plate renderer. Explicit, author-supplied masks; no blind image edits."""
 from pathlib import Path
 from contextlib import contextmanager
-import json, hashlib, math
+import json, hashlib, math, stat
+from io import BytesIO
+from PIL import Image
 import cv2 as cv
 import numpy as np
 from engine import TAU,phase,sprite,perspective,masked_flow,ease
@@ -256,7 +258,7 @@ class PlateScene:
                     mat=dict(layer['pbr'])
                     for key in ('base_texture','mr_texture','normal_texture','occlusion_texture','emissive_texture','clearcoat_texture','clearcoat_roughness_texture','clearcoat_normal_texture'):
                         if key in mat:
-                            tex=cv.imread(str(self.checked(mat[key])),cv.IMREAD_COLOR)
+                            tex=self.decode_image(mat[key],False)
                             if tex is None:raise ValueError('cannot decode PBR texture')
                             mat[key]=tex[:,:,::-1].astype(float)/255
                     obj['material']=Material(**mat)
@@ -292,7 +294,7 @@ class PlateScene:
                 obj['cycles']=int(layer.get('cycles',1))
                 if 'occlusion' in layer:obj['occlusion']=cv.cvtColor(self.read(layer['occlusion'],False),cv.COLOR_BGR2GRAY).astype(np.float32)/255
             elif mode=='sprite':
-                file=self.checked(layer['asset']);a=cv.imread(str(file),cv.IMREAD_UNCHANGED)
+                a=self.decode_image(layer['asset'],True)
                 if a is None or a.ndim!=3 or a.shape[2]!=4:raise ValueError('sprite requires BGRA')
                 obj['image']=a
                 if 'occlusion' in layer:obj['occlusion']=cv.cvtColor(self.read(layer['occlusion'],False),cv.COLOR_BGR2GRAY).astype(np.float32)/255
@@ -394,13 +396,37 @@ class PlateScene:
         if not isinstance(item,dict) or not item.get('sha256') or not item.get('path'):raise ValueError('asset path and SHA256 required')
         path=(self.root/item['path']).resolve()
         if not path.is_relative_to(self.root.resolve()):raise ValueError('asset path escapes recipe directory')
-        if hashlib.sha256(path.read_bytes()).hexdigest()!=item['sha256']:raise ValueError(f'Asset hash mismatch: {path.name}')
+        with path.open('rb') as f:
+            import os
+            st=os.fstat(f.fileno())
+            if not stat.S_ISREG(st.st_mode) or not 0<st.st_size<=256*1024**2:raise ValueError('invalid asset size')
+            digest=hashlib.sha256();remaining=st.st_size
+            while remaining:
+                chunk=f.read(min(1024**2,remaining))
+                if not chunk:raise ValueError('asset truncated')
+                digest.update(chunk);remaining-=len(chunk)
+            if f.read(1) or digest.hexdigest()!=item['sha256']:raise ValueError(f'Asset hash mismatch: {path.name}')
         if not item.get('provenance') or not item.get('license'):raise ValueError('asset provenance and license required')
         return path
+    def decode_image(self,item,alpha):
+        path=self.checked(item)
+        # Recheck the exact bytes that will be decoded, not only an earlier path.
+        with path.open('rb') as f:raw=f.read(64*1024**2+1)
+        if not raw or len(raw)>64*1024**2 or hashlib.sha256(raw).hexdigest()!=item['sha256']:
+            raise ValueError('image byte budget or identity mismatch')
+        with Image.open(BytesIO(raw)) as im:
+            w,h=im.size
+            if (im.format not in ('PNG','JPEG','WEBP') or getattr(im,'is_animated',False)
+                or min(w,h)<1 or max(w,h)>8192 or w*h>33554432):
+                raise ValueError('unsupported image header or pixel budget')
+        # Ignore EXIF auto-rotation to preserve authored mask alignment.
+        flags=cv.IMREAD_UNCHANGED if alpha else cv.IMREAD_COLOR|cv.IMREAD_IGNORE_ORIENTATION
+        a=cv.imdecode(np.frombuffer(raw,np.uint8),flags)
+        if a is None or a.dtype!=np.uint8 or a.shape[:2]!=(h,w):
+            raise ValueError('cannot decode bounded 8-bit image')
+        return a
     def read(self,item,alpha):
-        a=cv.imread(str(self.checked(item)),cv.IMREAD_UNCHANGED if alpha else cv.IMREAD_COLOR)
-        if a is None:raise ValueError('cannot decode image')
-        return cv.resize(a,(self.w,self.h),interpolation=cv.INTER_LINEAR)
+        return cv.resize(self.decode_image(item,alpha),(self.w,self.h),interpolation=cv.INTER_LINEAR)
     @contextmanager
     def render_session(self):
         if not self.renderer_persistent_device:
