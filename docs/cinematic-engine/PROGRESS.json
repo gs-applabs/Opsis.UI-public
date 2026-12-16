@@ -5148,5 +5148,57 @@
     "milestoneClosure": false,
     "implemented": 55,
     "total": 75
+  },
+  "r148_vulkan_holdout": {
+    "date": "2026-12-16",
+    "scope": "CE06/CE04 candidate source parity; no milestone promotion",
+    "branch": "chatgpt/cinematic-code-first-r135",
+    "sourceHead": "44445a6feb12f92bdf15a726ee6feedbba31da51",
+    "rendererCommit": "8128fd8d74633e26f3eeef7b7602a6984d660db2",
+    "files": [
+      "tools/cinematic-engine/qa-r148-holdout.py",
+      "tools/cinematic-engine/test_r148_vulkan_holdout.py",
+      "tools/cinematic-engine/test_r148_vulkan_integration.py",
+      "tools/cinematic-engine/vulkan_composite.py",
+      "tools/cinematic-engine/vulkan_holdout.py"
+    ],
+    "changes": {
+      "added": 271,
+      "removed": 11
+    },
+    "implementation": [
+      "Vulkan camera-only per-mesh screen-space holdout, matching CPU >=0.5 discard threshold, opaque/masked/planar/per-pixel rendering through the existing shade function; optional uint mask texture with explicit resource requirements and cache-key separation. Shadow scope remains unchanged as on CPU.",
+      "Explicit HDR environment presence bit, including zero-strength HDR. Choose environment lighting or fallback ambient, never both, in base/scalar/spatial clearcoat shader variants."
+    ],
+    "localTests": {
+      "pass": 6,
+      "total": 6,
+      "scope": "Numerical mask admission, resource requirements, synthetic shader-anchor and composition contract tests; not compiled WGSL",
+      "sourceBlob": "e9c4da9ee633ea171eee1f7773165286c030c80f",
+      "testBlob": "298283cfd69b73cceca2e354ac14b63516a974a4",
+      "exactBlobsVerified": true
+    },
+    "hostIntegration": {
+      "commit": "5eba4b5c2506ef7588d70942d49ef92b35d131bc",
+      "tests": 3,
+      "executed": false
+    },
+    "nativeDiagnostic": {
+      "commit": "44445a6feb12f92bdf15a726ee6feedbba31da51",
+      "command": "python qa-r148-holdout.py --device software",
+      "executed": false,
+      "scope": "Four synthetic pixel/depth cases and zero-strength HDR test; no approval or physical acceptance"
+    },
+    "parallelCheck": {
+      "main": "ec1377dd58874c9fd7746adc90274d555b3c5e42",
+      "parallel": "73c7a859871ba30206e299203a71f291ab3aa3b4",
+      "mainAndParallelRendererBlob": "668722dcbf6b8d24f936fd067bd3cb884f760f51",
+      "priorCandidateRendererBlob": "daaed8ead79ff70fc0d62a90c0fd4422e02b8a09",
+      "merged": false
+    },
+    "remaining": "Run exact host integration and native Vulkan diagnostic; full CPU/Vulkan pixel parity including all PBR features, actual adapter resource measurements and production visual acceptance. Local wgpu/GPU unavailable.",
+    "milestoneClosure": false,
+    "implemented": 55,
+    "total": 75
   }
 }
