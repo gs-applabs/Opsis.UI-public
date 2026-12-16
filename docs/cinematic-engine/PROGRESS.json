@@ -5200,5 +5200,84 @@
     "milestoneClosure": false,
     "implemented": 55,
     "total": 75
+  },
+  "r149_r151_code_first": {
+    "date": "2026-12-16",
+    "sourceHead": "49a1984b65101c9567fdd4cc8922873f8e6cf1bd",
+    "branch": "chatgpt/cinematic-code-first-r135",
+    "policy": "Owner directive: complete remaining source first, then hand off to Claude for tests and fixes. No new test execution or certification claim in this pass.",
+    "passes": [
+      {
+        "id": "R149",
+        "scope": "CE01/CE06",
+        "commit": "f88fee4584b0396d749ee8b0db233b2e5f9d7d23",
+        "source": "glTF doubleSided admission; shared CPU/composite Vulkan camera winding; rigid mirrored node correction; UV0 tangent convention; limited raster rejects single-sided materials rather than silently ignoring them. Shadow culling unchanged."
+      },
+      {
+        "id": "R150",
+        "scope": "CE01",
+        "commit": "5f4188376a5ce031959c8a977079c46fe3e8657b",
+        "source": "Bounded embedded PNG/JPEG/WebP admission, compressed bytes/dimensions/cache, MIME, sampler and buffer indices, single float32 RGBA allocation."
+      },
+      {
+        "id": "R151",
+        "scope": "CE03",
+        "commit": "49a1984b65101c9567fdd4cc8922873f8e6cf1bd",
+        "source": "Optional reduced periodic undershot wheel torque/drag/inertia/constant load model, derives required water velocity from authored revolutions, couples water phase and existing static PBR wheel rigid/tangent motion; clamp impact mask ratio. Not 3D fluid/rigid co-simulation."
+      }
+    ],
+    "files": [
+      {
+        "path": "tools/cinematic-engine/gltf_image.py",
+        "added": 42,
+        "removed": 0
+      },
+      {
+        "path": "tools/cinematic-engine/gltf_motion.py",
+        "added": 4,
+        "removed": 1
+      },
+      {
+        "path": "tools/cinematic-engine/gltf_pbr.py",
+        "added": 15,
+        "removed": 9
+      },
+      {
+        "path": "tools/cinematic-engine/pbr_scene.py",
+        "added": 12,
+        "removed": 2
+      },
+      {
+        "path": "tools/cinematic-engine/plate.py",
+        "added": 8,
+        "removed": 2
+      },
+      {
+        "path": "tools/cinematic-engine/vulkan_composite.py",
+        "added": 9,
+        "removed": 4
+      },
+      {
+        "path": "tools/cinematic-engine/vulkan_raster.py",
+        "added": 1,
+        "removed": 0
+      },
+      {
+        "path": "tools/cinematic-engine/water_flow.py",
+        "added": 4,
+        "removed": 3
+      },
+      {
+        "path": "tools/cinematic-engine/waterwheel_dynamics.py",
+        "added": 73,
+        "removed": 0
+      }
+    ],
+    "testsExecuted": 0,
+    "newCertificationCredit": 0,
+    "remainingSource": [
+      "CE01 remaining material extensions and broad import conformance (do not claim all Khronos extensions); CE06 spatial clearcoat distinct UV budget, remaining shader/material parity and exact resource instrumentation; CE03 actual breaking-wave/spray/rigid coupling beyond reduced model as required by production scenes; CE09 approved native inference adapter compatibility, actual reviewed model acquisition (external input) and pipeline integration; CE10 real external gallery inventories and rights inputs; CE11 production recipes/assets; CE13 migration/recovery source audit and implementation of any genuine gaps."
+    ],
+    "milestoneClosure": false
   }
 }
