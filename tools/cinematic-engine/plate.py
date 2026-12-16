@@ -38,6 +38,14 @@ class PlateScene:
         if self.spec.get("contact_clips"):
             from bullet_backend import make_contact_clip
             for name,params in self.spec["contact_clips"].items():self.contact_clips[name]=make_contact_clip(d,params)
+        self.actor_groups={};actor_members=set()
+        if 'actor_groups' in self.spec:
+            from actor_group import ActorGroup
+            groups=self.spec['actor_groups']
+            if not isinstance(groups,dict) or len(groups)>4:raise ValueError('actor group budget')
+            for name,settings in groups.items():
+                if not isinstance(name,str) or not name:raise ValueError('invalid actor group name')
+                self.actor_groups[name]=ActorGroup(settings,d)
         motion_claimed=None;motion_area=0;motion_count=0;non_motion_seen=False
         water_flows={};spatial_sprays={};water_area=0;water_impact_count=0;phenomena_area=0;phenomena_count=0
         for layer in self.spec.get('layers',[]):
@@ -275,6 +283,18 @@ class PlateScene:
             elif mode in ('rain','snow','sparks','petals'):
                 rng=np.random.default_rng(layer.get('seed',20));n=int(layer.get('count',400));obj['xy']=rng.uniform(0,1,(n,2));obj['speed']=rng.integers(1,4,n);obj['phase']=rng.uniform(0,TAU,n)
             else:raise ValueError(f'Unsupported layer: {mode}')
+            if 'actor_group' in layer:
+                binding=layer['actor_group']
+                if not isinstance(binding,dict) or set(binding)!={'group','index'} or not isinstance(binding['group'],str) or binding['group'] not in self.actor_groups:
+                    raise ValueError('invalid actor group binding')
+                if mode not in ('static_mesh','animated_glb','sprite') or any(k in layer for k in ('actor_path','rigid_motion','contact_body','hull_of','waterwheel_of')):
+                    raise ValueError('actor group requires exclusive actor binding')
+                if mode!='sprite' and (not layer.get('pbr') or not layer.get('shared_depth') or np.any(obj['position']!=0)):
+                    raise ValueError('group mesh requires shared PBR depth and zero additive position')
+                member=self.actor_groups[binding['group']].member(binding['index'])
+                key=(binding['group'],binding['index'])
+                if key in actor_members:raise ValueError('duplicate group member binding')
+                actor_members.add(key);obj['actor']=member
             if 'actor_path' in layer:
                 from actor_path import ActorPath
                 if mode not in ('static_mesh','animated_glb','sprite') or any(k in layer for k in ('rigid_motion','contact_body','hull_of','waterwheel_of')):
