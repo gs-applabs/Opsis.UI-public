@@ -159,7 +159,9 @@ class PlateScene:
                 elif mode=='combustion':
                     optics=layer.get('fire_optics','legacy')
                     if optics not in ('legacy','exact'):raise ValueError('unknown fire optics model')
-                    model=layer.get('reaction_model','legacy')
+                    model=layer.get('reaction_model','authored' if 'style' in layer else 'legacy')
+                    if 'style' in layer and (model!='authored' or 'combustion' in layer):
+                        raise ValueError('choose authored fire style or explicit combustion settings')
                     if model=='legacy':
                         from combustion import FireLoop
                         obj['effect']=FireLoop(tuple(layer.get('grid_shape',[16,24,24])),int(layer.get('simulation_frames',48)),int(layer.get('seed',1)))
@@ -168,7 +170,11 @@ class PlateScene:
                         obj['effect']=ReactiveFireLoop(tuple(layer.get('grid_shape',[12,16,16])),int(layer.get('simulation_frames',48)),int(layer.get('seed',1)))
                     elif model=='authored':
                         from reactive_fire import AuthoredReactiveFireLoop
-                        obj['effect']=AuthoredReactiveFireLoop(tuple(layer.get('grid_shape',[12,16,16])),layer.get('simulation_frames',48),layer.get('seed',1),settings=layer['combustion'])
+                        if 'style' in layer:
+                            from combustion_presets import combustion_preset
+                            settings=combustion_preset(layer['style'])
+                        else:settings=layer['combustion']
+                        obj['effect']=AuthoredReactiveFireLoop(tuple(layer.get('grid_shape',[12,16,16])),layer.get('simulation_frames',48),layer.get('seed',1),settings=settings)
                     else:raise ValueError('unknown combustion reaction model')
                 elif mode=='water_refraction':
                     from waves import WaveField
