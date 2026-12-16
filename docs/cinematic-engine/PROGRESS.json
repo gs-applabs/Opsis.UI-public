@@ -5504,5 +5504,57 @@
       "claudeInvoked": false
     },
     "remaining": "Full 3D overturning/breaking waves and six-DOF hull dynamics not implemented; native fluid/renderer parity, external approved model and production assets, glTF residual extensions, installer host integration remain."
+  },
+  "r163_r170_code_first": {
+    "date": "2026-12-16",
+    "sourceHead": "5d1642f12a56421326ab55a70e92ac4b69701a18",
+    "branch": "chatgpt/cinematic-code-first-r135",
+    "passes": [
+      {
+        "id": "R163/R164/R166",
+        "commit": "36da0406db97424e86fe69da252388a21c08cc28",
+        "source": "11 bounded analytic visual phenomenon profiles in existing masked PlateScene."
+      },
+      {
+        "id": "R165",
+        "commit": "f32d51d47b634302349723361fa7f5f76802a3b0",
+        "source": "8 fire presets reuse R161 authored reactive fire solver."
+      },
+      {
+        "id": "R167–R170",
+        "commit": "5d1642f12a56421326ab55a70e92ac4b69701a18",
+        "source": "Closed arc-length sampled actor paths, heading, bob, periodic wheel transform on existing PBR/GLB/sprite paths; existing skeletal animations remain authoritative."
+      }
+    ],
+    "files": [
+      {
+        "path": "tools/cinematic-engine/actor_path.py",
+        "added": 87,
+        "removed": 0
+      },
+      {
+        "path": "tools/cinematic-engine/combustion_presets.py",
+        "added": 34,
+        "removed": 0
+      },
+      {
+        "path": "tools/cinematic-engine/natural_phenomena.py",
+        "added": 131,
+        "removed": 0
+      },
+      {
+        "path": "tools/cinematic-engine/plate.py",
+        "added": 37,
+        "removed": 4
+      }
+    ],
+    "changes": {
+      "added": 289,
+      "removed": 4
+    },
+    "testsExecuted": 0,
+    "newCertificationCredit": 0,
+    "sourceClosure": false,
+    "remaining": "No full physical geophysical/meteorological simulation, autonomous steering/collision avoidance, new skeletal rigs, flocking, articulated vehicle suspension or native acceptance. Existing R160–R162 residuals remain."
   }
 }
