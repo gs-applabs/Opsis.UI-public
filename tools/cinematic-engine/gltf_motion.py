@@ -6,6 +6,7 @@ from gltf_topology import triangle_faces
 from gltf_skinning import blend_skin
 from gltf_container import parse_glb
 from gltf_graph import admit_nodes,evaluate_world,animation_channels,index,scene_mesh_nodes
+from gltf_quantization import attribute
 
 TYPES={5120:'i1',5121:'u1',5122:'<i2',5123:'<u2',5125:'<u4',5126:'<f4'}
 SIZES={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4,'MAT4':16}
@@ -99,11 +100,12 @@ class GLBMotion:
                 else:w=(1-u)*v[i,0]+u*v[j,0]
         return w
     def morphed_attribute(self,node_index,t,primitive_index,animation,semantic):
-        node=self.nodes[index(node_index,len(self.nodes),'node')];primitives=self.doc['meshes'][node['mesh']]['primitives'];p=primitives[index(primitive_index,len(primitives),'primitive')];a=p['attributes'];value=self.accessor(a[semantic]).astype(float)
+        node=self.nodes[index(node_index,len(self.nodes),'node')];primitives=self.doc['meshes'][node['mesh']]['primitives'];p=primitives[index(primitive_index,len(primitives),'primitive')];a=p['attributes'];attribute(self.doc,a[semantic],semantic);value=self.accessor(a[semantic]).astype(float)
         if p.get('targets'):
             w=self.morph_weights(node_index,t,animation)
             for weight,target in zip(w,p['targets']):
                 if semantic in target:
+                    attribute(self.doc,target[semantic],semantic,morph=True)
                     delta=self.accessor(target[semantic]).astype(float)
                     if delta.shape!=value.shape or not np.isfinite(delta).all():raise ValueError('invalid morph delta')
                     value+=weight*delta
