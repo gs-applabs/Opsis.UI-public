@@ -58,10 +58,11 @@ public class FlatSlider : Control, IScaledControl
         Invalidate();
     }
 
-    private void UserSet(int newValue)
+    private void UserSet(long newValue)
     {
+        if (!Enabled || IsDisposed) return;
         var before = value;
-        Value = newValue;
+        Value = (int)Math.Clamp(newValue, (long)minimum, maximum);
         if (value != before) Scroll?.Invoke(this, EventArgs.Empty);
     }
 
@@ -84,7 +85,8 @@ public class FlatSlider : Control, IScaledControl
         get
         {
             var usable = Width - ThumbRadius * 2;
-            var frac = maximum > minimum ? (double)(value - minimum) / (maximum - minimum) : 0;
+            if (usable <= 0) return Width / 2f;
+            var frac = maximum > minimum ? ((double)value - minimum) / ((double)maximum - minimum) : 0;
             if (Rtl) frac = 1 - frac;
             return ThumbRadius + (float)(frac * usable);
         }
@@ -96,7 +98,7 @@ public class FlatSlider : Control, IScaledControl
         if (usable <= 0) return minimum;
         var frac = Math.Clamp((x - ThumbRadius) / usable, 0, 1);
         if (Rtl) frac = 1 - frac;
-        return minimum + (int)Math.Round(frac * (maximum - minimum));
+        return (int)Math.Clamp((long)minimum + (long)Math.Round((double)frac * ((long)maximum - minimum)), (long)minimum, maximum);
     }
 
     protected override bool IsInputKey(Keys keyData) =>
@@ -108,16 +110,17 @@ public class FlatSlider : Control, IScaledControl
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
-        var big = largeChange > 0 ? largeChange : Math.Max(1, (maximum - minimum) / 10);
+        if (!Enabled || IsDisposed) return;
+        var big = largeChange > 0 ? largeChange : Math.Max(1L, ((long)maximum - minimum) / 10);
         var left = Rtl ? 1 : -1;
-        int? next = e.KeyCode switch
+        long? next = e.KeyCode switch
         {
-            Keys.Left => value + left * smallChange,
-            Keys.Right => value - left * smallChange,
-            Keys.Down => value - smallChange,
-            Keys.Up => value + smallChange,
-            Keys.PageDown => value - big,
-            Keys.PageUp => value + big,
+            Keys.Left => (long)value + (long)left * smallChange,
+            Keys.Right => (long)value - (long)left * smallChange,
+            Keys.Down => (long)value - smallChange,
+            Keys.Up => (long)value + smallChange,
+            Keys.PageDown => (long)value - big,
+            Keys.PageUp => (long)value + big,
             Keys.Home => minimum,
             Keys.End => maximum,
             _ => null
@@ -137,28 +140,50 @@ public class FlatSlider : Control, IScaledControl
         if (e is HandledMouseEventArgs handled) handled.Handled = true;
         var notches = e.Delta / 120;
         if (notches == 0) notches = Math.Sign(e.Delta);
-        UserSet(value + notches * smallChange);
+        UserSet((long)value + (long)notches * smallChange);
     }
 
     protected override void OnMouseDown(MouseEventArgs e)
     {
         base.OnMouseDown(e);
-        if (e.Button != MouseButtons.Left) return;
+        if (!Enabled || IsDisposed || e.Button != MouseButtons.Left) return;
         Focus();
-        dragging = true;
-        UserSet(ValueFromX(e.X));
+        if (!Enabled || IsDisposed) return;
+        Capture = true;
+        dragging = Capture;
+        if (dragging) UserSet(ValueFromX(e.X));
     }
 
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);
-        if (dragging) UserSet(ValueFromX(e.X));
+        if (dragging && Capture && Enabled) UserSet(ValueFromX(e.X));
     }
 
     protected override void OnMouseUp(MouseEventArgs e)
     {
         base.OnMouseUp(e);
+        if (e.Button == MouseButtons.Left) EndDrag();
+    }
+
+    private void EndDrag()
+    {
+        if (!dragging) return;
         dragging = false;
+        if (Capture) Capture = false;
+    }
+
+    protected override void OnMouseCaptureChanged(EventArgs e)
+    {
+        if (!Capture) dragging = false;
+        base.OnMouseCaptureChanged(e);
+    }
+
+    protected override void OnEnabledChanged(EventArgs e)
+    {
+        if (!Enabled) EndDrag();
+        base.OnEnabledChanged(e);
+        Invalidate();
     }
 
     protected override void OnPaint(PaintEventArgs e)
