@@ -5360,5 +5360,90 @@
       "claudeInvoked": false
     },
     "remaining": "Existing R152 handoff residuals remain; exact GLB and native WGSL integration/physical validation deferred. No source closure or promotion."
+  },
+  "r156_r159_code_first": {
+    "date": "2026-12-16",
+    "sourceHead": "de1fcb342e64e24f7e8616a51c919b184c09e5c1",
+    "branch": "chatgpt/cinematic-code-first-r135",
+    "passes": [
+      {
+        "id": "R156",
+        "commit": "e3ca50f4cc566858eec369c0afd472bfe02070a5",
+        "scope": "CE06",
+        "source": "Actual Vulkan device required_limits negotiation and bounded reusable device envelope, device checked for every frame."
+      },
+      {
+        "id": "R157",
+        "commit": "e3ca50f4cc566858eec369c0afd472bfe02070a5",
+        "scope": "CE09",
+        "source": "AI draft raw frame staging and bounded FFmpeg encode, probe and decode deadline, strict input budgets."
+      },
+      {
+        "id": "R158",
+        "commit": "e07d5d5dd2bd5667619f7aac00aaeb9da618e10e",
+        "scope": "CE03/CE11",
+        "source": "Analytic 3D ballistic droplet transport with gravity, air drag, horizontal impact plane, deterministic phases, perspective/streak projection; integrated PlateScene layer."
+      },
+      {
+        "id": "R159",
+        "commit": "de1fcb342e64e24f7e8616a51c919b184c09e5c1",
+        "scope": "CE10/CE11",
+        "source": "Actual batch production-candidate input snapshot with external manifest pin, exact rights evidence declarations, source SHA256, single-file assets, queue exclusions and receipt."
+      }
+    ],
+    "files": [
+      {
+        "path": "tools/cinematic-engine/batch.py",
+        "added": 30,
+        "removed": 19
+      },
+      {
+        "path": "tools/cinematic-engine/offline_ai.py",
+        "added": 33,
+        "removed": 19
+      },
+      {
+        "path": "tools/cinematic-engine/plate.py",
+        "added": 9,
+        "removed": 4
+      },
+      {
+        "path": "tools/cinematic-engine/production_snapshot.py",
+        "added": 142,
+        "removed": 0
+      },
+      {
+        "path": "tools/cinematic-engine/spatial_water_spray.py",
+        "added": 101,
+        "removed": 0
+      },
+      {
+        "path": "tools/cinematic-engine/vulkan_composite.py",
+        "added": 4,
+        "removed": 3
+      },
+      {
+        "path": "tools/cinematic-engine/vulkan_resource_plan.py",
+        "added": 35,
+        "removed": 0
+      },
+      {
+        "path": "tools/cinematic-engine/vulkan_reuse.py",
+        "added": 11,
+        "removed": 3
+      }
+    ],
+    "changes": {
+      "added": 365,
+      "removed": 48
+    },
+    "testsExecuted": 0,
+    "newCertificationCredit": 0,
+    "sourceClosure": false,
+    "handoff": {
+      "path": "docs/cinematic-engine/CLAUDE-HANDOFF-R152.md",
+      "claudeInvoked": false
+    },
+    "remaining": "Native shader/material parity, nonlinear breaking waves and fluid-rigid feedback, combustion production coverage, reviewed AI models, external gallery and scene assets, real installer migration/recovery integration remain open; no production renders or physical QA."
   }
 }
