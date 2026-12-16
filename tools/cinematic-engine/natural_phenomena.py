@@ -1,0 +1,131 @@
+"""Authorable natural-phenomenon plate layers; deterministic visual models.
+No geophysical, meteorological or explosive-process simulation is asserted.
+All coordinates and velocities are normalized artistic scene parameters.
+"""
+import math
+import cv2 as cv
+import numpy as np
+from pbr_scene import srgb_to_linear,linear_to_srgb
+
+PROFILES=('volcano','tornado','waterspout','dust_devil','cyclone','lightning','avalanche','landslide','ash_fall','lava_flow','fireball')
+def number(v,lo,hi,label):
+    if type(v) not in (int,float) or not math.isfinite(v) or not lo<=v<=hi:raise ValueError('invalid '+label)
+    return float(v)
+
+class NaturalPhenomenon:
+    def __init__(self,mask,kind,*,seed=1,cycles=2,opacity=.8,origin=(.5,.85),count=320,wind=.15):
+        m=np.asarray(mask,np.float32)
+        if m.ndim!=2 or min(m.shape)<2 or max(m.shape)>3840 or m.size>3840*2160 or not np.isfinite(m).all() or np.any((m<0)|(m>1)):raise ValueError('invalid phenomenon mask')
+        if kind not in PROFILES or type(seed) is not int or not 0<=seed<=2**32-1 or type(cycles) is not int or not 1<=cycles<=16 or type(count) is not int or not 16<=count<=768:raise ValueError('invalid phenomenon settings')
+        self.mask=m.copy();self.h,self.w=m.shape;self.kind=kind;self.cycles=cycles
+        self.opacity=number(opacity,0,1,'opacity');self.wind=number(wind,-.5,.5,'wind')
+        if not isinstance(origin,(list,tuple)) or len(origin)!=2:raise ValueError('invalid origin')
+        self.origin=np.array([number(q,0,1,'origin') for q in origin])
+        rng=np.random.default_rng(seed)
+        self.birth=(np.arange(count)+rng.uniform(.05,.95,count))/count
+        self.rand=rng.random((count,5));self.theta=rng.uniform(0,2*np.pi,count)
+        # Work on a bounded field; particle drawing is separately bounded.
+        self.gw=min(512,self.w);self.gh=min(384,self.h)
+        self.y,self.x=np.meshgrid(np.linspace(0,1,self.gh,dtype=np.float32),np.linspace(0,1,self.gw,dtype=np.float32),indexing='ij')
+        self.noise=cv.resize(rng.random((32,32),dtype=np.float32),(self.gw,self.gh),interpolation=cv.INTER_CUBIC)
+        self.noise2=cv.resize(rng.random((13,13),dtype=np.float32),(self.gw,self.gh),interpolation=cv.INTER_CUBIC)
+        self.bolt=np.column_stack([np.linspace(0,1,13),rng.uniform(-1,1,13)])
+        self.bolt[[0,-1],1]=0
+
+    def _grain(self,x,y,p):
+        u=(x%1*self.gw).astype(np.float32);v=((y+p)%1*self.gh).astype(np.float32)
+        a=cv.remap(self.noise,u,v,cv.INTER_LINEAR,borderMode=cv.BORDER_WRAP)
+        b=cv.remap(self.noise2,(u*.75).astype(np.float32),(v*.8).astype(np.float32),cv.INTER_LINEAR,borderMode=cv.BORDER_WRAP)
+        return np.clip(.65*a+.35*b,0,1)
+
+    def fields(self,p):
+        x=self.x-self.origin[0];y=self.origin[1]-self.y;a=2*np.pi*p
+        grain=self._grain(self.x+.08*np.sin(7*self.y+a),self.y,p)
+        rho=np.zeros_like(x);hot=np.zeros_like(x);kind=self.kind
+        if kind=='volcano':
+            # Ascending expanding ash column with umbrella cap and crater glow.
+            axis=self.wind*y+.055*np.sin(8*y+a)*y
+            radius=.045+.29*np.clip(y,0,1)
+            plume=np.exp(-((x-axis)/radius)**2)*np.clip(y*18,0,1)*np.clip((1-y)*5,0,1)
+            cap=np.exp(-((x-self.wind*.7)/.36)**2-((y-.68)/.13)**2)
+            rho=(plume+.7*cap)*(.25+1.4*grain)
+            hot=np.exp(-(x/.12)**2-(y/.08)**2)*(.6+.4*np.cos(a))
+        elif kind in ('tornado','waterspout','dust_devil'):
+            z=np.clip(y,0,1);axis=.12*np.sin(4*z+a)*z+self.wind*z
+            radius=.035+.20*z**1.4
+            q=(x-axis)/radius
+            bands=.65+.35*np.sin(19*q-24*z-2*a)
+            rho=np.exp(-q*q)*bands*(.35+grain)*np.clip(y*14,0,1)*np.clip((1-y)*12,0,1)
+            rho+=.55*np.exp(-(x/.19)**2-(y/.065)**2)*grain
+        elif kind=='cyclone':
+            radius=np.hypot(x,y);theta=np.arctan2(y,x)
+            spiral=.5+.5*np.cos(5*theta+23*radius-5*a)
+            rho=np.exp(-((radius-.28)/.24)**2)*np.clip(radius/.11- .5,0,1)*spiral**2*(.5+grain)
+        elif kind in ('avalanche','landslide'):
+            # Descending rolling front within a fixed, authored slope mask.
+            front=.18+.52*p
+            fall=self.y-front
+            ridge=np.exp(-(fall/.12)**2)*np.exp(-((x-self.wind*self.y)/(.18+.25*self.y))**2)
+            rho=ridge*(.5+grain)*np.sin(np.pi*p)**2
+        elif kind=='ash_fall':
+            rho=.17*grain*(.6+.4*np.sin(a+8*self.y)**2)
+        elif kind=='lava_flow':
+            channel=np.exp(-((x-.10*np.sin(8*self.y+self.wind))/ .13)**2)
+            hot=channel*(.2+.8*grain)**2*(.7+.3*np.cos(a+12*self.y))
+            rho=channel*.14
+        elif kind=='fireball':
+            # Purely visual expanding/fading emission, no blast parameters.
+            radius=.03+.46*p
+            q=np.hypot(x,y-.1*p)/radius
+            envelope=np.exp(-q**4)*np.sin(np.pi*p)**2
+            hot=envelope*(1-p)*(.4+.9*grain)
+            rho=envelope*(.4+p)*(.4+grain)
+        return np.clip(rho,0,2),np.clip(hot,0,2)
+
+    def particles(self,p):
+        kind=self.kind;age=(p-self.birth)%1
+        if kind not in ('volcano','ash_fall','tornado','waterspout','dust_devil','avalanche','landslide'):return np.zeros((self.gh,self.gw),np.float32)
+        life=.12+.21*self.rand[:,0];s=age/life
+        idx=np.flatnonzero(s<1);s=s[idx];r=self.rand[idx];theta=self.theta[idx]
+        ox,oy=self.origin
+        if kind=='volcano':
+            px=ox+(r[:,1]-.5)*.8*s+self.wind*s*.3
+            py=oy-(.32+.54*r[:,2])*4*s*(1-s)
+        elif kind in ('tornado','waterspout','dust_devil'):
+            z=.8*s;px=ox+self.wind*z+.12*np.sin(4*z+2*np.pi*p)*z+(.04+.18*z)*np.cos(theta+12*s)
+            py=oy-z
+        elif kind=='ash_fall':
+            px=(r[:,1]+self.wind*s)%1;py=s
+        else:
+            px=ox+(r[:,1]-.5)*(.12+.46*s)+self.wind*s;py=oy+.5*s
+        canvas=np.zeros((self.gh,self.gw),np.uint8)
+        fade=np.sin(np.pi*s)**2
+        for x,y,q,size in zip(px,py,fade,r[:,3]):
+            if 0<=x<=1 and 0<=y<=1:
+                cv.circle(canvas,(round(x*(self.gw-1)),round(y*(self.gh-1))),1+int(size*2),round(q*255),-1,cv.LINE_AA)
+        return canvas.astype(np.float32)/255
+
+    def apply(self,bgr,t,duration):
+        if bgr.shape!=(*self.mask.shape,3) or bgr.dtype!=np.uint8 or not math.isfinite(t) or not math.isfinite(duration) or duration<=0:raise ValueError('invalid phenomenon target')
+        p=(t%duration/duration*self.cycles)%1
+        rho,hot=self.fields(p);particles=self.particles(p);kind=self.kind
+        if kind=='volcano':hot+=particles*.8
+        else:rho+=particles*.65
+        if kind=='lightning':
+            # Two short flashes per authored cycle, zero at the seam.
+            envelope=max(0,1-abs(p-.35)/.035)+.6*max(0,1-abs(p-.43)/.025)
+            if envelope:
+                ox,oy=self.origin;v=self.bolt[:,0]
+                points=np.column_stack([(ox+.1*self.bolt[:,1]*np.sin(np.pi*v))*self.gw,oy*v*self.gh])
+                canvas=np.zeros((self.gh,self.gw),np.uint8)
+                cv.polylines(canvas,[np.rint(points).astype(np.int32)],False,255,1,cv.LINE_AA)
+                hot=envelope*(canvas.astype(np.float32)/255+cv.GaussianBlur(canvas.astype(np.float32)/255,(0,0),3)*2+.07)
+        rho=cv.resize(rho,(self.w,self.h))*self.mask*self.opacity
+        hot=cv.resize(hot,(self.w,self.h))*self.mask*self.opacity
+        smoke={'volcano':(.12,.10,.09),'ash_fall':(.22,.20,.18),'waterspout':(.52,.56,.58),'avalanche':(.77,.83,.88),'landslide':(.24,.17,.10),'dust_devil':(.38,.28,.17),'cyclone':(.65,.69,.74)}.get(kind,(.31,.29,.27))
+        glow=(.52,.72,1.8) if kind=='lightning' else (1.9,.46,.035)
+        trans=np.exp(-2*rho)[...,None]
+        rgb=srgb_to_linear(bgr[...,::-1].astype(np.float32)/255)
+        out=rgb*trans+np.asarray(smoke)*(1-trans)+hot[...,None]*np.asarray(glow)
+        result=np.rint(np.clip(linear_to_srgb(out),0,1)*255).astype(np.uint8)[...,::-1]
+        return np.where(self.mask[...,None]>0,result,bgr)
