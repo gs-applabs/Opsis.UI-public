@@ -52,11 +52,13 @@ class Material:
     clearcoat_roughness_texture: object=None # linear RGB, G
     clearcoat_normal_texture: object=None # independent tangent-space normal map
     clearcoat_normal_scale: float=1.
+    double_sided: bool=True # Preserve legacy authored meshes; glTF explicitly defaults to False.
     @property
     def specular_payload(self):return specular_payload(self.ior,self.specular_factor,self.specular_color)
     @property
     def dielectric_f0(self):return dielectric_f0(self.ior)
     def __post_init__(self):
+        if type(self.double_sided) is not bool:raise ValueError('invalid double-sided flag')
         self.specular_payload
         validate_clearcoat(self.clearcoat_factor,self.clearcoat_roughness)
         if type(self.clearcoat_normal_scale) not in (int,float) or not np.isfinite(self.clearcoat_normal_scale):raise ValueError('invalid clearcoat normal scale')
@@ -96,6 +98,13 @@ class Material:
 
 MAX_UV_SETS=8
 WRAPS=(10497,33071,33648)
+def camera_front_faces(vertices,faces):
+    """Camera at the origin, +Z forward. Keep winding facing the camera."""
+    p=np.asarray(vertices,dtype=float)[faces]
+    n=np.cross(p[:,1]-p[:,0],p[:,2]-p[:,0])
+    return np.einsum('ij,ij->i',n,p[:,0])<0
+
+
 def tex_index(i,n,mode):
     if mode==10497:return i%n
     if mode==33071:return np.clip(i,0,n-1)
@@ -218,7 +227,7 @@ def mapped_normal(mat,normal,uv,p,triangle_uv,tangents=None,front_sign=None,deri
     if getattr(mat,slot) is None:return normal
     scale=mat.normal_scale if scale is None else scale
     # Imported tangent basis is used for untransformed normal UVs; otherwise regenerate.
-    if tangents is not None and not mat.texture_transforms.get(slot):
+    if tangents is not None and mat.texture_uv_sets.get(slot,0)==0 and not mat.texture_transforms.get(slot):
         t=unit(tangents[:,:3]-normal*np.sum(normal*tangents[:,:3],axis=1,keepdims=True))
         sign=np.where(tangents[:,3]<0,-1.,1.)
         if front_sign is not None:sign*=front_sign
@@ -350,7 +359,8 @@ class PBRScene:
         # are then sorted per pixel far-to-near, independent of mesh order.
         fragments=[];fragment_count=0;mip_cache={}
         for v,faces,mat,uv,normals,occ in sorted(self.meshes,key=lambda m:m[2].alpha_mode=='BLEND'):
-            for ids in faces:
+            camera_faces=faces if mat.double_sided else faces[camera_front_faces(v,faces)]
+            for ids in camera_faces:
                 p=v[ids];fn=unit(np.cross(p[1]-p[0],p[2]-p[0]));nn=np.tile(fn,(3,1)) if normals is None else normals[ids]
                 colors=np.ones((3,4)) if mat.vertex_colors is None else mat.vertex_colors[ids]
                 nu=uv.shape[1];ce=6+nu;te=ce+4

@@ -3,6 +3,7 @@ import argparse,hashlib,json,math,shutil,tempfile,time
 from pathlib import Path
 from PIL import Image,ImageChops
 from mantaflow_backend import validate_fluid
+from liquid_flow_contract import verify_liquid_flow_evidence
 from offline_ai import digest
 from quality import cadence
 from safe_runner import bounded,require_new_paths,publish_outputs
@@ -48,6 +49,7 @@ def render_fluid(spec,output,executable=None,width=1280,height=720,samples=16,de
             run("vdb-render",[str(vdb_python),str(Path(__file__).with_name("vdb_render_worker.py").resolve()),str(job),str(cache),str(frames),str(render_info),str(width),str(height)],1800)
             evidence.update(json.loads(render_info.read_text(encoding="utf-8")));engine="OpenVDB orthographic CPU"
         if evidence.get("kind")!=doc["kind"] or evidence.get("frames")!=n or evidence.get("resolution")!=doc["resolution"] or evidence.get("bakeFinished") is not True or evidence.get("renderedFrames")!=n or evidence.get("renderEngine")!=engine or evidence.get("renderDevice")!="CPU":raise ValueError("fluid render evidence mismatch")
+        verify_liquid_flow_evidence(doc,evidence)
         inventory=sorted(cache.rglob("*"))
         if any(x.is_symlink() for x in inventory):raise ValueError("unsafe fluid cache")
         data=[x for x in inventory if x.is_file() and x.relative_to(cache).parts[0]=="data" and x.stat().st_size>0]

@@ -125,3 +125,38 @@ def check_native_limits(requirements, limits, *, backend, python_version, native
     return {'strictLimitsChecked': len(exposed), 'unexposedLimits': sorted(pending),
             'requiresNativePipelineValidation': bool(pending),
             'unexposedLimitsCertified': False}
+
+
+# Engine ceilings for a reusable device. Request capability, not allocation.
+# A frame still undergoes its own strict logical memory and limit admission.
+SESSION_CEILINGS = {
+    'max-texture-dimension-2d': 4096,
+    'max-bind-groups': 4,
+    'max-bind-groups-plus-vertex-buffers': 5,
+    'max-bindings-per-bind-group': 25,
+    'max-sampled-textures-per-shader-stage': 14,
+    'max-samplers-per-shader-stage': 12,
+    'max-storage-buffers-per-shader-stage': 2,
+    'max-uniform-buffers-per-shader-stage': 3,
+    'max-storage-buffer-binding-size': 256*MIB,
+    'max-buffer-size': 512*MIB,
+}
+
+def requested_limits(requirements, limits, *, reusable=False, **identity):
+    """Negotiate exposed limits before device creation, never invent a value.
+
+    wgpu device defaults can be lower than adapter capabilities. A session
+    reserves the supported portion of the engine envelope so that subsequent
+    frames can use larger admitted resources without silently switching GPUs.
+    """
+    if type(reusable) is not bool:
+        raise ValueError('invalid reusable device flag')
+    evidence = check_native_limits(requirements, limits, **identity)
+    exposed = {str(k).replace('_', '-'): int(v) for k, v in limits.items()
+               if isinstance(v, Integral) and not isinstance(v, bool)}
+    result = {}
+    for key, minimum in requirements.items():
+        if key in evidence['unexposedLimits']:
+            continue
+        result[key] = max(minimum, min(exposed[key], SESSION_CEILINGS.get(key, minimum))) if reusable else minimum
+    return result

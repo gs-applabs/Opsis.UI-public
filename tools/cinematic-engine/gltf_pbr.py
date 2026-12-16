@@ -1,20 +1,29 @@
 """Embedded opaque glTF 2.0 materials and skinned normals. Unsupported semantics fail closed."""
-import cv2 as cv
 import numpy as np
 from dataclasses import replace
 SUPPORTED_EXTENSIONS={'KHR_materials_unlit','KHR_materials_emissive_strength','KHR_texture_transform','KHR_materials_ior','KHR_materials_specular','KHR_materials_clearcoat'}
-SUPPORTED_EXTENSIONS.add('EXT_texture_webp')
-from gltf_webp import embedded_texture_source, decode_embedded_webp
+SUPPORTED_EXTENSIONS.update({'EXT_texture_webp','KHR_materials_variants','KHR_mesh_quantization','EXT_mesh_gpu_instancing'})
+from gltf_quantization import attribute
+from gltf_topology import MaterialVariants
+from gltf_webp import embedded_texture_source, MAX_BYTES
+from gltf_image import decode_texture
 from gltf_motion import GLBMotion
 from pbr_scene import Material,unit,WRAPS,MAX_UV_SETS
 
 class GLBPBR(GLBMotion):
-    def __init__(self,path):
+    def __init__(self,path,material_variant=None):
         super().__init__(path)
         if set(self.doc.get('extensionsRequired',[]))-SUPPORTED_EXTENSIONS:raise ValueError('required glTF extensions unsupported')
         self._materials={};self._images={}
+        self._variants=MaterialVariants(self.doc,material_variant)
+        from gltf_instancing import read_instances
+        self._instances=read_instances(self)
     def sampler(self,info):
-        t=self.doc['textures'][info['index']];s=self.doc.get('samplers',[])[t['sampler']] if 'sampler' in t else {}
+        textures=self.doc.get('textures',[]);ix=info.get('index')
+        if type(ix) is not int or not 0<=ix<len(textures):raise ValueError('invalid texture index')
+        t=textures[ix];samplers=self.doc.get('samplers',[])
+        if 'sampler' in t and (type(t['sampler']) is not int or not 0<=t['sampler']<len(samplers)):raise ValueError('invalid sampler index')
+        s=samplers[t['sampler']] if 'sampler' in t else {}
         wrap=(s.get('wrapS',10497),s.get('wrapT',10497));mag=s.get('magFilter',9729);mini=s.get('minFilter',9729)
         if any(x not in WRAPS for x in wrap) or mag not in (9728,9729) or mini not in (9728,9729,9984,9985,9986,9987):raise ValueError('invalid glTF sampler')
         return (*wrap,mag,mini)
@@ -35,11 +44,11 @@ class GLBPBR(GLBMotion):
         if i not in self._images:
             im=self.doc['images'][i]
             if 'bufferView' not in im or 'uri' in im:raise ValueError('only embedded images supported')
-            v=self.doc['bufferViews'][im['bufferView']];off=v.get('byteOffset',0);end=off+v['byteLength']
-            if off<0 or end>len(self.bin):raise ValueError('image bounds')
-            raw=decode_embedded_webp(self.bin[off:end]) if webp else cv.imdecode(np.frombuffer(self.bin[off:end],np.uint8),cv.IMREAD_UNCHANGED)
-            if raw is None or raw.dtype!=np.uint8 or raw.ndim!=3 or raw.shape[2] not in (3,4):raise ValueError('invalid embedded RGB image')
-            self._images[i]=np.dstack([raw[:,:,:3][:,:,::-1],raw[:,:,3] if raw.shape[2]==4 else np.full(raw.shape[:2],255,np.uint8)]).astype(np.float32)/255
+            views=self.doc.get('bufferViews',[]);ix=im['bufferView']
+            if type(ix) is not int or not 0<=ix<len(views):raise ValueError('invalid image buffer view')
+            v=views[ix];off=v.get('byteOffset',0);length=v.get('byteLength')
+            if type(off) is not int or type(length) is not int or off<0 or not 0<length<=MAX_BYTES or off+length>len(self.bin) or v.get('buffer',0)!=0 or 'byteStride' in v:raise ValueError('image bounds or buffer layout')
+            self._images[i]=decode_texture(self.bin[off:off+length],im.get('mimeType'),webp,sum(q.nbytes for q in self._images.values()))
         return self._images[i][:,:,3:4] if alpha else self._images[i][:,:,:3]
     def material(self,index):
         if index not in self._materials:
@@ -61,6 +70,8 @@ class GLBPBR(GLBMotion):
             strength=float(ext.get('KHR_materials_emissive_strength',{}).get('emissiveStrength',1))
             if not np.isfinite(strength) or strength<0:raise ValueError('invalid emissive strength')
             col=p.get('baseColorFactor',[1,1,1,1]);rough=float(p.get('roughnessFactor',1))
+            double_sided=m.get('doubleSided',False)
+            if type(double_sided) is not bool:raise ValueError('invalid glTF doubleSided')
             if len(col)!=4 or not 0<=rough<=1:raise ValueError('invalid color or roughness')
             base=p.get('baseColorTexture');mr=p.get('metallicRoughnessTexture');normal=m.get('normalTexture');ao=m.get('occlusionTexture');em=m.get('emissiveTexture')
             st=se.get('specularTexture');sct=se.get('specularColorTexture')
@@ -75,11 +86,16 @@ class GLBPBR(GLBMotion):
             samplers={name:self.sampler(info) for name,info in [('base_texture',base),('alpha_texture',base),('mr_texture',mr),('normal_texture',normal),('occlusion_texture',ao),('emissive_texture',em),('specular_texture',st),('specular_color_texture',sct),('clearcoat_texture',ct),('clearcoat_roughness_texture',crt),('clearcoat_normal_texture',cnt)] if info is not None}
             transforms={name:self.transform(info) for name,info in [('base_texture',base),('alpha_texture',base),('mr_texture',mr),('normal_texture',normal),('occlusion_texture',ao),('emissive_texture',em),('specular_texture',st),('specular_color_texture',sct),('clearcoat_texture',ct),('clearcoat_roughness_texture',crt),('clearcoat_normal_texture',cnt)] if info is not None}
             uv_sets={name:self.uv_set(info) for name,info in [('base_texture',base),('alpha_texture',base),('mr_texture',mr),('normal_texture',normal),('occlusion_texture',ao),('emissive_texture',em),('specular_texture',st),('specular_color_texture',sct),('clearcoat_texture',ct),('clearcoat_roughness_texture',crt),('clearcoat_normal_texture',cnt)] if info is not None}
-            self._materials[index]=Material(clearcoat_factor=cc.get('clearcoatFactor',0.),clearcoat_roughness=cc.get('clearcoatRoughnessFactor',0.),clearcoat_texture=self.texture(ct) if ct is not None else None,clearcoat_roughness_texture=self.texture(crt) if crt is not None else None,clearcoat_normal_texture=self.texture(cnt) if cnt is not None else None,clearcoat_normal_scale=cnt.get('scale',1.) if cnt is not None else 1.,ior=ior,specular_factor=sf,specular_color=sc,specular_texture=self.texture(st,alpha=True) if st is not None else None,specular_color_texture=self.texture(sct) if sct is not None else None,texture_uv_sets=uv_sets,unlit='KHR_materials_unlit' in ext,texture_transforms=transforms,samplers=samplers,base_color=tuple(col[:3]),metallic=p.get('metallicFactor',1),roughness=max(.04,rough),emissive=tuple(np.asarray(m.get('emissiveFactor',[0,0,0]),float)*strength),base_texture=self.texture(base) if base else None,mr_texture=self.texture(mr) if mr else None,alpha_mode=m.get('alphaMode','OPAQUE'),opacity=col[3],alpha_cutoff=m.get('alphaCutoff',.5),alpha_texture=self.texture(base,alpha=True) if base else None,normal_texture=self.texture(normal) if normal else None,normal_scale=normal.get('scale',1) if normal else 1,occlusion_texture=self.texture(ao) if ao else None,occlusion_strength=ao.get('strength',1) if ao else 1,emissive_texture=self.texture(em) if em else None)
+            self._materials[index]=Material(double_sided=double_sided,clearcoat_factor=cc.get('clearcoatFactor',0.),clearcoat_roughness=cc.get('clearcoatRoughnessFactor',0.),clearcoat_texture=self.texture(ct) if ct is not None else None,clearcoat_roughness_texture=self.texture(crt) if crt is not None else None,clearcoat_normal_texture=self.texture(cnt) if cnt is not None else None,clearcoat_normal_scale=cnt.get('scale',1.) if cnt is not None else 1.,ior=ior,specular_factor=sf,specular_color=sc,specular_texture=self.texture(st,alpha=True) if st is not None else None,specular_color_texture=self.texture(sct) if sct is not None else None,texture_uv_sets=uv_sets,unlit='KHR_materials_unlit' in ext,texture_transforms=transforms,samplers=samplers,base_color=tuple(col[:3]),metallic=p.get('metallicFactor',1),roughness=max(.04,rough),emissive=tuple(np.asarray(m.get('emissiveFactor',[0,0,0]),float)*strength),base_texture=self.texture(base) if base else None,mr_texture=self.texture(mr) if mr else None,alpha_mode=m.get('alphaMode','OPAQUE'),opacity=col[3],alpha_cutoff=m.get('alphaCutoff',.5),alpha_texture=self.texture(base,alpha=True) if base else None,normal_texture=self.texture(normal) if normal else None,normal_scale=normal.get('scale',1) if normal else 1,occlusion_texture=self.texture(ao) if ao else None,occlusion_strength=ao.get('strength',1) if ao else 1,emissive_texture=self.texture(em) if em else None)
         return self._materials[index]
-    def surface(self,node_index,t,primitive_index=0,animation=0):
-        node=self.nodes[node_index];p=self.doc['meshes'][node['mesh']]['primitives'][primitive_index];a=p['attributes'];v,faces=self.primitive(node_index,t,primitive_index,animation)
-        mat=self.material(p.get('material'))
+    def surface(self,node_index,t,primitive_index=0,animation=0,*,_world=None,_instance=None):
+        world=self.pose(t,animation) if _world is None else _world
+        if node_index in self._instances:
+            if _instance is None:raise ValueError('instanced node requires surfaces or scene_surfaces')
+            world=world.copy();world[node_index]=world[node_index]@self._instances[node_index][_instance]
+        v,faces=self.primitive(node_index,t,primitive_index,animation,_world=world,_instance_admitted=_instance is not None)
+        node=self.nodes[node_index];p=self.doc['meshes'][node['mesh']]['primitives'][primitive_index];a=p['attributes']
+        mat=self.material(self._variants.material_for(p))
         if 'COLOR_0' in a:
             ac=self.doc['accessors'][a['COLOR_0']]
             if ac['type'] not in ('VEC3','VEC4') or ac['componentType'] not in (5121,5123,5126) or (ac['componentType']!=5126 and ac.get('normalized') is not True):raise ValueError('invalid COLOR_0 accessor')
@@ -91,32 +107,30 @@ class GLBPBR(GLBMotion):
         for i in range(MAX_UV_SETS):
             key=f'TEXCOORD_{i}'
             if key not in a:continue
-            ac=self.doc['accessors'][a[key]]
-            if ac['type']!='VEC2' or ac['componentType'] not in (5121,5123,5126) or (ac['componentType']!=5126 and ac.get('normalized') is not True):raise ValueError('invalid UV accessor')
-            u=self.accessor(a[key]).astype(float)
+            u=self.morphed_attribute(node_index,t,primitive_index,animation,key)
             if u.shape!=(len(v),2) or not np.isfinite(u).all():raise ValueError('invalid UV shape')
             u[:,1]=1-u[:,1];sets[i]=u
         if any(i not in sets for name,i in mat.texture_uv_sets.items() if getattr(mat,name) is not None):raise ValueError('missing required UV set')
         uv=np.column_stack([sets.get(i,np.zeros((len(v),2))) for i in range(max(sets)+1)]) if sets else None
         normals=None
         if 'NORMAL' in a:
-            n=self.morphed_attribute(node_index,t,primitive_index,animation,'NORMAL');world=self.pose(t,animation)
+            n=self.morphed_attribute(node_index,t,primitive_index,animation,'NORMAL')
             if 'skin' in node:
-                skin=self.doc['skins'][node['skin']];joints=skin['joints'];ib=self.accessor(skin['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1) if 'inverseBindMatrices' in skin else np.repeat(np.eye(4)[None],len(joints),axis=0);mats=world[joints]@ib
-                ji=self.accessor(a['JOINTS_0']).astype(int);wt=self.accessor(a['WEIGHTS_0']).astype(float);wt/=wt.sum(1,keepdims=True)
-                # Inverse transpose of per-vertex blended linear transform.
-                blend=np.einsum('nkij,nk->nij',mats[ji,:,:],wt)[:,:3,:3];normals=unit(np.einsum('nji,nj->ni',np.linalg.pinv(blend),n))
+                # The identical eight-weight blend drives positions, normals and tangents.
+                blend=self.skin_blend(node_index,a,world,len(v))[:,:3,:3]
+                normals=unit(np.einsum('nji,nj->ni',np.linalg.pinv(blend),n))
             else:
                 blend=world[node_index,:3,:3];normals=unit(n@np.linalg.pinv(blend))
         if 'TANGENT' in a:
-            ac=self.doc['accessors'][a['TANGENT']]
-            if normals is None or ac['type']!='VEC4' or ac['componentType']!=5126:raise ValueError('invalid tangent accessor')
+            attribute(self.doc,a['TANGENT'],'TANGENT')
+            if normals is None:raise ValueError('tangent requires normals')
             tangent=self.accessor(a['TANGENT']).astype(float)
             if tangent.shape!=(len(v),4) or not np.isfinite(tangent).all() or not np.all(np.isin(tangent[:,3],[-1,1])):raise ValueError('invalid tangent data')
             xyz=tangent[:,:3].copy()
             if p.get('targets'):
                 for weight,target in zip(self.morph_weights(node_index,t,animation),p['targets']):
                     if 'TANGENT' in target:
+                        attribute(self.doc,target['TANGENT'],'TANGENT',morph=True)
                         delta=self.accessor(target['TANGENT']).astype(float)
                         if delta.shape!=xyz.shape or not np.isfinite(delta).all():raise ValueError('invalid tangent morph delta')
                         xyz+=weight*delta
@@ -132,5 +146,22 @@ class GLBPBR(GLBMotion):
             if np.any(np.abs(det)<1e-12):raise ValueError('singular tangent transform')
             mat=replace(mat,tangents=np.column_stack([xyz,tangent[:,3]*np.sign(det)]))
         return v,faces,mat,uv,normals
+    def mesh_nodes(self,*,root=None,scene=None):
+        nodes=super().mesh_nodes(root=root,scene=scene)
+        from gltf_instancing import admit_draws
+        admit_draws(self,nodes,self._instances)
+        return nodes
+
     def surfaces(self,node_index,t,animation=0):
-        return [self.surface(node_index,t,i,animation) for i in range(len(self.doc['meshes'][self.nodes[node_index]['mesh']]['primitives']))]
+        return list(self.scene_surfaces((node_index,),t,animation))
+
+    def scene_surfaces(self,mesh_nodes,t,animation=0):
+        from gltf_instancing import admit_draws
+        mesh_nodes=tuple(mesh_nodes)
+        admit_draws(self,mesh_nodes,self._instances)
+        world=self.pose(t,animation)
+        for n in mesh_nodes:
+            indices=range(len(self._instances[n])) if n in self._instances else (None,)
+            for instance in indices:
+                for i in range(len(self.doc['meshes'][self.nodes[n]['mesh']]['primitives'])):
+                    yield self.surface(n,t,i,animation,_world=world,_instance=instance)
