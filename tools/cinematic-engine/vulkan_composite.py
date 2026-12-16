@@ -9,6 +9,7 @@ from vulkan_clearcoat import scalar_uniform,extend_shader
 from vulkan_constant_coat import coat_factors
 from vulkan_spatial_coat import COAT_SLOTS,COAT_DEFAULTS,spatial_factors,assign_uvs,spatial_uniform,extend_spatial_shader
 from vulkan_resource_safety import require_host_headroom,destroy_resources
+from vulkan_holdout import HOLDOUT_BINDING,mask_payload,holdout_requirements,extend_holdout_shader,ambient_shader
 
 SLOTS=("base_texture","mr_texture","normal_texture","occlusion_texture","emissive_texture","alpha_texture")
 DEFAULTS=((1,1,1),(1,1,1),(.5,.5,1),(1,1,1),(1,1,1),(1,1,1))
@@ -26,6 +27,7 @@ def environment_payload(env):
     sh=np.asarray(env.sh)
     if sh.shape!=(9,3) or not np.isfinite(sh).all() or np.max(np.abs(sh))>1e6:raise ValueError("invalid environment SH")
     values[:9,:3]=sh
+    values[0,3]=1. # Environment present, distinct from zero-strength environment.
     values[9]=[np.cos(env.yaw),np.sin(env.yaw),env.strength,len(env.mips)-1]
     result=[]
     for level in env.mips:
@@ -48,19 +50,27 @@ def light_projection(scene):
         return np.column_stack([(q[:,0]-mid[0])*2/span,-(q[:,1]-mid[1])*2/span,(q[:,2]-zlo)/zspan,np.full(len(pos),span/scene.shadow_size/zspan)])
     return project
 
-def batches(scene,far=1000.,per_pixel=False,include_specular=False,include_maps=False,include_clearcoat=False,include_spatial_coat=False):
+def batches(scene,far=1000.,per_pixel=False,include_specular=False,include_maps=False,include_clearcoat=False,include_spatial_coat=False,include_holdout=False):
     if not 32<=scene.w<=3840 or not 32<=scene.h<=2160 or not np.isfinite(far) or not scene.near<far<=10000:raise ValueError("invalid raster budget")
     if not scene.meshes or len(scene.meshes)>128 or sum(len(x[1]) for x in scene.meshes)>200000:raise ValueError("invalid mesh budget")
     environment_payload(scene.environment)
     if include_maps and not include_specular:raise ValueError('map payload requires specular payload')
     if type(include_clearcoat) is not bool or (include_clearcoat and not include_maps):raise ValueError('clearcoat requires extended material payload')
     if type(include_spatial_coat) is not bool or (include_spatial_coat and (not include_maps or not include_clearcoat)):raise ValueError('spatial coat requires extended clearcoat payload')
+    if type(include_holdout) is not bool or (include_holdout and not include_maps):raise ValueError('holdout requires extended material payload')
     result=[];budget=0;project=light_projection(scene);blend_depths=[]
     for v,faces,m,uv,normals,occ in scene.meshes:
         coat_factor,coat_roughness=spatial_factors(m) if include_spatial_coat else coat_factors(m,include_clearcoat)
         mapped=m.specular_texture is not None or m.specular_color_texture is not None
         if mapped and not include_maps:raise ValueError('specular textures require extended Vulkan map payload')
-        if m.alpha_mode not in ("OPAQUE","MASK","BLEND") or occ is not None:raise ValueError("unsupported material or holdout")
+        if m.alpha_mode not in ("OPAQUE","MASK","BLEND") or (occ is not None and not include_holdout):raise ValueError("unsupported material or holdout")
+        holdout=None
+        if include_holdout:
+            # Account for the uploaded texture and conservative validation workspace.
+            size=scene.w*scene.h if occ is not None else 1
+            if budget+size*8>256*1024**2:raise ValueError("holdout workspace budget exceeded")
+            holdout=mask_payload(occ,scene.w,scene.h)
+            budget+=holdout.nbytes
         # Match CPU convention: transformed UVs regenerate derivative tangents.
         imported=m.normal_texture is not None and m.tangents is not None and not m.texture_transforms.get("normal_texture")
         coat_imported=bool(include_spatial_coat and m.clearcoat_normal_texture is not None and m.tangents is not None and m.texture_uv_sets.get('clearcoat_normal_texture',0)==0 and not m.texture_transforms.get('clearcoat_normal_texture'))
@@ -114,7 +124,8 @@ def batches(scene,far=1000.,per_pixel=False,include_specular=False,include_maps=
             elif include_clearcoat:uniform=scalar_uniform(uniform,coat_factor,coat_roughness)
             budget+=uv_extra.nbytes+uniform.nbytes
             if budget>256*1024**2:raise ValueError("specular geometry budget exceeded")
-            result.append((data,textures,blend,float(pos[0,2]),q,uv_extra,uniform))
+            batch=(data,textures,blend,float(pos[0,2]),q,uv_extra,uniform)
+            result.append(batch+(holdout,) if include_holdout else batch)
         else:result.append((data,textures,blend,float(pos[0,2]),q) if include_specular else (data,textures,blend,float(pos[0,2])))
     return sorted(result,key=lambda b:(b[2],-b[3] if b[2] else 0)),budget
 
@@ -290,7 +301,8 @@ def render_composite(scene,background,device_kind,adapter_index=0,far=1000.,tran
     if type(enable_spatial_clearcoat) is not bool:raise ValueError('invalid spatial clearcoat flag')
     if enable_spatial_clearcoat and enable_scalar_clearcoat:raise ValueError('choose one clearcoat candidate')
     host_before=require_host_headroom(scene.w,scene.h)
-    batches_,budget=batches(scene,far,per_pixel,include_specular=True,include_maps=True,include_clearcoat=enable_scalar_clearcoat or enable_spatial_clearcoat,include_spatial_coat=enable_spatial_clearcoat)
+    enable_holdout=any(m[5] is not None for m in scene.meshes)
+    batches_,budget=batches(scene,far,per_pixel,include_specular=True,include_maps=True,include_clearcoat=enable_scalar_clearcoat or enable_spatial_clearcoat,include_spatial_coat=enable_spatial_clearcoat,include_holdout=enable_holdout)
     collect_enabled=per_pixel and any(b[2] for b in batches_)
     tiles=tile_plan(scene.w,scene.h,capacity,tile_rows) if collect_enabled else []
     rows=tiles[0][1] if tiles else 0
@@ -302,6 +314,7 @@ def render_composite(scene,background,device_kind,adapter_index=0,far=1000.,tran
     allocation=plan(scene.w,scene.h,scene.shadow_size,int(budget),max(b[0].nbytes for b in batches_),max(b[5].nbytes for b in batches_),texture_max,env_values.nbytes+sum(q.nbytes for q in env_levels),rows,capacity)
     if enable_spatial_clearcoat:
         allocation['requirements'].update({'max-bindings-per-bind-group':24,'max-sampled-textures-per-shader-stage':13,'max-samplers-per-shader-stage':12})
+    if enable_holdout:allocation['requirements']=holdout_requirements(allocation['requirements'])
     cache=session.cache if session is not None and session.cache.budget else None
     combined=allocation["accountedBytes"] if cache is None else cache.begin(allocation["accountedBytes"])
     host_after=require_host_headroom(scene.w,scene.h,combined)
@@ -327,8 +340,13 @@ def render_composite(scene,background,device_kind,adapter_index=0,far=1000.,tran
             t=device.create_texture(size=size,format=fmt,usage=usage,mip_level_count=levels);resources.append(t);return t
         usage=wgpu.TextureUsage.RENDER_ATTACHMENT|wgpu.TextureUsage.COPY_SRC
         color=texture("rgba8unorm-srgb",usage|wgpu.TextureUsage.COPY_DST);zd=texture("r32float",usage);depth=texture("depth32float",wgpu.TextureUsage.RENDER_ATTACHMENT)
-        layout=cached(('material-layout',enable_spatial_clearcoat),lambda:device.create_bind_group_layout(entries=[{"binding":i,"visibility":wgpu.ShaderStage.FRAGMENT,("texture" if i%2==0 else "sampler"): {}} for i in range(12)]+[{"binding":12,"visibility":wgpu.ShaderStage.FRAGMENT,"buffer":{"type":"uniform"}}]+[{"binding":i,"visibility":wgpu.ShaderStage.FRAGMENT,("texture" if i%2==1 else "sampler"): {}} for i in range(13,17)]+[{"binding":17,"visibility":wgpu.ShaderStage.VERTEX,"buffer":{"type":"read-only-storage"}}]+([{"binding":i,"visibility":wgpu.ShaderStage.FRAGMENT,("texture" if i%2==0 else "sampler"): {}} for i in range(18,24)] if enable_spatial_clearcoat else [])))
-        shader=cached(('material-shader',enable_scalar_clearcoat,enable_spatial_clearcoat),lambda:device.create_shader_module(code=extend_spatial_shader(SHADER) if enable_spatial_clearcoat else extend_shader(SHADER) if enable_scalar_clearcoat else SHADER))
+        layout=cached(('material-layout',enable_spatial_clearcoat,enable_holdout),lambda:device.create_bind_group_layout(entries=[{"binding":i,"visibility":wgpu.ShaderStage.FRAGMENT,("texture" if i%2==0 else "sampler"): {}} for i in range(12)]+[{"binding":12,"visibility":wgpu.ShaderStage.FRAGMENT,"buffer":{"type":"uniform"}}]+[{"binding":i,"visibility":wgpu.ShaderStage.FRAGMENT,("texture" if i%2==1 else "sampler"): {}} for i in range(13,17)]+[{"binding":17,"visibility":wgpu.ShaderStage.VERTEX,"buffer":{"type":"read-only-storage"}}]+([{"binding":i,"visibility":wgpu.ShaderStage.FRAGMENT,("texture" if i%2==0 else "sampler"): {}} for i in range(18,24)] if enable_spatial_clearcoat else [])+([{"binding":HOLDOUT_BINDING,"visibility":wgpu.ShaderStage.FRAGMENT,"texture":{"sample_type":"uint"}}] if enable_holdout else [])))
+        def material_shader():
+            source=extend_spatial_shader(SHADER) if enable_spatial_clearcoat else extend_shader(SHADER) if enable_scalar_clearcoat else SHADER
+            source=ambient_shader(source)
+            if enable_holdout:source=extend_holdout_shader(source)
+            return device.create_shader_module(code=source)
+        shader=cached(('material-shader',enable_scalar_clearcoat,enable_spatial_clearcoat,enable_holdout),material_shader)
         shadow_shader=cached('shadow-shader',lambda:device.create_shader_module(code=SHADOW_SHADER))
         shadow=texture("depth32float",wgpu.TextureUsage.RENDER_ATTACHMENT|wgpu.TextureUsage.TEXTURE_BINDING,(scene.shadow_size,scene.shadow_size,1))
         shadow_layout=cached('shadow-layout',lambda:device.create_bind_group_layout(entries=[{"binding":0,"visibility":wgpu.ShaderStage.FRAGMENT,"texture":{"sample_type":"depth"}}]))
@@ -352,7 +370,7 @@ def render_composite(scene,background,device_kind,adapter_index=0,far=1000.,tran
                 targets[0]["blend"]={"color":{"src_factor":"src-alpha","dst_factor":"one-minus-src-alpha","operation":"add"},"alpha":{"src_factor":"one","dst_factor":"one-minus-src-alpha","operation":"add"}}
                 targets[1]["write_mask"]=0
             return device.create_render_pipeline(layout=device.create_pipeline_layout(bind_group_layouts=[layout,shadow_layout,el]),vertex={"module":shader,"entry_point":"vs","buffers":buffers},primitive=primitive,depth_stencil={"format":"depth32float","depth_write_enabled":not blend,"depth_compare":"less"},fragment={"module":shader,"entry_point":"fs","targets":targets})
-        pipe=cached(('opaque-pipeline',enable_scalar_clearcoat,enable_spatial_clearcoat),pipeline);blend_pipe=cached(('blend-pipeline',enable_scalar_clearcoat,enable_spatial_clearcoat),lambda:pipeline(True)) if any(b[2] for b in batches_) and not per_pixel else None
+        pipe=cached(('opaque-pipeline',enable_scalar_clearcoat,enable_spatial_clearcoat,enable_holdout),pipeline);blend_pipe=cached(('blend-pipeline',enable_scalar_clearcoat,enable_spatial_clearcoat,enable_holdout),lambda:pipeline(True)) if any(b[2] for b in batches_) and not per_pixel else None
         if collect_enabled:
             # One count and bounded float32 record array per pixel. No unbounded lists.
             counts=device.create_buffer(size=w*rows*4,usage=wgpu.BufferUsage.STORAGE|wgpu.BufferUsage.COPY_SRC|wgpu.BufferUsage.COPY_DST);resources.append(counts)
@@ -361,9 +379,9 @@ def render_composite(scene,background,device_kind,adapter_index=0,far=1000.,tran
             cb=device.create_buffer_with_data(data=config,usage=wgpu.BufferUsage.UNIFORM|wgpu.BufferUsage.COPY_DST);resources.append(cb)
             cl=cached('collect-layout',lambda:device.create_bind_group_layout(entries=[{"binding":i,"visibility":wgpu.ShaderStage.FRAGMENT,"buffer":{"type":"storage" if i<2 else "uniform"}} for i in range(3)]))
             cg=device.create_bind_group(layout=cl,entries=[{"binding":i,"resource":{"buffer":b,"offset":0,"size":size}} for i,(b,size) in enumerate(((counts,w*rows*4),(records,w*rows*capacity*32),(cb,16)))])
-            gather_pipe=cached(('gather-pipeline',enable_scalar_clearcoat,enable_spatial_clearcoat),lambda:device.create_render_pipeline(layout=device.create_pipeline_layout(bind_group_layouts=[layout,shadow_layout,el,cl]),vertex={"module":shader,"entry_point":"vs","buffers":buffers},primitive=primitive,depth_stencil={"format":"depth32float","depth_write_enabled":False,"depth_compare":"always"},fragment={"module":shader,"entry_point":"fs_collect","targets":[{"format":"rgba8unorm-srgb","write_mask":0},{"format":"r32float","write_mask":0}]}))
+            gather_pipe=cached(('gather-pipeline',enable_scalar_clearcoat,enable_spatial_clearcoat,enable_holdout),lambda:device.create_render_pipeline(layout=device.create_pipeline_layout(bind_group_layouts=[layout,shadow_layout,el,cl]),vertex={"module":shader,"entry_point":"vs","buffers":buffers},primitive=primitive,depth_stencil={"format":"depth32float","depth_write_enabled":False,"depth_compare":"always"},fragment={"module":shader,"entry_point":"fs_collect","targets":[{"format":"rgba8unorm-srgb","write_mask":0},{"format":"r32float","write_mask":0}]}))
         shadow_buffers=[{"array_stride":sum(sizes)*4,"step_mode":"vertex","attributes":[attrs[i] for i in (13,14,15)]}]
-        shadow_pipe=cached(('shadow-pipeline',enable_spatial_clearcoat),lambda:device.create_render_pipeline(layout=device.create_pipeline_layout(bind_group_layouts=[layout]),vertex={"module":shadow_shader,"entry_point":"vs","buffers":shadow_buffers},primitive=primitive,depth_stencil={"format":"depth32float","depth_write_enabled":True,"depth_compare":"less"},fragment={"module":shadow_shader,"entry_point":"fs","targets":[]}))
+        shadow_pipe=cached(('shadow-pipeline',enable_spatial_clearcoat,enable_holdout),lambda:device.create_render_pipeline(layout=device.create_pipeline_layout(bind_group_layouts=[layout]),vertex={"module":shadow_shader,"entry_point":"vs","buffers":shadow_buffers},primitive=primitive,depth_stencil={"format":"depth32float","depth_write_enabled":True,"depth_compare":"less"},fragment={"module":shadow_shader,"entry_point":"fs","targets":[]}))
         bg=np.empty((h,w,4),np.uint8);bg[:,:,:3]=background[:,:,::-1];bg[:,:,3]=255
         device.queue.write_texture({"texture":color,"mip_level":0,"origin":(0,0,0)},bg,{"offset":0,"bytes_per_row":w*4,"rows_per_image":h},(w,h,1))
         def immutable_buffer(data,usage,role):
@@ -371,7 +389,8 @@ def render_composite(scene,background,device_kind,adapter_index=0,far=1000.,tran
                 b=device.create_buffer_with_data(data=data,usage=usage);resources.append(b);return b
             return create() if cache is None else cache.get(("buffer",role,int(usage)),(data,),create,resources)
         draws=[];wrap={10497:"repeat",33071:"clamp-to-edge",33648:"mirror-repeat"}
-        for data,textures,blend,_,specular,uv_extra,uniform in batches_:
+        for batch in batches_:
+            data,textures,blend,_,specular,uv_extra,uniform=batch[:7]
             buf=immutable_buffer(data,wgpu.BufferUsage.VERTEX,"vertex")
             entries=[]
             for k,(levels,(ws,wt,mag,mini),fmt) in enumerate(textures):
@@ -392,6 +411,11 @@ def render_composite(scene,background,device_kind,adapter_index=0,far=1000.,tran
             sb=immutable_buffer(uniform,wgpu.BufferUsage.UNIFORM,"material-uniform")
             uvb=immutable_buffer(uv_extra,wgpu.BufferUsage.STORAGE,"material-uv")
             entries.extend([{"binding":12,"resource":{"buffer":sb,"offset":0,"size":uniform.nbytes}},{"binding":17,"resource":{"buffer":uvb,"offset":0,"size":uv_extra.nbytes}}])
+            if enable_holdout:
+                mask=batch[7];mh,mw=mask.shape
+                mt=texture("r8uint",wgpu.TextureUsage.TEXTURE_BINDING|wgpu.TextureUsage.COPY_DST,(mw,mh,1))
+                device.queue.write_texture({"texture":mt,"mip_level":0,"origin":(0,0,0)},mask,{"offset":0,"bytes_per_row":mw,"rows_per_image":mh},(mw,mh,1))
+                entries.append({"binding":HOLDOUT_BINDING,"resource":mt.create_view()})
             group=device.create_bind_group(layout=layout,entries=entries);draws.append((buf,group,len(data),blend))
         enc=device.create_command_encoder()
         def depth_attachment(t):return {"view":t.create_view(),"depth_clear_value":1.,"depth_load_op":"clear","depth_store_op":"store","depth_read_only":False}
@@ -432,7 +456,7 @@ def render_composite(scene,background,device_kind,adapter_index=0,far=1000.,tran
                 if np.any(count_data):
                     record_data=np.frombuffer(device.queue.read_buffer(records),np.float32).reshape(rows,w,capacity,8)[:nrows]
                     out[origin:origin+nrows]=resolve_fragments(out[origin:origin+nrows],z[origin:origin+nrows],count_data,record_data)
-        return out,z,{"backend":"wgpu-native Vulkan shadow and planar blend subset","adapter":dict(adapter.info),"deviceKind":device_kind,"estimatedBytes":budget+w*h*12+scene.shadow_size**2*4+env_values.nbytes+sum(q.nbytes for q in env_levels)+collect_bytes,"resourcePlan":allocation,"materialReuse":None if reuse is None else reuse.report(),"persistentDevice":session is not None,"crossFrameCache":None if cache is None else cache.report(),"pipelineCache":None if pipeline_cache is None else pipeline_cache.report(),"combinedLogicalBudgetBytes":combined,"sessionDeviceRequests":None if session is None else session.device_requests,"hostRAMPreflight":{"beforeBatches":host_before,"afterBatches":host_after},"clearcoatScalarCandidateEnabled":enable_scalar_clearcoat,"clearcoatTexturesSupported":enable_spatial_clearcoat,"clearcoatSpatialCandidateEnabled":enable_spatial_clearcoat,"clearcoatUVPairLimit":8,"constantClearcoatChannelsSupported":enable_scalar_clearcoat,"limitEvidence":{"adapter":adapter_checks,"device":device_checks,"nativePipelineAndReadbackCompleted":True,"pythonVersion":wgpu.__version__,"nativeVersion":list(lib_version_info)},"featureParity":False,"shadows":True,"shadowBackend":"Vulkan depth pass / PCF","blendScope":"bounded per-pixel GPU fragments / CPU resolve" if per_pixel else "distinct planar camera-depth layers","fragmentBufferBytes":collect_bytes,"fragmentTileRows":rows,"fragmentTileCount":len(tiles),"fragmentCapacity":capacity if collect_enabled else 0,"alphaMask":True,"importedTangents":True,"imageBasedLighting":scene.environment is not None,"environmentApproximation":"SH diffuse / latlong mip reflection","materialMaps":list(SLOTS+SPECULAR_SLOTS+(COAT_SLOTS if enable_spatial_clearcoat else ())),"physicalGPUCertified":False,"approved":False}
+        return out,z,{"backend":"wgpu-native Vulkan shadow and planar blend subset","adapter":dict(adapter.info),"deviceKind":device_kind,"estimatedBytes":budget+w*h*12+scene.shadow_size**2*4+env_values.nbytes+sum(q.nbytes for q in env_levels)+collect_bytes,"resourcePlan":allocation,"materialReuse":None if reuse is None else reuse.report(),"persistentDevice":session is not None,"crossFrameCache":None if cache is None else cache.report(),"pipelineCache":None if pipeline_cache is None else pipeline_cache.report(),"combinedLogicalBudgetBytes":combined,"sessionDeviceRequests":None if session is None else session.device_requests,"hostRAMPreflight":{"beforeBatches":host_before,"afterBatches":host_after},"clearcoatScalarCandidateEnabled":enable_scalar_clearcoat,"clearcoatTexturesSupported":enable_spatial_clearcoat,"clearcoatSpatialCandidateEnabled":enable_spatial_clearcoat,"clearcoatUVPairLimit":8,"constantClearcoatChannelsSupported":enable_scalar_clearcoat,"limitEvidence":{"adapter":adapter_checks,"device":device_checks,"nativePipelineAndReadbackCompleted":True,"pythonVersion":wgpu.__version__,"nativeVersion":list(lib_version_info)},"featureParity":False,"screenSpaceHoldout":enable_holdout,"holdoutShadowScope":"camera-only, CPU-compatible","ambientEnvironmentExclusive":True,"shadows":True,"shadowBackend":"Vulkan depth pass / PCF","blendScope":"bounded per-pixel GPU fragments / CPU resolve" if per_pixel else "distinct planar camera-depth layers","fragmentBufferBytes":collect_bytes,"fragmentTileRows":rows,"fragmentTileCount":len(tiles),"fragmentCapacity":capacity if collect_enabled else 0,"alphaMask":True,"importedTangents":True,"imageBasedLighting":scene.environment is not None,"environmentApproximation":"SH diffuse / latlong mip reflection","materialMaps":list(SLOTS+SPECULAR_SLOTS+(COAT_SLOTS if enable_spatial_clearcoat else ())),"physicalGPUCertified":False,"approved":False}
     except BaseException as exc:
         primary=exc
         raise
