@@ -38,7 +38,7 @@ class PlateScene:
         if self.spec.get("contact_clips"):
             from bullet_backend import make_contact_clip
             for name,params in self.spec["contact_clips"].items():self.contact_clips[name]=make_contact_clip(d,params)
-        self.actor_groups={};actor_members=set();drift_count=0;named_water_meshes={}
+        self.actor_groups={};actor_members=set();drift_count=0;named_water_meshes={};self.vehicle_rigs={};vehicle_parts={}
         if 'actor_groups' in self.spec:
             from actor_group import ActorGroup
             groups=self.spec['actor_groups']
@@ -46,6 +46,13 @@ class PlateScene:
             for name,settings in groups.items():
                 if not isinstance(name,str) or not name:raise ValueError('invalid actor group name')
                 self.actor_groups[name]=ActorGroup(settings,d)
+        if 'vehicle_rigs' in self.spec:
+            from vehicle_rig import VehicleRig
+            rigs=self.spec['vehicle_rigs']
+            if not isinstance(rigs,dict) or len(rigs)>4:raise ValueError('vehicle rig budget')
+            for name,settings in rigs.items():
+                if not isinstance(name,str) or not name:raise ValueError('invalid rig name')
+                self.vehicle_rigs[name]=VehicleRig(settings,d)
         motion_claimed=None;motion_area=0;motion_count=0;non_motion_seen=False
         water_flows={};spatial_sprays={};water_area=0;water_impact_count=0;phenomena_area=0;phenomena_count=0
         for layer in self.spec.get('layers',[]):
@@ -288,6 +295,20 @@ class PlateScene:
             elif mode in ('rain','snow','sparks','petals'):
                 rng=np.random.default_rng(layer.get('seed',20));n=int(layer.get('count',400));obj['xy']=rng.uniform(0,1,(n,2));obj['speed']=rng.integers(1,4,n);obj['phase']=rng.uniform(0,TAU,n)
             else:raise ValueError(f'Unsupported layer: {mode}')
+            if 'vehicle_part' in layer:
+                binding=layer['vehicle_part']
+                if not isinstance(binding,dict) or set(binding)!={'rig','part'} or not isinstance(binding['rig'],str) or not isinstance(binding['part'],str) or binding['rig'] not in self.vehicle_rigs:
+                    raise ValueError('invalid vehicle part binding')
+                if mode not in ('static_mesh','animated_glb') or not layer.get('pbr') or not layer.get('shared_depth') or np.any(obj['position']!=0) or any(k in layer for k in ('actor_group','actor_path','drift_path','rigid_motion','contact_body','hull_of','waterwheel_of')):
+                    raise ValueError('vehicle part requires exclusive shared PBR mesh at zero additive position')
+                rig=binding['rig'];part=binding['part'];key=(rig,part)
+                if key in vehicle_parts:raise ValueError('duplicate vehicle part')
+                camera=(float(layer.get('focal',w*.45)),float(layer.get('near',.05)))
+                for (other,oldpart),(idx,oldcamera) in vehicle_parts.items():
+                    if other==rig and (camera!=oldcamera or any(not l.get('pbr') or not l.get('shared_depth') or l['mode'] not in ('static_mesh','animated_glb','wave_mesh') for l in self.layers[idx:])):
+                        raise ValueError('vehicle parts require same shared depth camera group')
+                vehicle_parts[key]=(len(self.layers),camera)
+                obj['actor']=self.vehicle_rigs[rig].part(part)
             if 'drift_path' in layer:
                 from drift_path import DriftPath
                 if mode not in ('static_mesh','animated_glb','sprite') or any(k in layer for k in ('actor_group','actor_path','rigid_motion','contact_body','hull_of','waterwheel_of')):
