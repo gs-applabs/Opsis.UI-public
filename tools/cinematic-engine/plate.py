@@ -78,6 +78,10 @@ class PlateScene:
                     from water_flow import wheel_motion
                     if obj['effect'].profile!='millrace' or 'id' not in layer:raise ValueError('wheel drive needs named millrace')
                     wheel_motion(layer['wheel_revolutions'],[0,0,1])
+                if 'wheel_physics' in layer:
+                    from waterwheel_dynamics import WheelDrive
+                    if obj['effect'].profile!='millrace' or 'id' not in layer or 'wheel_revolutions' not in layer:raise ValueError('wheel physics requires named millrace and whole revolutions')
+                    obj['effect'].wheel_drive=WheelDrive(layer['wheel_physics'],layer['wheel_revolutions'],d,obj['effect'].cycles)
             elif mode in ('water_optics','water_obstacles'):
                 from water_optics import WaterOptics
                 from water_obstacles import ObstacleWake
@@ -223,6 +227,7 @@ class PlateScene:
                 drive=water_flows[ident]
                 if drive['effect'].profile!='millrace' or 'wheel_revolutions' not in drive:raise ValueError('missing millrace wheel drive')
                 obj['rigid_motion']=wheel_motion(drive['wheel_revolutions'],layer.get('wheel_axis',[0,0,1]))
+                obj['wheel_drive']=drive['effect'].wheel_drive
             if 'hull_of' in layer:
                 if mode!='static_mesh' or not layer.get('pbr') or layer['hull_of'] not in self.wake_layers or 'contact_body' in layer or 'rigid_motion' in layer:raise ValueError('hull requires preceding named wake and exclusive static PBR binding')
                 water=self.wake_layers[layer['hull_of']]
@@ -336,7 +341,8 @@ class PlateScene:
                     group.add(v*l['scale']+l['position']+offset,faces,mat,l.get('uv'),normals,l.get('occlusion'));continue
                 if group_pbr and 'rigid_motion' in l:
                     from pbr_scene import rigid_transform
-                    v,normals,offset=rigid_transform(v,normals,l['rigid_motion'],p)
+                    drive=l.get('wheel_drive');rigid_phase=p if drive is None else drive.rotation_phase(t)
+                    v,normals,offset=rigid_transform(v,normals,l['rigid_motion'],rigid_phase)
                 else:offset=0
                 v=v*l['scale']+l['position']+offset
                 if group_pbr:
@@ -344,7 +350,7 @@ class PlateScene:
                     mat=l['material']
                     if 'waterwheel_of' in l:
                         from pbr_scene import rotate_material_tangents
-                        mat=rotate_material_tangents(mat,l['rigid_motion'],p)
+                        mat=rotate_material_tangents(mat,l['rigid_motion'],rigid_phase)
                     group.add(v,faces,mat,l.get('uv'),normals,l.get('occlusion'))
                 else:group.add(v,faces,tuple(l.get('color',[115,160,200])),l.get('occlusion'))
                 continue
