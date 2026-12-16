@@ -137,8 +137,11 @@ class GLBMotion:
     def mesh_nodes(self,*,root=None,scene=None):
         return scene_mesh_nodes(self.doc,self.nodes,self.parents,root=root,scene=scene)
 
-    def primitive(self,node_index,t,primitive_index=0,animation=0,*,_world=None):
-        node=self.nodes[index(node_index,len(self.nodes),'node')];primitives=self.doc['meshes'][node['mesh']]['primitives'];p=primitives[index(primitive_index,len(primitives),'primitive')];a=p['attributes'];pos=self.morphed_attribute(node_index,t,primitive_index,animation,'POSITION');world=self.pose(t,animation) if _world is None else _world;hom=np.column_stack([pos,np.ones(len(pos))]);
+    def primitive(self,node_index,t,primitive_index=0,animation=0,*,_world=None,_instance_admitted=False):
+        node=self.nodes[index(node_index,len(self.nodes),'node')]
+        if 'EXT_mesh_gpu_instancing' in node.get('extensions',{}) and not _instance_admitted:
+            raise ValueError('instanced mesh requires shared PBR surface expansion')
+        primitives=self.doc['meshes'][node['mesh']]['primitives'];p=primitives[index(primitive_index,len(primitives),'primitive')];a=p['attributes'];pos=self.morphed_attribute(node_index,t,primitive_index,animation,'POSITION');world=self.pose(t,animation) if _world is None else _world;hom=np.column_stack([pos,np.ones(len(pos))]);
         if pos.ndim!=2 or pos.shape[1]!=3 or not np.isfinite(pos).all():raise ValueError('invalid positions')
         if 'indices' in p:
             ix=p['indices']
