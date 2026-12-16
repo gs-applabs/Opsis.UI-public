@@ -155,8 +155,12 @@ class PlateScene:
                 if not layer.get('shared_depth') or not isinstance(layer.get('pbr'),dict):raise ValueError('wave_mesh requires shared_depth and PBR material')
                 params=dict(layer.get('waves',{}));params['duration']=d
                 model=params.pop('model','dispersive')
-                if model not in ('dispersive','bore','bore2d'):raise ValueError('unknown wave model')
-                if model=='bore2d':
+                if model not in ('dispersive','bore','bore2d','hull_bore2d'):raise ValueError('unknown wave model')
+                if model=='hull_bore2d':
+                    if 'wake' in layer:raise ValueError('hull_bore2d uses integrated hull options, not prescribed wake')
+                    from hull_bore2d import HullBore2D
+                    obj['wave']=HullBore2D(**params)
+                elif model=='bore2d':
                     if 'wake' in layer or 'id' in layer:raise ValueError('bore2d model does not support coupled hull')
                     from bore2d import Bore2D
                     obj['wave']=Bore2D(**params)
@@ -176,7 +180,7 @@ class PlateScene:
                 obj['position']=np.asarray(layer.get('position',[0,0,4]),float);obj['scale']=float(layer.get('scale',1))
                 obj['material']=Material(**layer['pbr'])
                 if 'id' in layer:
-                    if layer['id'] in self.wake_layers or 'wake' not in layer:raise ValueError('wave ID must be unique and have wake')
+                    if layer['id'] in self.wake_layers or ('wake' not in layer and model!='hull_bore2d'):raise ValueError('wave ID must be unique and have hull/wake support')
                     self.wake_layers[layer['id']]=obj
                 if 'occlusion' in layer:obj['occlusion']=cv.cvtColor(self.read(layer['occlusion'],False),cv.COLOR_BGR2GRAY).astype(np.float32)/255
             elif mode=='static_mesh':
@@ -334,7 +338,7 @@ class PlateScene:
                     mat=l['material'];uv=None
                     if l.get('foam',False):
                         from hydro import foam_material
-                        if 'wake' not in l and l.get('waves',{}).get('model') not in ('bore','bore2d'):raise ValueError('foam requires wake or bore model')
+                        if 'wake' not in l and l.get('waves',{}).get('model') not in ('bore','bore2d','hull_bore2d'):raise ValueError('foam requires wake or bore model')
                         mat=foam_material(l['wave'],t,mat);uv=np.column_stack([-v[:,0]/l['wave'].width,1-v[:,2]/l['wave'].length])
                     group.add(v*l['scale']+l['position'],faces,mat,uv,normals,l.get('occlusion'));continue
                 else:v,faces=l['geometry']
