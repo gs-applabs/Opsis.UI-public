@@ -5,13 +5,14 @@ import numpy as np
 from gltf_topology import triangle_faces
 from gltf_skinning import blend_skin
 from gltf_container import parse_glb
+from gltf_graph import admit_nodes,evaluate_world,animation_channels,index
 
 TYPES={5120:'i1',5121:'u1',5122:'<i2',5123:'<u2',5125:'<u4',5126:'<f4'}
 SIZES={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4,'MAT4':16}
 
 def quaternion(q):
     q=np.asarray(q,dtype=float);n=np.linalg.norm(q)
-    if n<1e-12:raise ValueError('zero quaternion')
+    if q.shape!=(4,) or not np.isfinite(q).all() or not np.isfinite(n) or n<1e-12:raise ValueError('invalid quaternion')
     return q/n
 
 def slerp(a,b,u):
@@ -26,14 +27,10 @@ def trs(t,r,s):
 class GLBMotion:
     def __init__(self,path):
         self.doc,self.bin=parse_glb(path)
-        self.nodes=self.doc.get('nodes',[]);self.parents={}
-        for i,node in enumerate(self.nodes):
-            for j in node.get('children',[]):
-                if j in self.parents:raise ValueError('multiple parents')
-                self.parents[j]=i
+        self.nodes,self.parents=admit_nodes(self.doc)
         self.animations=self.doc.get('animations',[])
     def _view_array(self,view,offset,n,k,dt,packed=False):
-        v=self.doc['bufferViews'][view]
+        views=self.doc.get('bufferViews',[]);v=views[index(view,len(views),'buffer view')]
         base=v.get('byteOffset',0);length=v['byteLength'];size=k*dt.itemsize
         stride=v.get('byteStride',size)
         if (type(base) is not int or type(length) is not int or type(offset) is not int or type(stride) is not int
@@ -44,7 +41,11 @@ class GLBMotion:
         if end>length:raise ValueError('accessor bounds')
         return np.ndarray((n,k),dtype=dt,buffer=self.bin,offset=base+offset,strides=(stride,dt.itemsize)).copy()
     def accessor(self,index):
-        a=self.doc['accessors'][index]
+        accessors=self.doc.get('accessors',[])
+        from gltf_graph import index as checked_index
+        a=accessors[checked_index(index,len(accessors),'accessor')]
+        if a.get('componentType') not in TYPES or a.get('type') not in SIZES or type(a.get('normalized',False)) is not bool:raise ValueError('invalid accessor format')
+        if a.get('normalized',False) and a['componentType'] not in (5120,5121,5122,5123):raise ValueError('unsupported normalized accessor type')
         dt=np.dtype(TYPES[a['componentType']]);k=SIZES[a['type']];n=a['count']
         if type(n) is not int or n<1 or n*k*max(dt.itemsize,8 if a.get('normalized') else 1)>128*1024**2:
             raise ValueError('accessor exceeds size budget')
@@ -63,15 +64,14 @@ class GLBMotion:
         if a.get('normalized') and dt.kind in 'iu':q=np.maximum(q.astype(float)/np.iinfo(dt).max,-1)
         return q
     def pose(self,t,animation=0):
+        if not np.isfinite(t):raise ValueError('invalid animation time')
         nodes=self.nodes;values=[{k:np.asarray(n.get(k,d),float) for k,d in [('translation',[0,0,0]),('rotation',[0,0,0,1]),('scale',[1,1,1])]} for n in nodes];changed=set()
         if self.animations:
-            anim=self.animations[animation];samplers=anim['samplers']
-            for c in anim['channels']:
-                n=c['target']['node'];kind=c['target']['path'];s=samplers[c['sampler']];method=s.get('interpolation','LINEAR')
+            for n,kind,s,method in animation_channels(self.doc,animation,nodes):
                 if kind=='weights':continue # sampled separately before skinning
                 if kind not in values[n] or method not in ('LINEAR','STEP','CUBICSPLINE') or 'matrix' in nodes[n]:raise ValueError('unsupported channel')
                 ts=self.accessor(s['input']).ravel();vs=self.accessor(s['output']);
-                if not len(ts) or len(vs)!=len(ts)*(3 if method=='CUBICSPLINE' else 1) or not np.isfinite(ts).all() or not np.isfinite(vs).all() or np.any(np.diff(ts)<=0):raise ValueError('invalid keyframes')
+                if not len(ts) or len(vs)!=len(ts)*(3 if method=='CUBICSPLINE' else 1) or not np.isfinite(ts).all() or not np.isfinite(vs).all() or ts[0]<0 or np.any(np.diff(ts)<=0):raise ValueError('invalid keyframes')
                 i=int(np.clip(np.searchsorted(ts,t,side='right')-1,0,len(ts)-1));j=min(i+1,len(ts)-1);u=0 if j==i or method=='STEP' else float(np.clip((t-ts[i])/(ts[j]-ts[i]),0,1))
                 if method=='CUBICSPLINE':
                     # glTF tangents are derivatives per second, not control points.
@@ -80,31 +80,26 @@ class GLBMotion:
                     values[n][kind]=quaternion(q) if kind=='rotation' else q
                 else:values[n][kind]=slerp(vs[i],vs[j],u) if kind=='rotation' else vs[i]*(1-u)+vs[j]*u
                 changed.add(n)
-        local=[np.asarray(n['matrix']).reshape(4,4).T if 'matrix' in n else trs(v['translation'],v['rotation'],v['scale']) for n,v in zip(nodes,values)];world={};visiting=set()
-        def visit(i):
-            if i in visiting:raise ValueError('cyclic hierarchy')
-            if i not in world:
-                visiting.add(i);world[i]=visit(self.parents[i])@local[i] if i in self.parents else local[i];visiting.remove(i)
-            return world[i]
-        return np.array([visit(i) for i in range(len(nodes))])
+        local=[np.asarray(n['matrix'],dtype=float).reshape(4,4).T if 'matrix' in n else trs(v['translation'],v['rotation'],v['scale']) for n,v in zip(nodes,values)]
+        return evaluate_world(local,self.parents)
     def morph_weights(self,node_index,t,animation=0):
-        node=self.nodes[node_index];mesh=self.doc['meshes'][node['mesh']]
+        if not np.isfinite(t):raise ValueError('invalid animation time')
+        node=self.nodes[index(node_index,len(self.nodes),'node')];mesh=self.doc['meshes'][node['mesh']]
         counts={len(p.get('targets',[])) for p in mesh['primitives']}
         if len(counts)!=1:raise ValueError('inconsistent morph target count')
         n=counts.pop();w=np.asarray(node.get('weights',mesh.get('weights',[0]*n)),float)
         if w.shape!=(n,) or not np.isfinite(w).all():raise ValueError('invalid morph weights')
         if self.animations:
-            anim=self.animations[animation];channels=[c for c in anim['channels'] if c['target'].get('node')==node_index and c['target']['path']=='weights']
-            if len(channels)>1:raise ValueError('duplicate weight channel')
-            for c in channels:
-                s=anim['samplers'][c['sampler']];method=s.get('interpolation','LINEAR');ts=self.accessor(s['input']).ravel();raw=self.accessor(s['output']).ravel();mult=3 if method=='CUBICSPLINE' else 1
-                if not n or method not in ('LINEAR','STEP','CUBICSPLINE') or not len(ts) or raw.size!=len(ts)*n*mult or not np.isfinite(raw).all() or not np.isfinite(ts).all() or np.any(np.diff(ts)<=0):raise ValueError('invalid morph keyframes')
+            for target,kind,s,method in animation_channels(self.doc,animation,self.nodes):
+                if target!=node_index or kind!='weights':continue
+                ts=self.accessor(s['input']).ravel();raw=self.accessor(s['output']).ravel();mult=3 if method=='CUBICSPLINE' else 1
+                if not n or method not in ('LINEAR','STEP','CUBICSPLINE') or not len(ts) or raw.size!=len(ts)*n*mult or not np.isfinite(raw).all() or not np.isfinite(ts).all() or ts[0]<0 or np.any(np.diff(ts)<=0):raise ValueError('invalid morph keyframes')
                 v=raw.reshape(len(ts),mult,n);i=int(np.clip(np.searchsorted(ts,t,side='right')-1,0,len(ts)-1));j=min(i+1,len(ts)-1);dt=ts[j]-ts[i];u=0 if j==i or method=='STEP' else float(np.clip((t-ts[i])/dt,0,1))
                 if method=='CUBICSPLINE':w=(2*u**3-3*u*u+1)*v[i,1]+(u**3-2*u*u+u)*dt*v[i,2]+(-2*u**3+3*u*u)*v[j,1]+(u**3-u*u)*dt*v[j,0]
                 else:w=(1-u)*v[i,0]+u*v[j,0]
         return w
     def morphed_attribute(self,node_index,t,primitive_index,animation,semantic):
-        node=self.nodes[node_index];p=self.doc['meshes'][node['mesh']]['primitives'][primitive_index];a=p['attributes'];value=self.accessor(a[semantic]).astype(float)
+        node=self.nodes[index(node_index,len(self.nodes),'node')];primitives=self.doc['meshes'][node['mesh']]['primitives'];p=primitives[index(primitive_index,len(primitives),'primitive')];a=p['attributes'];value=self.accessor(a[semantic]).astype(float)
         if p.get('targets'):
             w=self.morph_weights(node_index,t,animation)
             for weight,target in zip(w,p['targets']):
@@ -138,7 +133,7 @@ class GLBMotion:
         return blend_skin(world[joints]@ib,js,ws)
 
     def primitive(self,node_index,t,primitive_index=0,animation=0):
-        node=self.nodes[node_index];p=self.doc['meshes'][node['mesh']]['primitives'][primitive_index];a=p['attributes'];pos=self.morphed_attribute(node_index,t,primitive_index,animation,'POSITION');world=self.pose(t,animation);hom=np.column_stack([pos,np.ones(len(pos))]);
+        node=self.nodes[index(node_index,len(self.nodes),'node')];primitives=self.doc['meshes'][node['mesh']]['primitives'];p=primitives[index(primitive_index,len(primitives),'primitive')];a=p['attributes'];pos=self.morphed_attribute(node_index,t,primitive_index,animation,'POSITION');world=self.pose(t,animation);hom=np.column_stack([pos,np.ones(len(pos))]);
         if pos.ndim!=2 or pos.shape[1]!=3 or not np.isfinite(pos).all():raise ValueError('invalid positions')
         if 'indices' in p:
             ix=p['indices']
