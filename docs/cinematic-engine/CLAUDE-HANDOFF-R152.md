@@ -38,3 +38,13 @@ All original 75 milestone identities and acceptance conditions are preserved. 55
 ## Source-first stop gate
 
 Do not start final QA until every genuine implementation residual is closed or explicitly identified as an external asset/model/environment dependency. Claude receives the final exact source head after code closure, not this intermediate head. No autonomous Claude execution is initiated by this file.
+
+## Source-first continuation R153–R155 (2026-12-16)
+
+Latest implementation source `5e759a2f1c715a8d3fd43b0f296ceb022e51ee60` replaces the earlier staged source head for review. No tests, builds or CI dispatches initiated in this increment; skip-ci commits. 5 engine files, +249/-41 lines. Source closure remains false.
+
+- R153 `3098760a11e93a1eb3e9329c9bfee30cfc95a40c`: bounded iterative world transforms and graph admission, typed animation accessors, channel uniqueness and finite keyframe time, checked indices. Review old fixtures constructing objects without normal initialization; use conformant fixtures, no safety regression. Check deep/cyclic graphs, invalid parent/child indices, affine matrices, sparse inputs and duplicate channels.
+- R154 `9e2f050f9219f25ea8c46d9e7f71bfa70e5bf7fb`: explicit full scene or node subtree in existing shared-depth PBR PlateScene, preflight 128 primitives / 200k triangles / 600k vertices, common pose evaluation per frame. Recipe: replace single `node` with `scene:0`, or specify `node:0, subtree:true`; requires `pbr:true, shared_depth:true`. Single-node legacy path remains. Validate multi-node world and skin transforms, duplicate draw rejection, bounds and mixed materials.
+- R155 `5e759a2f1c715a8d3fd43b0f296ceb022e51ee60`: KHR_mesh_quantization typed position/normal/tangent/UV and supported morph delta import; existing accessor normalization, world/skin and texture transforms provide dequantization. UV morph sampling added. Official reference https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Khronos/KHR_mesh_quantization/README.md . Full Khronos conformance not asserted; validate byte/short normalized and raw formats, padded vertex stride, sparse accessors, morph deltas and transformed UVs; review any remaining required extension cases. No new runtime results.
+
+Continue actual residual source in CE01/03/05/06/09/11/13 and reconcile external asset/model inputs before consolidated Claude QA. Preserve R152 and prior review instructions. Do not equate import functionality with native renderer or physical acceptance.
