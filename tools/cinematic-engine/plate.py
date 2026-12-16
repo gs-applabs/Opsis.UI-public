@@ -39,7 +39,7 @@ class PlateScene:
             from bullet_backend import make_contact_clip
             for name,params in self.spec["contact_clips"].items():self.contact_clips[name]=make_contact_clip(d,params)
         motion_claimed=None;motion_area=0;motion_count=0;non_motion_seen=False
-        water_flows={};water_area=0;water_impact_count=0
+        water_flows={};spatial_sprays={};water_area=0;water_impact_count=0
         for layer in self.spec.get('layers',[]):
             mode=layer['mode'];obj=dict(layer)
             if mode!='motion_fields':non_motion_seen=True
@@ -118,10 +118,28 @@ class PlateScene:
                     if mode=='water_spray_3d':
                         from spatial_water_spray import SpatialWaterSpray
                         obj['effect']=SpatialWaterSpray(visible,layer['origin'],spatial=layer.get('spatial',{}),**opts)
+                        if 'id' in layer:
+                            ident=layer['id']
+                            if not isinstance(ident,str) or not ident or ident in spatial_sprays:raise ValueError('invalid or duplicate spatial spray id')
+                            spatial_sprays[ident]=obj
                     else:
                         obj['effect']=WaterSpray(visible,layer['origin'],**opts)
                 else:
                     obj['effect']=ImpactRipples(visible,layer['origin'],cycles=layer.get('cycles',drive.cycles),aspect=layer.get('aspect',.35),opacity=layer.get('opacity',.35))
+            elif mode=='water_spray_impacts':
+                from spatial_impact_ripples import SpatialImpactRipples
+                ident=layer.get('spray_source')
+                if not isinstance(ident,str) or ident not in spatial_sprays:raise ValueError('impacts require preceding named 3D spray')
+                spray=spatial_sprays[ident]
+                mask=cv.cvtColor(self.read(layer['mask'],False),cv.COLOR_BGR2GRAY).astype(np.float32)/255
+                if 'occlusion' in layer:mask*=1-cv.cvtColor(self.read(layer['occlusion'],False),cv.COLOR_BGR2GRAY).astype(np.float32)/255
+                x,y,bw,bh=cv.boundingRect(np.uint8(mask>0))
+                if min(bw,bh)<2:raise ValueError('empty or degenerate impact mask')
+                water_area+=bw*bh;water_impact_count+=1
+                if water_area>2*w*h or water_impact_count>8:raise ValueError('water impact workspace exceeds scene budget')
+                obj['roi']=(x,y,bw,bh)
+                sx,sy,_,_=spray['roi']
+                obj['effect']=SpatialImpactRipples(spray['effect'],mask[y:y+bh,x:x+bw],offset=(sx-x,sy-y),speed=layer.get('speed',.6),lifetime=layer.get('lifetime',.85),opacity=layer.get('opacity',.5),wavelength=layer.get('wavelength',.08))
             elif mode in ('water','heat','cloud','smoke','fire','water_surface','fluid_smoke','volume_smoke','volume_fire','water_refraction','combustion','glass_slab'):
                 m=self.read(layer['mask'],False);m=cv.cvtColor(m,cv.COLOR_BGR2GRAY).astype(np.float32)/255
                 x,y,bw,bh=cv.boundingRect(np.uint8(m>.001));assert bw>0 and bh>0
@@ -381,7 +399,7 @@ class PlateScene:
             if mode=='static_mesh':raise ValueError('static_mesh requires shared_depth=true')
             if mode=='motion_fields':
                 l['effect'].apply(f,t,self.d)
-            elif mode in ('water_flow','water_spray','water_spray_3d','water_impact_ripples','water_optics','water_obstacles'):
+            elif mode in ('water_flow','water_spray','water_spray_3d','water_spray_impacts','water_impact_ripples','water_optics','water_obstacles'):
                 x,y,bw,bh=l['roi'];roi=f[y:y+bh,x:x+bw];roi[:]=l['effect'].apply(roi,t,self.d)
             elif mode in ('volume_smoke','volume_fire') and (l.get('self_shadow',False) or mode=='volume_fire'):
                 from volume import lit_projection
