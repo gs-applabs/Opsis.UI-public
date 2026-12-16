@@ -38,7 +38,7 @@ class PlateScene:
         if self.spec.get("contact_clips"):
             from bullet_backend import make_contact_clip
             for name,params in self.spec["contact_clips"].items():self.contact_clips[name]=make_contact_clip(d,params)
-        self.actor_groups={};actor_members=set();drift_count=0;named_water_meshes={};self.vehicle_rigs={};vehicle_parts={}
+        self.actor_groups={};actor_members=set();drift_count=0;named_water_meshes={};self.vehicle_rigs={};vehicle_parts={};wind_vertices=0
         if 'actor_groups' in self.spec:
             from actor_group import ActorGroup
             groups=self.spec['actor_groups']
@@ -369,6 +369,13 @@ class PlateScene:
                 binding=layer['contact_body'];clip=self.contact_clips[binding['clip']];idx=int(binding['index'])
                 if not 0<=idx<clip.cache.shape[1]:raise ValueError('invalid contact body index')
                 obj['contact']=(clip,idx)
+            if 'wind_deform' in layer:
+                from wind_deform import WindDeform
+                if mode!='static_mesh' or not layer.get('pbr') or not layer.get('shared_depth') or any(k in layer for k in ('actor_path','actor_group','drift_path','vehicle_part','hull_of','contact_body','waterwheel_of','rigid_motion')):
+                    raise ValueError('wind deformation requires anchored static PBR mesh')
+                wind_vertices+=len(obj['geometry'][0])
+                if wind_vertices>400000:raise ValueError('wind scene vertex budget')
+                obj['wind_effect']=WindDeform(obj['geometry'][0],layer['wind_deform'],d)
             if 'locomotion' in layer:
                 from locomotion_clock import LocomotionClock
                 if mode!='animated_glb' or 'actor' not in obj or not layer.get('pbr') or not layer.get('shared_depth'):
@@ -460,6 +467,10 @@ class PlateScene:
                     group.add(v*l['scale']+l['position'],faces,mat,uv,normals,l.get('occlusion'));continue
                 else:v,faces=l['geometry']
                 normals=l.get('normals')
+                if 'wind_effect' in l:
+                    if l['scale']<=0:raise ValueError('PBR scale must be positive')
+                    v,normals,mat=l['wind_effect'].apply(t,v,normals,l['material'])
+                    group.add(v*l['scale']+l['position'],faces,mat,l.get('uv'),normals,l.get('occlusion'));continue
                 if 'water' in l:
                     from hydro import hull_transform
                     water=l['water'];v,normals=hull_transform(v*l['scale'],normals,water['wave'],t,water['position'],water['scale'],float(l.get('draft',.1)))
