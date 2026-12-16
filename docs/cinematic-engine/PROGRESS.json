@@ -5295,5 +5295,70 @@
       "commit": "6232c40cf8154b2fdfb0740effbdcffbc2c91ef4",
       "status": "staged; source closure not achieved; no Claude invocation"
     }
+  },
+  "r153_r155_code_first": {
+    "date": "2026-12-16",
+    "sourceHead": "5e759a2f1c715a8d3fd43b0f296ceb022e51ee60",
+    "branch": "chatgpt/cinematic-code-first-r135",
+    "passes": [
+      {
+        "id": "R153",
+        "commit": "3098760a11e93a1eb3e9329c9bfee30cfc95a40c",
+        "scope": "CE01",
+        "source": "Bounded iterative hierarchy, typed animation channel admission, index checks, finite/nonnegative animation times and normalized accessor format checks."
+      },
+      {
+        "id": "R154",
+        "commit": "9e2f050f9219f25ea8c46d9e7f71bfa70e5bf7fb",
+        "scope": "CE01/CE11",
+        "source": "Explicit whole scene/subtree in existing shared-depth PBR renderer, common pose per frame, preflight primitive/triangle/vertex limits."
+      },
+      {
+        "id": "R155",
+        "commit": "5e759a2f1c715a8d3fd43b0f296ceb022e51ee60",
+        "scope": "CE01",
+        "source": "KHR_mesh_quantization candidate support for typed geometry, tangent and UV/morph accessors; existing dequantization transforms. No complete conformance claim."
+      }
+    ],
+    "files": [
+      {
+        "path": "tools/cinematic-engine/gltf_graph.py",
+        "added": 151,
+        "removed": 0
+      },
+      {
+        "path": "tools/cinematic-engine/gltf_motion.py",
+        "added": 28,
+        "removed": 28
+      },
+      {
+        "path": "tools/cinematic-engine/gltf_pbr.py",
+        "added": 20,
+        "removed": 10
+      },
+      {
+        "path": "tools/cinematic-engine/gltf_quantization.py",
+        "added": 35,
+        "removed": 0
+      },
+      {
+        "path": "tools/cinematic-engine/plate.py",
+        "added": 15,
+        "removed": 3
+      }
+    ],
+    "changes": {
+      "added": 249,
+      "removed": 41
+    },
+    "testsExecuted": 0,
+    "newCertificationCredit": 0,
+    "sourceClosure": false,
+    "handoff": {
+      "path": "docs/cinematic-engine/CLAUDE-HANDOFF-R152.md",
+      "commit": "f527d871f42b96c4cf2f0d48e59ba571281ddc53",
+      "claudeInvoked": false
+    },
+    "remaining": "Existing R152 handoff residuals remain; exact GLB and native WGSL integration/physical validation deferred. No source closure or promotion."
   }
 }
