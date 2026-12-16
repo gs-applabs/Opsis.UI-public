@@ -5201,9 +5201,9 @@
     "implemented": 55,
     "total": 75
   },
-  "r149_r151_code_first": {
+  "r149_r152_code_first": {
     "date": "2026-12-16",
-    "sourceHead": "49a1984b65101c9567fdd4cc8922873f8e6cf1bd",
+    "sourceHead": "9440172f69fac89f93a840ef3e48f83b60d34c3c",
     "branch": "chatgpt/cinematic-code-first-r135",
     "policy": "Owner directive: complete remaining source first, then hand off to Claude for tests and fixes. No new test execution or certification claim in this pass.",
     "passes": [
@@ -5224,6 +5224,12 @@
         "scope": "CE03",
         "commit": "49a1984b65101c9567fdd4cc8922873f8e6cf1bd",
         "source": "Optional reduced periodic undershot wheel torque/drag/inertia/constant load model, derives required water velocity from authored revolutions, couples water phase and existing static PBR wheel rigid/tangent motion; clamp impact mask ratio. Not 3D fluid/rigid co-simulation."
+      },
+      {
+        "id": "R152",
+        "scope": "CE06",
+        "commit": "9440172f69fac89f93a840ef3e48f83b60d34c3c",
+        "source": "Extended spatial clearcoat path supports up to eleven independent transformed UV pairs using three vec4 storage records per vertex and a 96-byte material uniform; 44 interstage components by source layout, same vertex ABI and bindings; native shader compilation deferred."
       }
     ],
     "files": [
@@ -5254,13 +5260,18 @@
       },
       {
         "path": "tools/cinematic-engine/vulkan_composite.py",
-        "added": 9,
-        "removed": 4
+        "added": 19,
+        "removed": 10
       },
       {
         "path": "tools/cinematic-engine/vulkan_raster.py",
         "added": 1,
         "removed": 0
+      },
+      {
+        "path": "tools/cinematic-engine/vulkan_spatial_coat.py",
+        "added": 56,
+        "removed": 7
       },
       {
         "path": "tools/cinematic-engine/water_flow.py",
@@ -5276,8 +5287,13 @@
     "testsExecuted": 0,
     "newCertificationCredit": 0,
     "remainingSource": [
-      "CE01 remaining material extensions and broad import conformance (do not claim all Khronos extensions); CE06 spatial clearcoat distinct UV budget, remaining shader/material parity and exact resource instrumentation; CE03 actual breaking-wave/spray/rigid coupling beyond reduced model as required by production scenes; CE09 approved native inference adapter compatibility, actual reviewed model acquisition (external input) and pipeline integration; CE10 real external gallery inventories and rights inputs; CE11 production recipes/assets; CE13 migration/recovery source audit and implementation of any genuine gaps."
+      "CE01 remaining material extensions and broad import conformance (do not claim all Khronos extensions); CE06 remaining shader/material parity and exact resource instrumentation; CE03 actual breaking-wave/spray/rigid coupling beyond reduced model as required by production scenes; CE09 approved native inference adapter compatibility, actual reviewed model acquisition (external input) and pipeline integration; CE10 real external gallery inventories and rights inputs; CE11 production recipes/assets; CE13 migration/recovery source audit and implementation of any genuine gaps."
     ],
-    "milestoneClosure": false
+    "milestoneClosure": false,
+    "handoff": {
+      "path": "docs/cinematic-engine/CLAUDE-HANDOFF-R152.md",
+      "commit": "6232c40cf8154b2fdfb0740effbdcffbc2c91ef4",
+      "status": "staged; source closure not achieved; no Claude invocation"
+    }
   }
 }
