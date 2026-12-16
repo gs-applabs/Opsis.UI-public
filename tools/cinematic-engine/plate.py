@@ -101,7 +101,7 @@ class PlateScene:
                     obj['effect']=WaterOptics(drive['effect'],mask[y:y+bh,x:x+bw],bottom,reflection,**layer.get('optics',{}))
                 else:
                     obj['effect']=ObstacleWake(drive['effect'],mask[y:y+bh,x:x+bw],layer['obstacles'],cycles=layer.get('cycles'),opacity=layer.get('opacity',.65))
-            elif mode in ('water_spray','water_impact_ripples'):
+            elif mode in ('water_spray','water_spray_3d','water_impact_ripples'):
                 from water_spray import WaterSpray,ImpactRipples
                 ident=layer.get('water_source')
                 if not isinstance(ident,str) or ident not in water_flows:raise ValueError('water impact requires preceding named flow')
@@ -113,8 +113,13 @@ class PlateScene:
                 water_area+=bw*bh;water_impact_count+=1
                 if water_area>2*w*h or water_impact_count>8:raise ValueError('water impact workspace exceeds scene budget')
                 obj['roi']=(x,y,bw,bh);visible=mask[y:y+bh,x:x+bw]
-                if mode=='water_spray':
-                    obj['effect']=WaterSpray(visible,layer['origin'],profile=drive.profile,duration=d,count=layer.get('count',384),metres_per_height=layer.get('metres_per_height',2.),seed=layer.get('seed',1),opacity=layer.get('opacity',.75),mist=layer.get('mist',.18))
+                if mode in ('water_spray','water_spray_3d'):
+                    opts=dict(profile=drive.profile,duration=d,count=layer.get('count',384),metres_per_height=layer.get('metres_per_height',2.),seed=layer.get('seed',1),opacity=layer.get('opacity',.75),mist=layer.get('mist',.18))
+                    if mode=='water_spray_3d':
+                        from spatial_water_spray import SpatialWaterSpray
+                        obj['effect']=SpatialWaterSpray(visible,layer['origin'],spatial=layer.get('spatial',{}),**opts)
+                    else:
+                        obj['effect']=WaterSpray(visible,layer['origin'],**opts)
                 else:
                     obj['effect']=ImpactRipples(visible,layer['origin'],cycles=layer.get('cycles',drive.cycles),aspect=layer.get('aspect',.35),opacity=layer.get('opacity',.35))
             elif mode in ('water','heat','cloud','smoke','fire','water_surface','fluid_smoke','volume_smoke','volume_fire','water_refraction','combustion','glass_slab'):
@@ -369,7 +374,7 @@ class PlateScene:
             if mode=='static_mesh':raise ValueError('static_mesh requires shared_depth=true')
             if mode=='motion_fields':
                 l['effect'].apply(f,t,self.d)
-            elif mode in ('water_flow','water_spray','water_impact_ripples','water_optics','water_obstacles'):
+            elif mode in ('water_flow','water_spray','water_spray_3d','water_impact_ripples','water_optics','water_obstacles'):
                 x,y,bw,bh=l['roi'];roi=f[y:y+bh,x:x+bw];roi[:]=l['effect'].apply(roi,t,self.d)
             elif mode in ('volume_smoke','volume_fire') and (l.get('self_shadow',False) or mode=='volume_fire'):
                 from volume import lit_projection
