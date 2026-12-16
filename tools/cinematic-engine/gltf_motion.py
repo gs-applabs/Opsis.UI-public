@@ -152,5 +152,8 @@ class GLBMotion:
         if 'skin' in node:
             blend=self.skin_blend(node_index,a,world,len(pos))
             result=np.einsum('nij,nj->ni',blend,hom)
-        else:result=hom@world[node_index].T
+        else:
+            result=hom@world[node_index].T
+            # A mirrored rigid node reverses the winding of the imported surface.
+            if np.linalg.det(world[node_index,:3,:3])<0:faces=faces[:,[0,2,1]]
         return result[:,:3],faces
