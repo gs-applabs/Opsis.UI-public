@@ -5613,5 +5613,72 @@
     "newCertificationCredit": 0,
     "sourceClosure": false,
     "remaining": "No mesh-level collision assurance, autonomous destination planning, forward-only seamless crowd physics, contact/terrain/tire solver, differential wheel speeds, new skeletal rigs, fluid feedback or full CFD; native Vulkan, glTF, production assets and installer residuals remain."
+  },
+  "r174_r176_code_first": {
+    "date": "2026-12-16",
+    "sourceHead": "4d481089e8a3de201e52e6a93fbd50b8c02b2d74",
+    "branch": "chatgpt/cinematic-code-first-r135",
+    "passes": [
+      {
+        "id": "R174",
+        "commit": "52adca0b40ffaea9d1290127c278cdac2a9b5a57",
+        "source": "Distance-clock for existing authored in-place GLB animation clips; actor path and group cached distance; stride loop admission, actual channel time range."
+      },
+      {
+        "id": "R175",
+        "commit": "3dd71118eceb37833f6a5a79ad17223ff11bcd6f",
+        "source": "Anchored analytic wind deformation on existing static PBR meshes, six vegetation/fabric profiles, inverse-transpose normals and transformed tangents."
+      },
+      {
+        "id": "R176",
+        "commit": "4d481089e8a3de201e52e6a93fbd50b8c02b2d74",
+        "source": "Directional light and exposure track synchronized with named luminous natural phenomena, reuse existing CPU/Vulkan shadow render paths."
+      }
+    ],
+    "files": [
+      {
+        "path": "tools/cinematic-engine/actor_group.py",
+        "added": 10,
+        "removed": 0
+      },
+      {
+        "path": "tools/cinematic-engine/actor_path.py",
+        "added": 5,
+        "removed": 0
+      },
+      {
+        "path": "tools/cinematic-engine/locomotion_clock.py",
+        "added": 52,
+        "removed": 0
+      },
+      {
+        "path": "tools/cinematic-engine/natural_phenomena.py",
+        "added": 12,
+        "removed": 2
+      },
+      {
+        "path": "tools/cinematic-engine/plate.py",
+        "added": 29,
+        "removed": 4
+      },
+      {
+        "path": "tools/cinematic-engine/scene_light_track.py",
+        "added": 55,
+        "removed": 0
+      },
+      {
+        "path": "tools/cinematic-engine/wind_deform.py",
+        "added": 87,
+        "removed": 0
+      }
+    ],
+    "changes": {
+      "added": 250,
+      "removed": 6
+    },
+    "testsExecuted": 0,
+    "newCertificationCredit": 0,
+    "sourceClosure": false,
+    "remaining": "No new authored skeletal assets, root extraction/foot IK, physical cloth/vegetation dynamics, local point-light/GI, native CPU/GPU parity certification, full 3D fluid/rigid coupling, residual glTF semantics, production assets or installer closure."
   }
 }
