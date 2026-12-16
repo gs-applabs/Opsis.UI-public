@@ -1,0 +1,40 @@
+# Cinematic — R152 source-first handoff (2026-12-16)
+
+**Owner decision:** finish all remaining implementation before starting the consolidated Claude validation phase. This file is a staged handoff, NOT a declaration of source closure. No tests, builds, GPU renders or new CI dispatches were performed during R149–R152; commits request skip ci. Historical test results remain evidence of their exact earlier revisions only. No release, no promotion or merge, no changes to historical certification.
+
+## Exact source
+
+- Candidate: `chatgpt/cinematic-code-first-r135`, source head `9440172f69fac89f93a840ef3e48f83b60d34c3c`.
+- Prior R148 ledger: `88cfb500b21838ba5b4642f7a1a66d8760f91d76`.
+- Parallel Claude branch observed `feat/cinematic-claude-r134` at `73c7a859871ba30206e299203a71f291ab3aa3b4`; main at `ec1377dd58874c9fd7746adc90274d555b3c5e42`. Reconcile unique source changes before writing; no blind merge or duplicate solver.
+- 10 engine files changed, +234/-34. R149 sidedness/UV tangent convention; R150 bounded image decode; R151 reduced periodic hydraulic wheel drive; R152 eleven independent transformed texture UV pairs in Vulkan spatial clearcoat. R152 retains the prior eight-pair helper contract for diagnostics and uses extended payload in the actual spatial rendering path.
+- Latest implementation commits: R149 `f88fee4584b0396d749ee8b0db233b2e5f9d7d23`; R150 `5f4188376a5ce031959c8a977079c46fe3e8657b`; R151 `49a1984b65101c9567fdd4cc8922873f8e6cf1bd`; R152 `9440172f69fac89f93a840ef3e48f83b60d34c3c`.
+
+## Remaining work, not all tests
+
+| CE | Source / external input still to reconcile before QA | Final acceptance (Claude) |
+|---|---|---|
+| CE01 | Additional genuinely required glTF extensions; full supported subset semantics, not all Khronos extensions. Review graph/accessor admission and supported material inventory. | Actual GLB integration, conformance fixtures, PNG/JPEG/WebP, skinning, mirrored winding and material variants. |
+| CE03 | Real breaking-wave / 3D spray / fluid-rigid coupling where needed by production recipes. R151 is a linearized undershot wheel, not full CFD. | Native Mantaflow/Cycles bake/render, measured mass/momentum/torque and seams. |
+| CE05 | Verify current reactive transport/chemistry code against specified production scenes; implement actual absent features only. | Physical and visual combustion validation. |
+| CE06 | Remaining CPU/Vulkan feature parity; actual adapter/resource instrumentation and integration, including R152. | Native WGSL compile, pixel/depth comparisons, transparency and memory measurements, AMD. |
+| CE07/08 | Reviewed exact NCNN model bundles are external inputs; existing R144 pipeline source, check real backend integration. | Actual RIFE/Real-ESRGAN inference, full resolution sequence, quality and temporal evidence. |
+| CE09 | Reviewed actual model snapshots and native adapter compatibility (LTX, other approved models only); R145 evidence contract is source, not actual inference. | Native inference, model provenance and output/VRAM checks. |
+| CE10 | Actual Standard/preview gallery asset inventory and rights inputs; reconcile existing built-in 260 assets, do not fabricate external asset lists. | Originality and rights review. |
+| CE11 | Production scene recipes and assets (water, foliage, weather, fire, etc.) and actual asset preparation. | 30–60s FHD/UHD60 native production clips, seam/unique temporal content, visual approval. |
+| CE13 | Audit existing installer migration/recovery source and implement genuine residual gaps. | Supported Windows installation, upgrades, rollback and recovery. |
+| CE14 | Physical AMD setup and approved models; no direct access to user's machine. | Exact physical GPU rendering/inference/VRAM evidence and installer acceptance. |
+
+All original 75 milestone identities and acceptance conditions are preserved. 55/75 implemented-or-observed remains; do not mark a lane complete because source was added.
+
+## New source review priorities (only run QA after owner/source closure)
+
+1. R149: default `Material.double_sided=True` preserves authored meshes; imported glTF defaults to false. Existing fixtures with back-facing winding may need valid front-facing fixtures, not weakening the new behavior. Validate CPU/Vulkan camera-facing agreement for near clipping, both windings, rigid mirrors and skinning; shadow casting is deliberately unchanged. Normal-map imported tangents used only for UV0 without transform. Limited unlit raster rejects single-sided materials rather than silently ignoring them.
+2. R150: explicit MIME and header-based dimension/cache gate; fixtures without required MIME may need standards-compliant updates. Check valid RGB/RGBA PNG/JPEG/WebP, malformed/animated/oversized cases, aggregate 256 MiB decoded cache, sampler and buffer bounds; no external retrieval.
+3. R151: optional `wheel_physics` on named millrace with `wheel_revolutions`. Example author input: radius_m 0.6, inertia_kg_m2 8, drag_n_per_m_s 100, bearing_n_m_s 10, load_n_m 20, ripple 0.05, ripple_cycles 2; 3 signed whole rotations in 30s. Derived flow velocity is an authored target, not a measured physical property. Check exact loop geometry/tangents, periodic speed/acceleration, positive relative flow, wheel and water phase correspondence, rejection bounds and foam ratio. Do not equate this with validated 3D torque feedback.
+4. R152: check eleven distinct transformed coordinates; 3 vec4 records per vertex at existing binding 17, 96-byte uniform, 44 interstage components/16 locations by source layout. Native compile is pending; verify actual shader anchor transformations, derivative uniformity, storage indexing, mixed masks, no missing textures, GPU limits and resource accounting. Existing eight-pair diagnostic helper remains opt-in compatible.
+5. Existing deferred R135–R148 integration: `test_r135_gltf.py`, `test_r137_spatial_coat.py`, `test_r140_water_scene.py`, `test_r140_water_temporal.py`, `test_r141_liquid_flow.py`, `test_r144_ncnn_chain.py`, `test_r145_inference_evidence.py`, `test_r146_skin_integration.py`, `test_r148_vulkan_integration.py`, `qa-r148-holdout.py` and full existing suites. Do not execute now. At QA handoff pin exact reviewed revision and record each actual result, fix failures, rerun affected gates. Software Vulkan does not replace physical AMD. No test suppression or fake certification.
+
+## Source-first stop gate
+
+Do not start final QA until every genuine implementation residual is closed or explicitly identified as an external asset/model/environment dependency. Claude receives the final exact source head after code closure, not this intermediate head. No autonomous Claude execution is initiated by this file.
