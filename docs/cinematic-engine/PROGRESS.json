@@ -5556,5 +5556,62 @@
     "newCertificationCredit": 0,
     "sourceClosure": false,
     "remaining": "No full physical geophysical/meteorological simulation, autonomous steering/collision avoidance, new skeletal rigs, flocking, articulated vehicle suspension or native acceptance. Existing R160–R162 residuals remain."
+  },
+  "r171_r173_code_first": {
+    "date": "2026-12-16",
+    "sourceHead": "221fe1c3a0fa7bd0208236f4db254d7bc1010663",
+    "branch": "chatgpt/cinematic-code-first-r135",
+    "passes": [
+      {
+        "id": "R171",
+        "commit": "307bafd0cbaf294219c571b2060adf59b9356982",
+        "source": "Bounded group steering: flock, herd, crowd, convoy; alignment/cohesion/separation, authored sphere obstacles and swept centre clearance; reuses ActorPath and mesh/GLB/sprite actor bindings."
+      },
+      {
+        "id": "R172",
+        "commit": "6b4e5bcda34d51ef95894794d6c3da52580b7e40",
+        "source": "One-way passive prop drift in air/vortex and actual cached nonlinear shallow-water velocity fields, source-surface freeboard, periodic orientation, existing actor binding."
+      },
+      {
+        "id": "R173",
+        "commit": "221fe1c3a0fa7bd0208236f4db254d7bc1010663",
+        "source": "Shared vehicle path and named body/wheel parts; curvature-based steering, cosmetic suspension, existing periodic wheel admission, shared PBR depth."
+      }
+    ],
+    "files": [
+      {
+        "path": "tools/cinematic-engine/actor_group.py",
+        "added": 144,
+        "removed": 0
+      },
+      {
+        "path": "tools/cinematic-engine/bore2d.py",
+        "added": 11,
+        "removed": 0
+      },
+      {
+        "path": "tools/cinematic-engine/drift_path.py",
+        "added": 91,
+        "removed": 0
+      },
+      {
+        "path": "tools/cinematic-engine/plate.py",
+        "added": 64,
+        "removed": 0
+      },
+      {
+        "path": "tools/cinematic-engine/vehicle_rig.py",
+        "added": 74,
+        "removed": 0
+      }
+    ],
+    "changes": {
+      "added": 384,
+      "removed": 0
+    },
+    "testsExecuted": 0,
+    "newCertificationCredit": 0,
+    "sourceClosure": false,
+    "remaining": "No mesh-level collision assurance, autonomous destination planning, forward-only seamless crowd physics, contact/terrain/tire solver, differential wheel speeds, new skeletal rigs, fluid feedback or full CFD; native Vulkan, glTF, production assets and installer residuals remain."
   }
 }
