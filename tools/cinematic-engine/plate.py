@@ -139,6 +139,9 @@ class PlateScene:
                     elif model=='reactive':
                         from reactive_fire import ReactiveFireLoop
                         obj['effect']=ReactiveFireLoop(tuple(layer.get('grid_shape',[12,16,16])),int(layer.get('simulation_frames',48)),int(layer.get('seed',1)))
+                    elif model=='authored':
+                        from reactive_fire import AuthoredReactiveFireLoop
+                        obj['effect']=AuthoredReactiveFireLoop(tuple(layer.get('grid_shape',[12,16,16])),layer.get('simulation_frames',48),layer.get('seed',1),settings=layer['combustion'])
                     else:raise ValueError('unknown combustion reaction model')
                 elif mode=='water_refraction':
                     from waves import WaveField
