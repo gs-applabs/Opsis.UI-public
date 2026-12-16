@@ -53,7 +53,7 @@ def package(root, source, win_run, wpf_run, composition_run, license_path, dest)
             raise ValueError(f"Different tested binary: {name}")
     wp = checked_zip(root / "wpf", f"Opsis.UI.Wpf-{product}-net11-reproducible.zip", ["LICENSE", "Opsis.UI.Wpf.dll", "Opsis.UI.Wpf.dll.sha256", "manifest.json"])
     pm = json.loads(wp["manifest.json"])
-    if pm["source"] != source or pm["version"] != product or pm["fileVersion"] != product+".0" or pm["assemblyVersion"] != "0.6.1.0" or pm["sha256"].lower() != sha(wp["Opsis.UI.Wpf.dll"]):
+    if pm["source"] != source or pm["version"] != product or pm["fileVersion"] != product+".0" or pm["assemblyVersion"] != "0.6.1.0" or pm["assemblyName"] != "Opsis.UI.Wpf" or pm["targetFramework"] != "net11.0-windows" or pm["sha256"].lower() != sha(wp["Opsis.UI.Wpf.dll"]):
         raise ValueError("Wrong WPF artifact")
     if wp["Opsis.UI.Wpf.dll.sha256"].decode("ascii").split() != [sha(wp["Opsis.UI.Wpf.dll"]), "Opsis.UI.Wpf.dll"]:
         raise ValueError("Wrong WPF DLL checksum")
@@ -71,7 +71,9 @@ def package(root, source, win_run, wpf_run, composition_run, license_path, dest)
             raise ValueError(f"Stale design export: {path}")
         files[path.relative_to(ROOT).as_posix()] = data
     manifest = dict(schema=1, source=source, version=product, wpfVersion=product,
-                    wpfAssemblyVersion="0.6.1.0", designVersion=product,
+                    wpfAssemblyVersion=pm["assemblyVersion"], wpfAssemblyName=pm["assemblyName"],
+                    wpfFileVersion=pm["fileVersion"], wpfTargetFramework=pm["targetFramework"],
+                    designVersion=product,
                     runs=dict(winforms=win_run, wpf=wpf_run, composition=composition_run),
                     hostSource=host["hostSource"], files={name:sha(data) for name,data in files.items()},
                     status="development-candidate-not-release", physicalAcceptance="NOT_TESTED")
