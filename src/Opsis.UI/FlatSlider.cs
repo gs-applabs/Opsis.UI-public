@@ -17,6 +17,8 @@ public class FlatSlider : Control, IScaledControl
     private int smallChange = 1;
     private int largeChange;
     private bool dragging;
+    private bool hot;
+    private readonly Tween hover = new();
 
     public event EventHandler? ValueChanged;
 
@@ -33,6 +35,7 @@ public class FlatSlider : Control, IScaledControl
         Height = 26;
         Width = 300;
         Cursor = Cursors.Hand;
+        hover.Changed = Invalidate;
     }
 
     public virtual float ScaleFactor => DeviceDpi / 96f;
@@ -104,6 +107,39 @@ public class FlatSlider : Control, IScaledControl
     protected override bool IsInputKey(Keys keyData) =>
         (keyData & ~Keys.Shift) is Keys.Left or Keys.Right or Keys.Up or Keys.Down or Keys.Home or Keys.End or Keys.PageUp or Keys.PageDown || base.IsInputKey(keyData);
 
+    protected override void OnMouseEnter(EventArgs e)
+    {
+        base.OnMouseEnter(e);
+        hot = Enabled;
+        hover.To(hot ? 1f : 0f, OpsisTokens.DurationFast);
+    }
+
+    protected override void OnMouseLeave(EventArgs e)
+    {
+        base.OnMouseLeave(e);
+        hot = false;
+        hover.To(0f, OpsisTokens.DurationFast);
+    }
+
+    protected override void OnVisibleChanged(EventArgs e)
+    {
+        base.OnVisibleChanged(e);
+        if (!Visible) { EndDrag(); hot = false; hover.Snap(0); }
+    }
+
+    protected override void OnHandleDestroyed(EventArgs e)
+    {
+        dragging = hot = false;
+        hover.Snap(0);
+        base.OnHandleDestroyed(e);
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) { hover.Changed = null; hover.Stop(); }
+        base.Dispose(disposing);
+    }
+
     protected override void OnGotFocus(EventArgs e) { base.OnGotFocus(e); Invalidate(); }
     protected override void OnLostFocus(EventArgs e) { base.OnLostFocus(e); Invalidate(); }
 
@@ -152,6 +188,7 @@ public class FlatSlider : Control, IScaledControl
         Capture = true;
         dragging = Capture;
         if (dragging) UserSet(ValueFromX(e.X));
+        Invalidate();
     }
 
     protected override void OnMouseMove(MouseEventArgs e)
@@ -171,17 +208,18 @@ public class FlatSlider : Control, IScaledControl
         if (!dragging) return;
         dragging = false;
         if (Capture) Capture = false;
+        Invalidate();
     }
 
     protected override void OnMouseCaptureChanged(EventArgs e)
     {
-        if (!Capture) dragging = false;
+        if (!Capture && dragging) { dragging = false; Invalidate(); }
         base.OnMouseCaptureChanged(e);
     }
 
     protected override void OnEnabledChanged(EventArgs e)
     {
-        if (!Enabled) EndDrag();
+        if (!Enabled) { EndDrag(); hot = false; hover.Snap(0); }
         base.OnEnabledChanged(e);
         Invalidate();
     }
@@ -193,24 +231,36 @@ public class FlatSlider : Control, IScaledControl
         g.SmoothingMode = SmoothingMode.AntiAlias;
         g.Clear(FlatDraw.Backdrop(this));
 
-        var radius = ThumbRadius;
-        var trackH = Math.Max(2, (int)TrackHeight);
+        if (Width <= 0 || Height <= 0) return;
+        bool contrast = OpsisTokens.HighContrast;
+        var surface = contrast ? SystemColors.Window : t.Surface;
+        var trackColor = contrast ? SystemColors.WindowText : t.Border;
+        var accent = contrast ? (Enabled ? SystemColors.Highlight : SystemColors.GrayText)
+            : Enabled ? t.Accent : t.TextMuted;
+        var radius = Math.Min(ThumbRadius, Math.Min(Width, Height) / 2f);
+        var trackH = Math.Min(Height, Math.Max(2, (int)TrackHeight));
         var midY = Height / 2f;
         var track = new Rectangle((int)radius, (int)(midY - trackH / 2f), Math.Max(1, (int)(Width - radius * 2)), trackH);
-        using (var path = FlatDraw.Rounded(track, trackH / 2)) using (var brush = new SolidBrush(t.Border)) g.FillPath(brush, path);
+        using (var path = FlatDraw.Rounded(track, trackH / 2)) using (var brush = new SolidBrush(trackColor)) g.FillPath(brush, path);
 
         var thumbX = ThumbX;
         var fill = Rtl
             ? new Rectangle((int)thumbX, track.Y, Math.Max(0, (int)(Width - radius - thumbX)), trackH)
             : new Rectangle((int)radius, track.Y, Math.Max(0, (int)(thumbX - radius)), trackH);
         if (fill.Width > 1)
-            using (var path = FlatDraw.Rounded(fill, trackH / 2)) using (var brush = new SolidBrush(Enabled ? t.Accent : t.TextMuted)) g.FillPath(brush, path);
+            using (var path = FlatDraw.Rounded(fill, trackH / 2)) using (var brush = new SolidBrush(accent)) g.FillPath(brush, path);
 
-        using (var brush = new SolidBrush(t.Surface)) g.FillEllipse(brush, thumbX - radius, midY - radius, radius * 2, radius * 2);
-        using (var pen = new Pen(Enabled ? t.Accent : t.TextMuted, 2f * ScaleFactor))
+        var amount = Enabled && !contrast ? (dragging ? 1f : hover.Value * .42f) : 0f;
+        var thumbFill = FlatDraw.Blend(surface, accent, amount);
+        if (contrast && Enabled && dragging) thumbFill = accent;
+        using (var brush = new SolidBrush(thumbFill)) g.FillEllipse(brush, thumbX - radius, midY - radius, radius * 2, radius * 2);
+        if (radius > 1)
+        {
+            using var pen = new Pen(accent, Math.Min(radius, 2f * ScaleFactor));
             g.DrawEllipse(pen, thumbX - radius + 1, midY - radius + 1, radius * 2 - 2, radius * 2 - 2);
+        }
         if (Focused && ShowFocusCues)
-            using (var ring = new Pen(t.Accent, 1.5f) { DashStyle = DashStyle.Dot })
+            using (var ring = new Pen(contrast ? SystemColors.WindowText : FlatDraw.ReadableForeground(t.Accent, FlatDraw.Backdrop(this), 3), Math.Max(1f, 1.5f * ScaleFactor)) { DashStyle = DashStyle.Dot })
                 g.DrawEllipse(ring, thumbX - radius - 3, midY - radius - 3, radius * 2 + 6, radius * 2 + 6);
     }
 }

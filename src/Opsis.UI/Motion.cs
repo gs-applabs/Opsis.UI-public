@@ -104,9 +104,12 @@ public sealed class Tween
     /// <summary>Starts a smooth move to <paramref name="to"/> in <paramref name="ms"/> milliseconds, from the current value (so a reversed hover is smooth, not a jump).</summary>
     public void To(float to, int ms)
     {
+        bool wasLooping = loop;
         loop = false;
         if (!OpsisMotion.Enabled || ms <= 0) { Snap(to); return; }
-        if (to == target && (Running || Value == to)) return;
+        // A loop may already have the same target but a different duration,
+        // phase and direction. A finite transition must start from its visible value.
+        if (!wasLooping && to == target && (Running || Value == to)) return;
         from = Value; target = to; duration = ms; elapsed = 0;
         Start();
     }

@@ -315,14 +315,40 @@
     <Setter Property="MinHeight" Value="30"/>
     <Setter Property="IsMoveToPointEnabled" Value="True"/>
   </Style>
+  <!-- Keep native vertical and indeterminate templates. The determinate
+       horizontal template uses WPF's own PART_Track/PART_Indicator contract. -->
+  <ControlTemplate x:Key="OpsisWpfHorizontalProgressTemplate" TargetType="ProgressBar">
+    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="5" Padding="1">
+      <Grid x:Name="PART_Track" ClipToBounds="True">
+        <Border x:Name="PART_Indicator" HorizontalAlignment="Left"
+                Background="{TemplateBinding Foreground}" CornerRadius="4"/>
+      </Grid>
+    </Border>
+    <ControlTemplate.Triggers>
+      <Trigger Property="IsEnabled" Value="False">
+        <Setter TargetName="PART_Indicator" Property="Background" Value="{DynamicResource OpsisReadableMutedBrush}"/>
+      </Trigger>
+    </ControlTemplate.Triggers>
+  </ControlTemplate>
   <Style x:Key="OpsisWpfProgressBar" TargetType="ProgressBar">
     <Setter Property="Background" Value="{DynamicResource OpsisSurfaceBrush}"/>
     <Setter Property="Foreground" Value="{DynamicResource OpsisAccentBrush}"/>
     <Setter Property="BorderBrush" Value="{DynamicResource OpsisBorderBrush}"/>
     <Setter Property="MinHeight" Value="12"/>
     <Setter Property="MinWidth" Value="12"/>
+    <Setter Property="BorderThickness" Value="1"/>
     <Setter Property="UseLayoutRounding" Value="True"/>
     <Setter Property="SnapsToDevicePixels" Value="True"/>
+    <Style.Triggers>
+      <MultiTrigger>
+        <MultiTrigger.Conditions>
+          <Condition Property="Orientation" Value="Horizontal"/>
+          <Condition Property="IsIndeterminate" Value="False"/>
+        </MultiTrigger.Conditions>
+        <Setter Property="Template" Value="{StaticResource OpsisWpfHorizontalProgressTemplate}"/>
+      </MultiTrigger>
+    </Style.Triggers>
   </Style>
   <Style x:Key="OpsisWpfScrollBar" TargetType="ScrollBar">
     <Setter Property="UseLayoutRounding" Value="True"/>
