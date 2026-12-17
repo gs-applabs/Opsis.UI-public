@@ -42,6 +42,7 @@ public class FlatSlider : Control, IScaledControl
 
     private float ThumbRadius => BaseThumb * ScaleFactor;
     private float TrackHeight => BaseTrack * ScaleFactor;
+    private float EffectiveRadius => Math.Min(ThumbRadius, Math.Min(Width, Height) / 2f);
     private bool Rtl => RightToLeft == RightToLeft.Yes;
 
     public int Minimum { get => minimum; set => SetRange(value, Math.Max(value, maximum)); }
@@ -87,19 +88,21 @@ public class FlatSlider : Control, IScaledControl
     {
         get
         {
-            var usable = Width - ThumbRadius * 2;
+            var radius = EffectiveRadius;
+            var usable = Width - radius * 2;
             if (usable <= 0) return Width / 2f;
             var frac = maximum > minimum ? ((double)value - minimum) / ((double)maximum - minimum) : 0;
             if (Rtl) frac = 1 - frac;
-            return ThumbRadius + (float)(frac * usable);
+            return radius + (float)(frac * usable);
         }
     }
 
     private int ValueFromX(int x)
     {
-        var usable = Width - ThumbRadius * 2;
-        if (usable <= 0) return minimum;
-        var frac = Math.Clamp((x - ThumbRadius) / usable, 0, 1);
+        var radius = EffectiveRadius;
+        var usable = Width - radius * 2;
+        if (usable <= 0) return value;
+        var frac = Math.Clamp(((double)x - radius) / usable, 0, 1);
         if (Rtl) frac = 1 - frac;
         return (int)Math.Clamp((long)minimum + (long)Math.Round((double)frac * ((long)maximum - minimum)), (long)minimum, maximum);
     }
@@ -146,7 +149,7 @@ public class FlatSlider : Control, IScaledControl
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
-        if (!Enabled || IsDisposed) return;
+        if (!Enabled || IsDisposed || !Focused || e.Handled || e.Control || e.Alt) return;
         var big = largeChange > 0 ? largeChange : Math.Max(1L, ((long)maximum - minimum) / 10);
         var left = Rtl ? 1 : -1;
         long? next = e.KeyCode switch
@@ -237,7 +240,7 @@ public class FlatSlider : Control, IScaledControl
         var trackColor = contrast ? SystemColors.WindowText : t.Border;
         var accent = contrast ? (Enabled ? SystemColors.Highlight : SystemColors.GrayText)
             : Enabled ? t.Accent : t.TextMuted;
-        var radius = Math.Min(ThumbRadius, Math.Min(Width, Height) / 2f);
+        var radius = EffectiveRadius;
         var trackH = Math.Min(Height, Math.Max(2, (int)TrackHeight));
         var midY = Height / 2f;
         var track = new Rectangle((int)radius, (int)(midY - trackH / 2f), Math.Max(1, (int)(Width - radius * 2)), trackH);
