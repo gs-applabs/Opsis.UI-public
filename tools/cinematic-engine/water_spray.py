@@ -59,7 +59,9 @@ class WaterSpray:
     def alpha(self,t):
         idx,pos,vel,fade=self.particles(t)
         canvas=np.zeros((self.h,self.w),np.uint8)
-        for i,p,v,a in zip(idx,pos,vel,fade):
+        # Keep brighter overlapping streaks instead of overwriting them with dimmer particles.
+        for k in np.argsort(fade,kind='stable'):
+            i,p,v,a=idx[k],pos[k],vel[k],fade[k]
             if a<.01:continue
             # Short shutter streaks; bounded integer subpixel coordinates.
             q=p-v/120.;radius=max(1,min(3,round(self.h/720*self.size[i])))

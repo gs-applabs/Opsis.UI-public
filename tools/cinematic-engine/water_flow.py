@@ -79,11 +79,15 @@ class WaterFlow:
                 raise ValueError('impact mask must lie within water mask')
             self.impact=impact.copy()
         self.impact=np.clip(np.divide(self.impact,self.mask,out=np.zeros_like(self.mask),where=self.mask>0),0,1)
-    def fields(self,t,duration):
+    def flow_phase(self,t,duration):
+        """One phase clock for the water, its wakes and any coupled wheel."""
         if not math.isfinite(t) or not math.isfinite(duration) or duration<=0:
             raise ValueError('invalid water time')
         if self.wheel_drive is not None and duration!=self.wheel_drive.duration:raise ValueError('wheel/flow duration mismatch')
-        p=(t%duration)/duration if self.wheel_drive is None else self.wheel_drive.flow_fraction(t)
+        return (t%duration)/duration if self.wheel_drive is None else self.wheel_drive.flow_fraction(t)
+
+    def fields(self,t,duration):
+        p=self.flow_phase(t,duration)
         # Both coprime temporal frequencies travel downstream; no reversed clip.
         a=self.spatial-TAU*self.cycles*p
         b=1.73*self.spatial+TAU*5*self.cross-TAU*(self.cycles+1)*p

@@ -12,6 +12,40 @@ def scalar(v,lo,hi,label):
     if type(v) not in (int,float) or not math.isfinite(v) or not lo<=v<=hi:raise ValueError('invalid '+label)
     return float(v)
 
+def _interior_roots(coefficients):
+    """Real stationary points in one segment; coefficients in ascending order."""
+    coefficients=np.trim_zeros(np.asarray(coefficients,dtype=float),'b')
+    if len(coefficients)<2:return []
+    roots=np.polynomial.polynomial.polyroots(coefficients)
+    return [float(r.real) for r in roots if abs(r.imag)<=1e-8 and 0<r.real<1]
+
+
+def _validate_continuous_path(points, heading):
+    # A sampled admission can miss a cubic extremum or a zero derivative.
+    # Check exact coordinate extrema and minima of squared tangent norm.
+    for i in range(len(points)):
+        a,b,c,d=(points[(i+j)%len(points)] for j in (-1,0,1,2))
+        coefficients=.5*np.stack((2*b,-a+c,2*a-5*b+4*c-d,-a+3*b-3*c+d))
+        derivative=coefficients[1:]*np.arange(1,4)[:,None]
+        for axis in range(3):
+            u=[0.,1.,*_interior_roots(derivative[:,axis])]
+            values=np.polynomial.polynomial.polyval(u,coefficients[:,axis])
+            if not np.isfinite(values).all() or np.max(np.abs(values))>110 or (axis==2 and np.min(values)<=.15):
+                raise ValueError('path overshoot or near-plane crossing')
+        for axes,threshold in (([0,1,2],1e-7),([0,2],1e-6)):
+            if len(axes)==2 and not heading:continue
+            velocity=derivative[:,axes]
+            squared=np.zeros(5)
+            for v in velocity.T:
+                product=np.polynomial.polynomial.polymul(v,v)
+                squared[:len(product)]+=product
+            u=[0.,1.,*_interior_roots(np.polynomial.polynomial.polyder(squared))]
+            values=np.polynomial.polynomial.polyval(u,velocity)
+            # Evaluate the derivative directly to avoid cancellation in the quartic.
+            if np.any(np.linalg.norm(values,axis=0)<threshold):
+                raise ValueError('stationary tangent or undefined horizontal heading')
+
+
 class ActorPath:
     def __init__(self,settings,duration):
         if not isinstance(settings,dict) or set(settings)-{'points','cycles','kind','heading','bob','bob_cycles','phase','wheel_radius','wheel_axis','wheel_pivot'}:
@@ -40,6 +74,7 @@ class ActorPath:
             if any(v.shape!=(3,) or not np.isfinite(v).all() for v in (self.wheel_axis,self.wheel_pivot)) or np.linalg.norm(self.wheel_axis)<1e-8:raise ValueError('invalid wheel transform')
             self.wheel_axis/=np.linalg.norm(self.wheel_axis)
         elif 'wheel_axis' in settings or 'wheel_pivot' in settings:raise ValueError('wheel geometry requires radius')
+        _validate_continuous_path(self.points,self.heading)
         u=np.linspace(0,len(self.points),len(self.points)*64+1)
         xyz,tangent=self._curve(u)
         # Admission includes cubic overshoot, not just control points.

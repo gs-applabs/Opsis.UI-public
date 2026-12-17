@@ -27,7 +27,7 @@ class ObstacleWake:
 
     def fields(self,t,duration):
         if not math.isfinite(t) or not math.isfinite(duration) or duration<=0:raise ValueError('invalid wake time')
-        p=t%duration/duration
+        p=self.drive.flow_phase(t,duration)
         detail=np.zeros_like(self.mask);foam=np.zeros_like(self.mask)
         for origin,side,r in self.obstacles:
             s=self.drive.along-origin;c=np.abs(self.drive.cross-side)

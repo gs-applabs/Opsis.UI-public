@@ -35,11 +35,16 @@ class NaturalPhenomenon:
     def _grain(self,x,y,p):
         u=(x%1*self.gw).astype(np.float32);v=((y+p)%1*self.gh).astype(np.float32)
         a=cv.remap(self.noise,u,v,cv.INTER_LINEAR,borderMode=cv.BORDER_WRAP)
-        b=cv.remap(self.noise2,(u*.75).astype(np.float32),(v*.8).astype(np.float32),cv.INTER_LINEAR,borderMode=cv.BORDER_WRAP)
+        # Independent periodic coordinates: scaling a wrapped coordinate by a
+        # fractional factor introduces an artificial seam at the wrap boundary.
+        u2=((2*x+.37)%1*self.gw).astype(np.float32)
+        v2=((2*(y+p)+.19)%1*self.gh).astype(np.float32)
+        b=cv.remap(self.noise2,u2,v2,cv.INTER_LINEAR,borderMode=cv.BORDER_WRAP)
         return np.clip(.65*a+.35*b,0,1)
 
     def light_signal(self,p):
         """Normalized artistic emission driver shared by visual and light tracks."""
+        if not math.isfinite(p):raise ValueError('invalid phenomenon light phase')
         p=p%1
         if self.kind=='lightning':
             return max(0,1-abs(p-.35)/.035)+.6*max(0,1-abs(p-.43)/.025)
@@ -123,7 +128,9 @@ class NaturalPhenomenon:
             py=-.08+1.16*s
             fade=np.minimum(np.clip(s*12,0,1),np.clip((1-s)*12,0,1))
             canvas=np.zeros((self.gh,self.gw),np.uint8)
-            for x,y,q,size in zip(px,py,fade,r[:,3]):
+            # Draw weaker particles first so a later dim streak cannot erase a bright one.
+            for i in np.argsort(fade,kind='stable'):
+                x,y,q,size=px[i],py[i],fade[i],r[i,3]
                 ix,iy=round(x*(self.gw-1)),round(y*(self.gh-1))
                 if kind=='rain':
                     length=3+int(size*12)
@@ -148,7 +155,8 @@ class NaturalPhenomenon:
             px=ox+(r[:,1]-.5)*(.12+.46*s)+self.wind*s;py=oy+.5*s
         canvas=np.zeros((self.gh,self.gw),np.uint8)
         fade=np.sin(np.pi*s)**2
-        for x,y,q,size in zip(px,py,fade,r[:,3]):
+        for i in np.argsort(fade,kind='stable'):
+            x,y,q,size=px[i],py[i],fade[i],r[i,3]
             if 0<=x<=1 and 0<=y<=1:
                 cv.circle(canvas,(round(x*(self.gw-1)),round(y*(self.gh-1))),1+int(size*2),round(q*255),-1,cv.LINE_AA)
         return canvas.astype(np.float32)/255
