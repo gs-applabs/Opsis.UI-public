@@ -167,7 +167,7 @@ class AuthoredReactiveFireLoop(ReactiveFireLoop):
         rng=np.random.default_rng(seed)
         burners=[]
         for item in emitters:
-            if not isinstance(item,dict) or set(item)-{'center','sigma','fuel','ignition','pulsation','cycles'} or not {'center','sigma'}<=set(item):
+            if not isinstance(item,dict) or set(item)-{'center','sigma','fuel','ignition','pulsation','cycles','phase'} or not {'center','sigma'}<=set(item):
                 raise ValueError('invalid emitter fields')
             field=gaussian(item['center'],item['sigma'])
             fuel=_number(item.get('fuel',1.),0,4,'fuel')
@@ -175,7 +175,11 @@ class AuthoredReactiveFireLoop(ReactiveFireLoop):
             pulse=_number(item.get('pulsation',.15),0,.8,'pulsation')
             cycles=item.get('cycles',2)
             if type(cycles) is not int or not 1<=cycles<=16:raise ValueError('invalid burner cycles')
-            burners.append((field,fuel,ignition,pulse,cycles,float(rng.uniform(0,2*np.pi))))
+            # Always consume the original seeded draw to keep subsequent
+            # legacy emitters stable when an explicit phase is supplied.
+            random_phase=float(rng.uniform(0,2*np.pi))
+            phase=2*np.pi*_number(item['phase'],0,1,'burner phase') if 'phase' in item else random_phase
+            burners.append((field,fuel,ignition,pulse,cycles,phase))
         # Do not silently clamp overlapping sources, because this changes the
         # authored mass input. The original integrator accepts rates <=4.
         fuel_peak=sum(field*fuel*(1+pulse) for field,fuel,ig,pulse,cy,phase in burners)

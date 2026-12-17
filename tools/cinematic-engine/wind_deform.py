@@ -21,7 +21,7 @@ PROFILES={
 
 class WindDeform:
     def __init__(self,vertices,settings,duration):
-        if not isinstance(settings,dict) or set(settings)-{'kind','anchor','axis','direction','amplitude','cycles','waves','gust','phase'}:
+        if not isinstance(settings,dict) or set(settings)-{'kind','anchor','axis','direction','amplitude','cycles','waves','gust','phase','crosswind','crosswind_phase'}:
             raise ValueError('invalid wind deformation options')
         kind=settings.get('kind','tree')
         if kind not in PROFILES:raise ValueError('invalid wind profile')
@@ -35,6 +35,9 @@ class WindDeform:
         direction-=self.axis*np.dot(direction,self.axis)
         if np.linalg.norm(direction)<1e-8:raise ValueError('wind must be transverse to anchor axis')
         self.direction=direction/np.linalg.norm(direction)
+        self.cross_direction=np.cross(self.axis,self.direction)
+        self.crosswind=scalar(settings.get('crosswind',0),0,.6,'crosswind ratio')
+        self.crosswind_phase=scalar(settings.get('crosswind_phase',.25),0,1,'crosswind phase')
         v=np.asarray(vertices,float)
         if v.ndim!=2 or v.shape[1]!=3 or not 3<=len(v)<=200000 or not np.isfinite(v).all():
             raise ValueError('invalid wind mesh budget')
@@ -52,8 +55,11 @@ class WindDeform:
         self.phase=scalar(settings.get('phase',0),0,1,'phase')
 
     def fields(self,t):
+        return self._fields(t,0.)
+
+    def _fields(self,t,phase_offset):
         if not math.isfinite(t):raise ValueError('invalid wind time')
-        p=2*np.pi*((t%self.duration)/self.duration+self.phase)
+        p=2*np.pi*((t%self.duration)/self.duration+self.phase+phase_offset)
         s=self.s;a=self.cycles*p-2*np.pi*self.waves*s
         # Square envelope anchors position and slope at the fixed edge/base.
         gain=self.amplitude*(1+self.gust*np.sin(p+0.4))/(1+self.gust)
@@ -67,18 +73,27 @@ class WindDeform:
         v=np.asarray(vertices,float)
         if v.shape!=(len(self.s),3):raise ValueError('wind topology changed')
         offset,slope=self.fields(t)
-        out=v+offset[:,None]*self.direction
-        # J = I + slope*d*a^T; d dot a = 0, so inverse transpose
-        # is I - slope*a*d^T. No finite differences or topology rebuild.
+        displacement=offset[:,None]*self.direction
+        gradient=slope[:,None]*self.direction
+        if self.crosswind:
+            co,cs=self._fields(t,self.crosswind_phase)
+            # Normalize the combined displacement budget. Both directions
+            # remain transverse to the same fixed anchor axis.
+            norm=math.sqrt(1+self.crosswind*self.crosswind)
+            displacement=(displacement+self.crosswind*co[:,None]*self.cross_direction)/norm
+            gradient=(gradient+self.crosswind*cs[:,None]*self.cross_direction)/norm
+        out=v+displacement
+        # J = I + gradient*a^T; gradient dot a = 0. Exact inverse
+        # transpose I - a*gradient^T, even for the two-axis shear.
         n=None
         if normals is not None:
             n=np.asarray(normals,float)
-            n=n-slope[:,None]*(n@self.direction)[:,None]*self.axis
+            n=n-np.sum(n*gradient,axis=1,keepdims=True)*self.axis
             n=n/np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-12)
         if material.tangents is not None:
             tangents=material.tangents.copy()
             xyz=tangents[:,:3]
-            xyz=xyz+slope[:,None]*(xyz@self.axis)[:,None]*self.direction
+            xyz=xyz+(xyz@self.axis)[:,None]*gradient
             if n is not None:xyz-=n*np.sum(xyz*n,axis=1,keepdims=True)
             lengths=np.linalg.norm(xyz,axis=1,keepdims=True)
             if np.any(lengths<1e-10):raise ValueError('degenerate wind tangent')
