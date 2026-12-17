@@ -3,7 +3,7 @@ Explicit opt-in. HDR environment and imported tangent basis; arbitrary intersect
 """
 import os
 import numpy as np
-from pbr_scene import select_uv,transform_uv,unit,mip_chain,linear_to_srgb,camera_front_faces
+from pbr_scene import select_uv,transform_uv,unit,mip_chain,linear_to_srgb,camera_front_faces,directional_shadow_geometry
 from vulkan_specular_payload import material_uniform,pack_uv
 from vulkan_clearcoat import scalar_uniform,extend_shader
 from vulkan_constant_coat import coat_factors
@@ -32,22 +32,18 @@ def environment_payload(env):
     result=[]
     for level in env.mips:
         q=np.asarray(level)
-        if q.ndim!=3 or q.shape[2]!=3 or min(q.shape[:2])<2 or q.shape[0]>128 or q.shape[1]>256 or not np.isfinite(q).all() or np.any((q<0)|(q>65000)):raise ValueError("HDR texture budget or range")
+        if q.ndim!=3 or q.shape[2]!=3 or min(q.shape[:2])<(1 if result else 2) or q.shape[0]>128 or q.shape[1]>256 or not np.isfinite(q).all() or np.any((q<0)|(q>65000)):raise ValueError("HDR texture budget or range")
         if result and q.shape[:2]!=tuple(max(1,x//2) for x in result[-1].shape[:2]):raise ValueError("nonstandard environment mip dimensions")
         a=np.ones((*q.shape[:2],4),np.float16);a[:,:,:3]=q;result.append(a)
     return result,values
 
 def light_projection(scene):
     if not 32<=scene.shadow_size<=2048:raise ValueError("shadow map budget")
-    n=-unit(scene.light);ref=np.array([0.,1.,0.]) if abs(n[1])<.95 else np.array([1.,0.,0.])
-    x=unit(np.cross(ref,n));y=np.cross(n,x);basis=np.stack([x,y,n],axis=1)
-    q=np.concatenate([m[0]@basis for m in scene.meshes])
-    lo=q.min(0);hi=q.max(0);span=max(float((hi-lo)[:2].max()),.01)*1.10
-    mid=(hi+lo)/2;zspan=max(float(hi[2]-lo[2]),.01)*1.10
-    zlo=mid[2]-zspan/2
+    basis,mid,scale,texel,zlo,zspan=directional_shadow_geometry(scene.meshes,scene.light,scene.shadow_size)
+    ndc_scale=2*scale/scene.shadow_size
     def project(pos):
         q=pos@basis
-        return np.column_stack([(q[:,0]-mid[0])*2/span,-(q[:,1]-mid[1])*2/span,(q[:,2]-zlo)/zspan,np.full(len(pos),span/scene.shadow_size/zspan)])
+        return np.column_stack([(q[:,0]-mid[0])*ndc_scale,-(q[:,1]-mid[1])*ndc_scale,(q[:,2]-zlo)/zspan,np.full(len(pos),texel/zspan)])
     return project
 
 def batches(scene,far=1000.,per_pixel=False,include_specular=False,include_maps=False,include_clearcoat=False,include_spatial_coat=False,include_holdout=False,include_extended_coat_uv=False):
@@ -371,15 +367,20 @@ def render_composite(scene,background,device_kind,adapter_index=0,far=1000.,tran
         shadow_group=device.create_bind_group(layout=shadow_layout,entries=[{"binding":0,"resource":shadow.create_view()}])
         sizes=[4,3,3,3,2,4,4,3,4,2,2,2,2,2,4,4];offsets=np.cumsum([0]+sizes[:-1])*4
         attrs=[{"format":"float32" if n==1 else f"float32x{n}","offset":int(o),"shader_location":i} for i,(n,o) in enumerate(zip(sizes,offsets))]
-        eh,ew=env_levels[0].shape[:2]
-        et=texture("rgba16float",wgpu.TextureUsage.TEXTURE_BINDING|wgpu.TextureUsage.COPY_DST,(ew,eh,1),len(env_levels))
-        for k,q in enumerate(env_levels):
-            hh,ww=q.shape[:2]
-            device.queue.write_texture({"texture":et,"mip_level":k,"origin":(0,0,0)},q,{"offset":0,"bytes_per_row":ww*8,"rows_per_image":hh},(ww,hh,1))
+        def upload_environment():
+            eh,ew=env_levels[0].shape[:2]
+            et=texture("rgba16float",wgpu.TextureUsage.TEXTURE_BINDING|wgpu.TextureUsage.COPY_DST,(ew,eh,1),len(env_levels))
+            for k,q in enumerate(env_levels):
+                hh,ww=q.shape[:2]
+                device.queue.write_texture({"texture":et,"mip_level":k,"origin":(0,0,0)},q,{"offset":0,"bytes_per_row":ww*8,"rows_per_image":hh},(ww,hh,1))
+            return et.create_view()
+        # Cache the immutable mip payload, not the per-frame yaw/strength
+        # uniform. Existing session admission accounts for cached resources.
+        env_view=upload_environment() if cache is None else cache.get(("environment-texture","rgba16float"),env_levels,upload_environment,resources)
         eb=device.create_buffer_with_data(data=env_values,usage=wgpu.BufferUsage.UNIFORM);resources.append(eb)
         es=device.create_sampler(address_mode_u="repeat",address_mode_v="clamp-to-edge",mag_filter="linear",min_filter="linear",mipmap_filter="linear",lod_max_clamp=float(len(env_levels)-1))
         el=cached('environment-layout',lambda:device.create_bind_group_layout(entries=[{"binding":0,"visibility":wgpu.ShaderStage.FRAGMENT,"buffer":{"type":"uniform"}},{"binding":1,"visibility":wgpu.ShaderStage.FRAGMENT,"texture":{"sample_type":"float"}},{"binding":2,"visibility":wgpu.ShaderStage.FRAGMENT,"sampler":{"type":"filtering"}}]))
-        eg=device.create_bind_group(layout=el,entries=[{"binding":0,"resource":{"buffer":eb,"offset":0,"size":env_values.nbytes}},{"binding":1,"resource":et.create_view()},{"binding":2,"resource":es}])
+        eg=device.create_bind_group(layout=el,entries=[{"binding":0,"resource":{"buffer":eb,"offset":0,"size":env_values.nbytes}},{"binding":1,"resource":env_view},{"binding":2,"resource":es}])
         buffers=[{"array_stride":sum(sizes)*4,"step_mode":"vertex","attributes":attrs}]
         primitive={"topology":"triangle-list","cull_mode":"none"}
         def pipeline(blend=False):

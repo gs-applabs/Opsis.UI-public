@@ -23,7 +23,9 @@ class Environment:
         # Prefiltered reflections, latitude/longitude box mips; approximate roughness.
         self.mips=[a]
         while min(a.shape[:2])>2:
-            a=cv.resize(a,(max(2,a.shape[1]//2),max(2,a.shape[0]//2)),interpolation=cv.INTER_AREA);self.mips.append(a)
+            # Native texture mips halve each dimension with floor rounding.
+            # An odd 3-pixel axis must become 1, not a nonstandard 2.
+            a=cv.resize(a,(max(1,a.shape[1]//2),max(1,a.shape[0]//2)),interpolation=cv.INTER_AREA);self.mips.append(a)
         self.average=np.einsum('hwc,hw->c',self.mips[0],weights)/(4*np.pi)
     @classmethod
     def load(cls,path,**kwargs):

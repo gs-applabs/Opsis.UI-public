@@ -12,6 +12,31 @@ from specular_factors import dielectric_f0,payload as specular_payload,mixed_end
 def unit(x):
     x=np.asarray(x,float); return x/np.maximum(np.linalg.norm(x,axis=-1,keepdims=True),1e-12)
 
+def directional_shadow_geometry(meshes,light,shadow_size):
+    """Shared CPU/GPU directional shadow footprint; bounded per-mesh workspace.
+
+    XY uses the original CPU footprint and texel bias. Z bounds additionally
+    provide the affine depth normalization needed by the Vulkan attachment.
+    """
+    n=-unit(light)
+    ref=np.array([0.,1.,0.]) if abs(n[1])<.95 else np.array([1.,0.,0.])
+    x=unit(np.cross(ref,n));y=np.cross(n,x);basis=np.stack([x,y,n],axis=1)
+    lo=np.full(3,np.inf);hi=np.full(3,-np.inf)
+    for mesh in meshes:
+        q=mesh[0]@basis
+        lo=np.minimum(lo,q.min(0));hi=np.maximum(hi,q.max(0))
+    if not np.isfinite(lo).all() or not np.isfinite(hi).all():
+        raise ValueError('invalid directional shadow bounds')
+    extent=hi-lo
+    mid=lo+extent*.5
+    span=max(float(extent[:2].max()),.01)*1.05
+    zspan=max(float(extent[2]),.01)*1.10
+    scale=(shadow_size-2)/span
+    zlo=mid[2]-zspan/2
+    if not np.isfinite([*mid,span,zspan,scale,zlo]).all() or scale<=0:
+        raise ValueError('invalid directional shadow projection')
+    return basis,mid,scale,span/shadow_size,zlo,zspan
+
 def srgb_to_linear(x):
     x=np.asarray(x,float);return np.where(x<=.04045,x/12.92,((np.maximum(x,0)+.055)/1.055)**2.4)
 
@@ -332,10 +357,9 @@ class PBRScene:
         if occlusion is not None and (occlusion.shape!=(self.h,self.w) or not np.isfinite(occlusion).all() or np.any((occlusion<0)|(occlusion>1))):raise ValueError('invalid holdout')
         self.meshes.append((v,faces,mat,uv,normals,occlusion))
     def shadow_map(self):
-        n=-self.light; ref=np.array([0.,1.,0.]) if abs(n[1])<.95 else np.array([1.,0.,0.]);x=unit(np.cross(ref,n));y=np.cross(n,x);basis=np.stack([x,y,n],axis=1)
-        allp=np.concatenate([m[0]@basis for m in self.meshes]);lo=allp[:,:2].min(0);hi=allp[:,:2].max(0);span=max(float((hi-lo).max()),.01)*1.05;mid=(lo+hi)/2;scale=(self.shadow_size-2)/span
+        basis,mid,scale,texel,_,_=directional_shadow_geometry(self.meshes,self.light,self.shadow_size)
         def project(p):
-            q=p@basis;return (q[...,:2]-mid)*scale+self.shadow_size/2,q[...,2]
+            q=p@basis;return (q[...,:2]-mid[:2])*scale+self.shadow_size/2,q[...,2]
         depth=np.full((self.shadow_size,self.shadow_size),np.inf);mip_cache={}
         for v,faces,mat,uv,*_ in self.meshes:
             if mat.alpha_mode=="BLEND":continue # no opaque shadow from translucent surfaces
@@ -350,7 +374,7 @@ class PBRScene:
                             gx,gy=barycentric_gradients(xy[ids]);derivatives=(gx@uv[ids],gy@uv[ids])
                         mask[mask]=material_alpha(mat,b[mask]@uv[ids],colors,derivatives,mip_cache)>=mat.alpha_cutoff
                     r[mask]=np.minimum(r[mask],d[mask])
-        return depth,project,span/self.shadow_size
+        return depth,project,texel
     def render(self,background):
         if background.shape!=(self.h,self.w,3) or background.dtype!=np.uint8:raise ValueError('expected BGR8 background')
         if not self.meshes:return background.copy(),np.full((self.h,self.w),np.inf)
