@@ -7,7 +7,7 @@ import cv2 as cv
 import numpy as np
 from pbr_scene import srgb_to_linear,linear_to_srgb
 
-PROFILES=('volcano','tornado','waterspout','dust_devil','cyclone','lightning','avalanche','landslide','ash_fall','lava_flow','fireball','ground_fog','low_cloud')
+PROFILES=('volcano','tornado','waterspout','dust_devil','cyclone','lightning','avalanche','landslide','ash_fall','lava_flow','fireball','ground_fog','low_cloud','rain','snow')
 def number(v,lo,hi,label):
     if type(v) not in (int,float) or not math.isfinite(v) or not lo<=v<=hi:raise ValueError('invalid '+label)
     return float(v)
@@ -113,6 +113,25 @@ class NaturalPhenomenon:
 
     def particles(self,p):
         kind=self.kind;age=(p-self.birth)%1
+        if kind in ('rain','snow'):
+            # Periodic, seeded precipitation in the existing masked layer.
+            # Normalized trajectories, not weather measurements or fluid drag.
+            life=(.28+.32*self.rand[:,0]) if kind=='rain' else (.52+.43*self.rand[:,0])
+            idx=np.flatnonzero(age<life);s=age[idx]/life[idx];r=self.rand[idx]
+            px=(r[:,1]+self.wind*s)%1
+            if kind=='snow':px=(px+.045*np.sin(2*np.pi*s+r[:,4]*2*np.pi))%1
+            py=-.08+1.16*s
+            fade=np.minimum(np.clip(s*12,0,1),np.clip((1-s)*12,0,1))
+            canvas=np.zeros((self.gh,self.gw),np.uint8)
+            for x,y,q,size in zip(px,py,fade,r[:,3]):
+                ix,iy=round(x*(self.gw-1)),round(y*(self.gh-1))
+                if kind=='rain':
+                    length=3+int(size*12)
+                    dx=round(self.wind*length*self.gw/max(self.gh,1)/1.16)
+                    cv.line(canvas,(ix-dx,iy-length),(ix,iy),round(q*180),1,cv.LINE_AA)
+                else:
+                    cv.circle(canvas,(ix,iy),1+int(size*2),round(q*235),-1,cv.LINE_AA)
+            return canvas.astype(np.float32)/255
         if kind not in ('volcano','ash_fall','tornado','waterspout','dust_devil','avalanche','landslide'):return np.zeros((self.gh,self.gw),np.float32)
         life=.12+.21*self.rand[:,0];s=age/life
         idx=np.flatnonzero(s<1);s=s[idx];r=self.rand[idx];theta=self.theta[idx]
@@ -139,6 +158,7 @@ class NaturalPhenomenon:
         p=(t%duration/duration*self.cycles)%1
         rho,hot=self.fields(p);particles=self.particles(p);kind=self.kind
         if kind=='volcano':hot+=particles*.8
+        elif kind in ('rain','snow'):rho+=particles*(.28 if kind=='rain' else .85)
         else:rho+=particles*.65
         if kind=='lightning':
             # Two short flashes per authored cycle, zero at the seam.
@@ -151,7 +171,7 @@ class NaturalPhenomenon:
                 hot=envelope*(canvas.astype(np.float32)/255+cv.GaussianBlur(canvas.astype(np.float32)/255,(0,0),3)*2+.07)
         rho=cv.resize(rho,(self.w,self.h))*self.mask*self.opacity
         hot=cv.resize(hot,(self.w,self.h))*self.mask*self.opacity
-        smoke={'volcano':(.12,.10,.09),'ash_fall':(.22,.20,.18),'waterspout':(.52,.56,.58),'avalanche':(.77,.83,.88),'landslide':(.24,.17,.10),'dust_devil':(.38,.28,.17),'cyclone':(.65,.69,.74),'ground_fog':(.67,.73,.78),'low_cloud':(.75,.79,.84)}.get(kind,(.31,.29,.27))
+        smoke={'volcano':(.12,.10,.09),'ash_fall':(.22,.20,.18),'waterspout':(.52,.56,.58),'avalanche':(.77,.83,.88),'landslide':(.24,.17,.10),'dust_devil':(.38,.28,.17),'cyclone':(.65,.69,.74),'ground_fog':(.67,.73,.78),'low_cloud':(.75,.79,.84),'rain':(.65,.73,.80),'snow':(.92,.95,1.)}.get(kind,(.31,.29,.27))
         glow=(.52,.72,1.8) if kind=='lightning' else (1.9,.46,.035)
         trans=np.exp(-2*rho)[...,None]
         rgb=srgb_to_linear(bgr[...,::-1].astype(np.float32)/255)

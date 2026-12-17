@@ -64,6 +64,30 @@ class GerstnerField(WaveField):
             raise ValueError('invalid Gerstner geometry')
         return pos,normals/magnitude,velocity
 
+    def foam_at_labels(self,x,z,t):
+        """Instantaneous crest-compression visual proxy in surface-label space.
+
+        No breaking waves, bubbles, foam transport or conserved foam mass.
+        The same spectrum and horizontal Jacobian as surface() are used.
+        """
+        x,z=np.broadcast_arrays(np.asarray(x,float),np.asarray(z,float))
+        if not np.isfinite(t) or not np.isfinite(x).all() or not np.isfinite(z).all() or x.size>512**2:
+            raise ValueError('invalid Gerstner foam sample')
+        t=t%self.duration
+        jxx=np.ones_like(x);jzz=np.ones_like(x);jxz=np.zeros_like(x);height=np.zeros_like(x)
+        for (kx,kz),(ux,uz),omega,a,phase in zip(self.k,self.direction,self.omega,self.a,self.phase):
+            c=np.cos(kx*x+kz*z-omega*t+phase)
+            jxx-=self.chop*a*kx*ux*c
+            jzz-=self.chop*a*kz*uz*c
+            jxz-=self.chop*a*kz*ux*c
+            height+=a*c
+        compression=np.clip(1-(jxx*jzz-jxz*jxz),0,1)
+        total=float(self.a.sum())
+        if total<=0:return np.zeros_like(height)
+        crest=np.clip((height/total-.12)/.65,0,1)
+        strength=np.clip((compression-.12)/.48,0,1)
+        return crest*strength*strength*(3-2*strength)
+
     def sample(self,x,z,t):
         # Same labels as surface(); callers requiring Eulerian water queries
         # must retain the existing dispersive or nonlinear-water models.

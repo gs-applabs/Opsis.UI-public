@@ -214,8 +214,10 @@ class PlateScene:
                 model=params.pop('model','dispersive')
                 if model not in ('dispersive','gerstner','bore','bore2d','hull_bore2d'):raise ValueError('unknown wave model')
                 if model=='gerstner':
-                    if any(key in layer for key in ('wake','id','water_field_id')) or layer.get('foam',False):
-                        raise ValueError('Gerstner is a parametric mesh, not an Eulerian hull/wake/foam field')
+                    if any(key in layer for key in ('wake','id','water_field_id')):
+                        raise ValueError('Gerstner is a parametric mesh, not an Eulerian hull/wake field')
+                    if type(layer.get('foam',False)) is not bool:
+                        raise ValueError('invalid Gerstner foam option')
                     from waves import GerstnerField
                     obj['wave']=GerstnerField(**params)
                 elif model=='hull_bore2d':
@@ -241,6 +243,10 @@ class PlateScene:
                 obj['nx']=int(layer.get('nx',32));obj['nz']=int(layer.get('nz',24))
                 obj['position']=np.asarray(layer.get('position',[0,0,4]),float);obj['scale']=float(layer.get('scale',1))
                 obj['material']=Material(**layer['pbr'])
+                if model=='gerstner' and layer.get('foam',False):
+                    mat=obj['material']
+                    if any(getattr(mat,k) is not None for k in ('base_texture','mr_texture','normal_texture','alpha_texture','occlusion_texture','emissive_texture','specular_texture','specular_color_texture','clearcoat_texture','clearcoat_roughness_texture','clearcoat_normal_texture','tangents','vertex_colors')) or mat.texture_transforms or mat.texture_uv_sets or mat.samplers:
+                        raise ValueError('Gerstner foam requires procedural untextured base material')
                 if 'id' in layer:
                     if layer['id'] in self.wake_layers or ('wake' not in layer and model!='hull_bore2d'):raise ValueError('wave ID must be unique and have hull/wake support')
                     self.wake_layers[layer['id']]=obj
@@ -502,8 +508,14 @@ class PlateScene:
                     mat=l['material'];uv=None
                     if l.get('foam',False):
                         from hydro import foam_material
-                        if 'wake' not in l and l.get('waves',{}).get('model') not in ('bore','bore2d','hull_bore2d'):raise ValueError('foam requires wake or bore model')
-                        mat=foam_material(l['wave'],t,mat);uv=np.column_stack([-v[:,0]/l['wave'].width,1-v[:,2]/l['wave'].length])
+                        if 'wake' not in l and l.get('waves',{}).get('model') not in ('bore','bore2d','hull_bore2d','gerstner'):raise ValueError('foam requires wake, bore or Gerstner model')
+                        mat=foam_material(l['wave'],t,mat)
+                        if l.get('waves',{}).get('model')=='gerstner':
+                            # Track the undisplaced surface labels, not the
+                            # displaced world positions: foam follows crests.
+                            u,z=np.meshgrid(np.linspace(0,1,l['nx']),np.linspace(0,1,l['nz']))
+                            uv=np.column_stack([u.ravel(),1-z.ravel()])
+                        else:uv=np.column_stack([-v[:,0]/l['wave'].width,1-v[:,2]/l['wave'].length])
                     group.add(v*l['scale']+l['position'],faces,mat,uv,normals,l.get('occlusion'));continue
                 else:v,faces=l['geometry']
                 normals=l.get('normals')

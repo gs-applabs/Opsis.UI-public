@@ -43,7 +43,11 @@ def foam_material(wave,t,material,resolution=128):
     from pbr_scene import linear_to_srgb
     if not 8<=resolution<=512:raise ValueError('invalid foam resolution')
     x,z=np.meshgrid((np.arange(resolution)+.5)*wave.width/resolution,(np.arange(resolution)+.5)*wave.length/resolution)
-    _,foam=wave.wake(x,z,t);foam=np.clip(foam*1.6,0,1)[...,None]
+    if hasattr(wave,'foam_at_labels'):
+        foam=wave.foam_at_labels(x,z,t)
+    else:
+        _,foam=wave.wake(x,z,t)
+    foam=np.clip(foam*1.6,0,1)[...,None]
     base=np.array(material.base_color);rgb=linear_to_srgb(base*(1-foam)+np.array([.85,.9,.92])*foam)
     mr=np.broadcast_to([1.,material.roughness,material.metallic],rgb.shape).copy();mr[:,:,1]=material.roughness*(1-foam[:,:,0])+.85*foam[:,:,0];mr[:,:,2]*=1-foam[:,:,0]
     return replace(material,base_color=(1.,1.,1.),base_texture=np.clip(rgb,0,1),mr_texture=mr,roughness=1.,metallic=1.)
