@@ -153,7 +153,7 @@ class AuthoredReactiveFireLoop(ReactiveFireLoop):
             type(frames) is not int or not 16<=frames<=120 or np.prod(shape)*frames*2>4000000 or
             type(seed) is not int or not 0<=seed<=2**32-1):
             raise ValueError('authored fire cache budget')
-        if not isinstance(settings,dict) or set(settings)-{'emitters','vents','wind','dt'}:
+        if not isinstance(settings,dict) or set(settings)-{'emitters','vents','wind','wind_gust','dt'}:
             raise ValueError('invalid authored fire options')
         emitters=settings.get('emitters');vents=settings.get('vents',[])
         if not isinstance(emitters,list) or not 1<=len(emitters)<=8 or not isinstance(vents,list) or len(vents)>6:
@@ -181,20 +181,40 @@ class AuthoredReactiveFireLoop(ReactiveFireLoop):
         fuel_peak=sum(field*fuel*(1+pulse) for field,fuel,ig,pulse,cy,phase in burners)
         ignition_peak=sum(field*ig*(1+pulse) for field,fuel,ig,pulse,cy,phase in burners)
         if fuel_peak.max()>4 or ignition_peak.max()>4:raise ValueError('overlapping burner rate exceeds solver budget')
-        ventilation=np.zeros(shape)
+        vent_fields=[];ventilation_peak=np.zeros(shape)
         for vent in vents:
-            if not isinstance(vent,dict) or set(vent)!={'center','sigma','rate'}:raise ValueError('invalid vent fields')
-            ventilation+=gaussian(vent['center'],vent['sigma'])*_number(vent['rate'],0,8,'vent rate')
-        if ventilation.max()>8:raise ValueError('overlapping vent rate exceeds solver budget')
+            if not isinstance(vent,dict) or not {'center','sigma','rate'}<=set(vent)<= {'center','sigma','rate','pulsation','cycles','phase'}:
+                raise ValueError('invalid vent fields')
+            field=gaussian(vent['center'],vent['sigma'])*_number(vent['rate'],0,8,'vent rate')
+            pulse=_number(vent.get('pulsation',0),0,1,'vent pulsation')
+            cycles=vent.get('cycles',1)
+            if type(cycles) is not int or not 1<=cycles<=16:raise ValueError('invalid vent cycles')
+            phase=2*np.pi*_number(vent.get('phase',0),0,1,'vent phase')
+            vent_fields.append((field,pulse,cycles,phase))
+            ventilation_peak+=field*(1+pulse)
+        if ventilation_peak.max()>8:raise ValueError('overlapping vent rate exceeds solver budget')
         wind=_vector(settings.get('wind',[0,0,0]),-3,3,'wind')
-        if np.linalg.norm(wind)>3:raise ValueError('wind speed exceeds solver budget')
+        gust=settings.get('wind_gust',{})
+        if not isinstance(gust,dict) or set(gust)-{'vector','cycles','phase'}:
+            raise ValueError('invalid wind gust')
+        gust_vector=_vector(gust.get('vector',[0,0,0]),-3,3,'gust vector')
+        gust_cycles=gust.get('cycles',1)
+        if type(gust_cycles) is not int or not 1<=gust_cycles<=16:raise ValueError('invalid gust cycles')
+        gust_phase=2*np.pi*_number(gust.get('phase',0),0,1,'gust phase')
+        # The maximum norm of wind+s*gust over -1<=s<=1 occurs at an endpoint.
+        if max(np.linalg.norm(wind+gust_vector),np.linalg.norm(wind-gust_vector))>3:
+            raise ValueError('wind/gust speed exceeds solver budget')
         overlap=frames//4;warm=frames//2;clip=[]
         for i in range(warm+frames+overlap):
             source=np.zeros(shape);ignition=np.zeros(shape)
             for field,fuel,ig,pulse,cy,phase in burners:
                 gain=1+pulse*np.sin(2*np.pi*cy*i/frames+phase)
                 source+=field*fuel*gain;ignition+=field*ig*gain
-            state=f.step(source,ignition,ventilation=ventilation,wind=wind)
+            ventilation=np.zeros(shape)
+            for field,pulse,cycles,phase in vent_fields:
+                ventilation+=field*(1+pulse*np.sin(2*np.pi*cycles*i/frames+phase))
+            frame_wind=wind+gust_vector*np.sin(2*np.pi*gust_cycles*i/frames+gust_phase)
+            state=f.step(source,ignition,ventilation=ventilation,wind=frame_wind)
             if i>=warm:clip.append(state)
         self.cache=np.stack(clip[:frames])
         a=np.linspace(0,1,overlap,dtype=np.float32);a=(a*a*(3-2*a))[:,None,None,None,None]
@@ -203,10 +223,13 @@ class AuthoredReactiveFireLoop(ReactiveFireLoop):
         self.net_reservoir_exchange=f.vented
         self.fuel_injected=f.injected
         self.emitter_count=len(burners);self.vent_count=len(vents)
+        self.pulsed_vents=sum(pulse>0 for _,pulse,_,_ in vent_fields)
+        self.periodic_gust=bool(np.any(gust_vector!=0))
 
     def report(self):
         return {'model':'authored reactive fire with reservoir exchange',
                 'emitters':self.emitter_count,'vents':self.vent_count,
+                'pulsedVents':self.pulsed_vents,'periodicWindGust':self.periodic_gust,
                 'fuelInjected':self.fuel_injected,'netReservoirSpeciesMass':self.net_reservoir_exchange,
                 'maximumSpeciesMassError':self.mass_error,
                 'playback':'artistic crossfade','physicalValidation':False}

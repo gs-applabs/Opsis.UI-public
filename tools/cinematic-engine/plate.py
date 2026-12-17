@@ -212,8 +212,13 @@ class PlateScene:
                 if not layer.get('shared_depth') or not isinstance(layer.get('pbr'),dict):raise ValueError('wave_mesh requires shared_depth and PBR material')
                 params=dict(layer.get('waves',{}));params['duration']=d
                 model=params.pop('model','dispersive')
-                if model not in ('dispersive','bore','bore2d','hull_bore2d'):raise ValueError('unknown wave model')
-                if model=='hull_bore2d':
+                if model not in ('dispersive','gerstner','bore','bore2d','hull_bore2d'):raise ValueError('unknown wave model')
+                if model=='gerstner':
+                    if any(key in layer for key in ('wake','id','water_field_id')) or layer.get('foam',False):
+                        raise ValueError('Gerstner is a parametric mesh, not an Eulerian hull/wake/foam field')
+                    from waves import GerstnerField
+                    obj['wave']=GerstnerField(**params)
+                elif model=='hull_bore2d':
                     if 'wake' in layer:raise ValueError('hull_bore2d uses integrated hull options, not prescribed wake')
                     from hull_bore2d import HullBore2D
                     obj['wave']=HullBore2D(**params)

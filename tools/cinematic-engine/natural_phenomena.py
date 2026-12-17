@@ -7,7 +7,7 @@ import cv2 as cv
 import numpy as np
 from pbr_scene import srgb_to_linear,linear_to_srgb
 
-PROFILES=('volcano','tornado','waterspout','dust_devil','cyclone','lightning','avalanche','landslide','ash_fall','lava_flow','fireball')
+PROFILES=('volcano','tornado','waterspout','dust_devil','cyclone','lightning','avalanche','landslide','ash_fall','lava_flow','fireball','ground_fog','low_cloud')
 def number(v,lo,hi,label):
     if type(v) not in (int,float) or not math.isfinite(v) or not lo<=v<=hi:raise ValueError('invalid '+label)
     return float(v)
@@ -77,6 +77,25 @@ class NaturalPhenomenon:
             fall=self.y-front
             ridge=np.exp(-(fall/.12)**2)*np.exp(-((x-self.wind*self.y)/(.18+.25*self.y))**2)
             rho=ridge*(.5+grain)*np.sin(np.pi*p)**2
+        elif kind in ('ground_fog','low_cloud'):
+            # Separate two periodic advected fields with distinct scale/phase.
+            # Crosswind is a whole normalized traversal per cycle; direction
+            # follows the authored sign. Smooth oscillation handles zero wind.
+            travel=(1 if self.wind>=0 else -1)*p if self.wind else 0.
+            drift=self.wind*.16*np.sin(a)
+            u=self.x+travel+drift+.04*np.sin(7*self.y+a)
+            v=self.y+.025*np.cos(a+5*self.x)
+            coarse=self._grain(u,v,0)
+            fine=self._grain(2*u+.13*np.sin(a),2*v+.13*np.cos(a),0)
+            cloud=np.clip((.7*coarse+.3*fine-.25)*2.1,0,1)
+            if kind=='ground_fog':
+                # Ground-relative density falls smoothly with height.
+                envelope=np.exp(-(y/(.11+.045*coarse))**2)*np.clip(y*18+1,0,1)
+                rho=1.15*cloud*envelope
+            else:
+                center=.06+.045*np.sin(6*x+a)
+                envelope=np.exp(-((y-center)/.16)**2)
+                rho=1.5*cloud*envelope
         elif kind=='ash_fall':
             rho=.17*grain*(.6+.4*np.sin(a+8*self.y)**2)
         elif kind=='lava_flow':
@@ -132,7 +151,7 @@ class NaturalPhenomenon:
                 hot=envelope*(canvas.astype(np.float32)/255+cv.GaussianBlur(canvas.astype(np.float32)/255,(0,0),3)*2+.07)
         rho=cv.resize(rho,(self.w,self.h))*self.mask*self.opacity
         hot=cv.resize(hot,(self.w,self.h))*self.mask*self.opacity
-        smoke={'volcano':(.12,.10,.09),'ash_fall':(.22,.20,.18),'waterspout':(.52,.56,.58),'avalanche':(.77,.83,.88),'landslide':(.24,.17,.10),'dust_devil':(.38,.28,.17),'cyclone':(.65,.69,.74)}.get(kind,(.31,.29,.27))
+        smoke={'volcano':(.12,.10,.09),'ash_fall':(.22,.20,.18),'waterspout':(.52,.56,.58),'avalanche':(.77,.83,.88),'landslide':(.24,.17,.10),'dust_devil':(.38,.28,.17),'cyclone':(.65,.69,.74),'ground_fog':(.67,.73,.78),'low_cloud':(.75,.79,.84)}.get(kind,(.31,.29,.27))
         glow=(.52,.72,1.8) if kind=='lightning' else (1.9,.46,.035)
         trans=np.exp(-2*rho)[...,None]
         rgb=srgb_to_linear(bgr[...,::-1].astype(np.float32)/255)

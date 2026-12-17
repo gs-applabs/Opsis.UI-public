@@ -19,3 +19,63 @@ class WaveField:
     def mesh(self,t,nx=48,nz=32):
         if not 2<=nx<=512 or not 2<=nz<=512:raise ValueError('invalid mesh resolution')
         x,z=np.meshgrid(np.linspace(0,self.width,nx),np.linspace(0,self.length,nz));h,n,_=self.sample(x,z,t);v=np.stack([x,h,z],axis=-1).reshape(-1,3);q=np.arange(nx*nz).reshape(nz,nx);a,b,c,d=q[:-1,:-1].ravel(),q[:-1,1:].ravel(),q[1:,:-1].ravel(),q[1:,1:].ravel();f=np.concatenate([np.stack([a,c,b],1),np.stack([b,c,d],1)]);return v,f,n.reshape(-1,3)
+
+class GerstnerField(WaveField):
+    """Loopable 3D parametric surface on the existing finite-depth spectrum.
+
+    Horizontal particle excursion sharpens crests without overturning.
+    This is not a breaking-wave or pressure/volume solver. Coordinates
+    are Lagrangian surface labels, not Eulerian world positions.
+    """
+    def __init__(self, *, steepness=.65, **kwargs):
+        if type(steepness) not in (int,float) or not np.isfinite(steepness) or not 0<=steepness<=.85:
+            raise ValueError('invalid Gerstner steepness')
+        super().__init__(**kwargs)
+        k=np.linalg.norm(self.k,axis=1)
+        if not np.isfinite(k).all() or np.any(k<=0):
+            raise ValueError('invalid Gerstner wave vectors')
+        self.direction=self.k/k[:,None]
+        # Bound the spectral norm of the horizontal Jacobian perturbation.
+        # Its smallest eigenvalue is at least 1-steepness everywhere.
+        weighted=float(np.dot(self.a,k))
+        if not np.isfinite(weighted):raise ValueError('invalid Gerstner slope budget')
+        self.chop=min(1.,steepness/weighted) if weighted>0 else 0.
+
+    def surface(self,x,z,t):
+        x,z=np.broadcast_arrays(np.asarray(x,float),np.asarray(z,float))
+        if not np.isfinite(t) or not np.isfinite(x).all() or not np.isfinite(z).all() or x.size>512**2:
+            raise ValueError('invalid Gerstner sample')
+        t=t%self.duration
+        pos=np.stack([x,np.zeros_like(x),z],axis=-1)
+        tx=np.zeros_like(pos);tx[...,0]=1
+        tz=np.zeros_like(pos);tz[...,2]=1
+        velocity=np.zeros_like(pos)
+        for (kx,kz),(ux,uz),omega,a,phase in zip(self.k,self.direction,self.omega,self.a,self.phase):
+            q=kx*x+kz*z-omega*t+phase;s=np.sin(q);c=np.cos(q)
+            horizontal=self.chop*a*np.array([ux,0.,uz])
+            vertical=np.array([0.,a,0.])
+            pos+=-s[...,None]*horizontal+c[...,None]*vertical
+            derivative=-c[...,None]*horizontal-s[...,None]*vertical
+            tx+=kx*derivative;tz+=kz*derivative
+            velocity-=omega*derivative
+        normals=np.cross(tz,tx)
+        magnitude=np.linalg.norm(normals,axis=-1,keepdims=True)
+        if np.any(magnitude<=1e-12) or not all(np.isfinite(v).all() for v in (pos,normals,velocity)):
+            raise ValueError('invalid Gerstner geometry')
+        return pos,normals/magnitude,velocity
+
+    def sample(self,x,z,t):
+        # Same labels as surface(); callers requiring Eulerian water queries
+        # must retain the existing dispersive or nonlinear-water models.
+        pos,n,velocity=self.surface(x,z,t)
+        return pos[...,1],n,velocity[...,1]
+
+    def mesh(self,t,nx=48,nz=32):
+        if type(nx) is not int or type(nz) is not int or not 2<=nx<=512 or not 2<=nz<=512:
+            raise ValueError('invalid mesh resolution')
+        x,z=np.meshgrid(np.linspace(0,self.width,nx),np.linspace(0,self.length,nz))
+        v,n,_=self.surface(x,z,t)
+        q=np.arange(nx*nz).reshape(nz,nx)
+        a,b,c,d=q[:-1,:-1].ravel(),q[:-1,1:].ravel(),q[1:,:-1].ravel(),q[1:,1:].ravel()
+        faces=np.concatenate([np.stack([a,c,b],1),np.stack([b,c,d],1)])
+        return v.reshape(-1,3),faces,n.reshape(-1,3)
