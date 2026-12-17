@@ -7,7 +7,7 @@ namespace Opsis.UI;
 [Flags]
 public enum HotkeyModifiers { None = 0, Alt = 1, Ctrl = 2, Shift = 4, Win = 8 }
 
-/// <summary>A shortcut that Windows (or every text box) already uses. <see cref="Hard"/> = a Windows shell shortcut (never register it); otherwise a standard editing shortcut (allowed, but it steals the key from every app).</summary>
+/// <summary>A known OS or application shortcut. Hard identifies a reserved chord; both hard and soft conflicts are refused in keyboard compatibility mode.</summary>
 public sealed record HotkeyConflict(string Name, bool Hard);
 
 /// <summary>
@@ -56,20 +56,31 @@ public static class ReservedHotkeys
         Soft(HotkeyModifiers.Ctrl, 'S', "Ctrl+S");
         foreach (var (vk, n) in new[] { (Left, "Left"), (Right, "Right"), (Up, "Up"), (Down, "Down") })
             Soft(HotkeyModifiers.Ctrl | HotkeyModifiers.Shift, vk, "Ctrl+Shift+" + n + " (text selection)");
+        // Microsoft 365 uses these even when RegisterHotKey would otherwise succeed.
+        Soft(HotkeyModifiers.Ctrl | HotkeyModifiers.Alt, 'M', "Word: insert comment");
+        Soft(HotkeyModifiers.Ctrl | HotkeyModifiers.Alt, 'F', "Word: insert footnote");
+        Soft(HotkeyModifiers.Ctrl | HotkeyModifiers.Alt, 'D', "Word: insert endnote");
+        Soft(HotkeyModifiers.Ctrl, 0xC0, "Excel: show formulas (layout dependent)");
+        Hard(HotkeyModifiers.None, 0x7B, "F12 (debugger reserved)");
         return t;
     }
 
-    /// <summary>The conflict of a shortcut, or null when Windows does not use it.</summary>
+    /// <summary>Known conflict, or null when the table has no entry. Null never certifies global availability.</summary>
     public static HotkeyConflict? Check(HotkeyModifiers modifiers, int virtualKey)
-        => Table.TryGetValue((modifiers, virtualKey), out var c) ? c : null;
+    {
+        if (Table.TryGetValue((modifiers, virtualKey), out var c)) return c;
+        if ((modifiers & HotkeyModifiers.Win) != 0) return new HotkeyConflict("Windows logo key reserved", true);
+        if (virtualKey == 0x7B) return new HotkeyConflict("F12 (debugger reserved)", true);
+        return null;
+    }
 
     /// <summary>All reserved shortcuts (for the docs and the tests).</summary>
     public static IReadOnlyCollection<HotkeyConflict> All => Table.Values;
 }
 
-public enum HotkeyStatus { Registered, ReservedByWindows, TakenByOtherApp }
+public enum HotkeyStatus { Registered, ReservedByWindows, TakenByOtherApp, DisabledByCompatibility }
 
-/// <summary>The outcome of one registration. <see cref="Warning"/> is set for a soft conflict (registered, but it steals a standard editing shortcut).</summary>
+/// <summary>The outcome of one registration. Compatibility mode also refuses unknown chords; no native claim is attempted.</summary>
 public sealed record HotkeyResult(HotkeyStatus Status, string Combo, string? ConflictName, int Win32Error, string? Warning = null)
 {
     public bool Ok => Status == HotkeyStatus.Registered;
@@ -81,6 +92,9 @@ public sealed record HotkeyResult(HotkeyStatus Status, string Combo, string? Con
 /// </summary>
 public static class HotkeyRegistrar
 {
+    // One shared source owner. Do not infer safety from a successful Win32 registration:
+    // Office and other foreground applications normally use unregistered local accelerators.
+    public static bool GlobalKeyboardEnabled => false;
     /// <summary>For tests: replaces the Win32 call (hwnd, id, modifiers, vk) -> (ok, error).</summary>
     public static Func<IntPtr, int, uint, uint, (bool Ok, int Error)>? Native { get; set; }
 
@@ -89,6 +103,8 @@ public static class HotkeyRegistrar
         var combo = Format(modifiers, virtualKey);
         var conflict = ReservedHotkeys.Check(modifiers, virtualKey);
         if (conflict is { Hard: true }) return new HotkeyResult(HotkeyStatus.ReservedByWindows, combo, conflict.Name, 0);
+        if (!GlobalKeyboardEnabled || conflict != null)
+            return new HotkeyResult(HotkeyStatus.DisabledByCompatibility, combo, conflict?.Name, 0);
 
         var (ok, error) = Native is { } native ? native(hwnd, id, (uint)modifiers, (uint)virtualKey) : Call(hwnd, id, (uint)modifiers, (uint)virtualKey);
         if (!ok) return new HotkeyResult(HotkeyStatus.TakenByOtherApp, combo, null, error);
@@ -119,6 +135,8 @@ public static class HotkeyRegistrar
         var lines = new List<string>();
         if (reserved.Length > 0) lines.Add(OpsisStrings.T("ui.hotkey.reserved", reserved));
         if (taken.Length > 0) lines.Add(OpsisStrings.T("ui.hotkey.taken", taken));
+        var disabled = string.Join(", ", failed.Where(r => r.Status == HotkeyStatus.DisabledByCompatibility).Select(r => r.Combo));
+        if (disabled.Length > 0) lines.Add("Windows / Microsoft 365 — global shortcuts disabled: " + disabled);
         return string.Join(" ", lines);
     }
 

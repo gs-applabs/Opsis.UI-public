@@ -1,0 +1,3 @@
+# R4.1 shared keyboard compatibility owner
+
+Existing ReservedHotkeys/HotkeyRegistrar extended instead of creating another shared manager. Windows-logo chords, F12 and known Word/Excel conflicts are recorded; unknown chords are not treated as safe. Global registration is disabled in this source candidate, including the native test delegate path. Existing enum values and method signatures retained; new status appended. Existing DLLs/packages, frozen candidates and native consumers remain unchanged until exact build/adoption. English fallback diagnostic still needs full localization. Existing tests that expected native global registration must be updated/reconciled in acceptance. No build/test or release performed.
