@@ -3,6 +3,7 @@
 Keep matrix evaluation iterative; malicious or simply deep hierarchies must
 not consume the Python call stack. No external resource access.
 """
+import re
 import numpy as np
 
 MAX_NODES=65536
@@ -76,7 +77,44 @@ def evaluate_world(local,parents):
     if not np.isfinite(world).all():raise ValueError('nonfinite world transforms')
     return world
 
-def animation_channels(doc,animation,nodes):
+POINTER_EXTENSION='KHR_animation_pointer'
+# Deliberately limited to whole-property pointers that the shared PBR and
+# node evaluators can actually consume. No arbitrary JSON mutation.
+MATERIAL_POINTERS={
+    'pbrMetallicRoughness/baseColorFactor':('base_color','VEC4'),
+    'pbrMetallicRoughness/metallicFactor':('metallic','SCALAR'),
+    'pbrMetallicRoughness/roughnessFactor':('roughness','SCALAR'),
+    'emissiveFactor':('emissive','VEC3'),
+    'alphaCutoff':('alpha_cutoff','SCALAR'),
+}
+
+def animation_target(doc,target,nodes):
+    if not isinstance(target,dict):raise ValueError('invalid animation target')
+    extensions=target.get('extensions',{})
+    if not isinstance(extensions,dict):raise ValueError('invalid target extensions')
+    if target.get('path')!='pointer':
+        if POINTER_EXTENSION in extensions:raise ValueError('pointer extension requires pointer path')
+        return 'node',index(target.get('node'),len(nodes),'animation node'),target.get('path'),False
+    if 'node' in target or set(extensions)!={POINTER_EXTENSION} or POINTER_EXTENSION not in doc.get('extensionsUsed',[]):
+        raise ValueError('invalid animation pointer target')
+    spec=extensions[POINTER_EXTENSION]
+    if not isinstance(spec,dict) or set(spec)-{'pointer','extras','extensions'} or spec.get('extensions'):
+        raise ValueError('invalid animation pointer fields')
+    pointer=spec.get('pointer')
+    if not isinstance(pointer,str) or len(pointer)>160:raise ValueError('invalid animation pointer')
+    m=re.fullmatch(r'/nodes/(0|[1-9][0-9]{0,5})/(translation|rotation|scale|weights)',pointer)
+    if m:
+        return 'node',index(int(m[1]),len(nodes),'animation node'),m[2],True
+    m=re.fullmatch(r'/materials/(0|[1-9][0-9]{0,5})/(.+)',pointer)
+    if m and m[2] in MATERIAL_POINTERS:
+        mats=doc.get('materials',[])
+        n=index(int(m[1]),len(mats),'animation material')
+        if m[2].startswith('pbrMetallicRoughness/') and not isinstance(mats[n].get('pbrMetallicRoughness'),dict):
+            raise ValueError('animation pointer enclosing object is undefined')
+        return 'material',n,m[2],True
+    raise ValueError('animation pointer outside supported node/material subset')
+
+def _animation_records(doc,animation,nodes):
     animations=doc.get('animations',[])
     a=animations[index(animation,len(animations),'animation')]
     channels=a.get('channels',[]);samplers=a.get('samplers',[])
@@ -84,13 +122,15 @@ def animation_channels(doc,animation,nodes):
         raise ValueError('animation channel budget')
     seen=set()
     for c in channels:
-        target=c['target'];n=index(target.get('node'),len(nodes),'animation node')
-        kind=target.get('path')
-        if kind not in ('translation','rotation','scale','weights') or (n,kind) in seen:
-            raise ValueError('unsupported or duplicate animation channel')
-        if kind!='weights' and 'matrix' in nodes[n]:
-            raise ValueError('TRS channel on matrix node')
-        seen.add((n,kind))
+        domain,n,kind,pointer=animation_target(doc,c['target'],nodes)
+        if domain=='node':
+            if kind not in ('translation','rotation','scale','weights'):
+                raise ValueError('unsupported animation channel')
+            if kind!='weights' and 'matrix' in nodes[n]:
+                raise ValueError('TRS channel on matrix node')
+        key=(domain,n,kind)
+        if key in seen:raise ValueError('duplicate animation channel')
+        seen.add(key)
         s=samplers[index(c.get('sampler'),len(samplers),'animation sampler')]
         method=s.get('interpolation','LINEAR')
         if method not in ('LINEAR','STEP','CUBICSPLINE'):
@@ -98,11 +138,33 @@ def animation_channels(doc,animation,nodes):
         acc=doc.get('accessors',[])
         inp=acc[index(s.get('input'),len(acc),'animation input')]
         out=acc[index(s.get('output'),len(acc),'animation output')]
-        expected={'translation':'VEC3','rotation':'VEC4','scale':'VEC3','weights':'SCALAR'}[kind]
+        expected=({'translation':'VEC3','rotation':'VEC4','scale':'VEC3','weights':'SCALAR'}[kind]
+                  if domain=='node' else MATERIAL_POINTERS[kind][1])
+        # Float output subset only; integer pointer outputs are not yet admitted.
         if (inp.get('type')!='SCALAR' or inp.get('componentType')!=5126 or inp.get('normalized',False)
             or out.get('type')!=expected or out.get('componentType')!=5126 or out.get('normalized',False)):
             raise ValueError('invalid animation accessor semantics')
-        yield n,kind,s,method
+        yield domain,n,kind,s,method
+
+def animation_channels(doc,animation,nodes):
+    for domain,n,kind,s,method in _animation_records(doc,animation,nodes):
+        if domain=='node':yield n,kind,s,method
+
+def material_animation_channels(doc,animation,nodes):
+    for domain,n,kind,s,method in _animation_records(doc,animation,nodes):
+        if domain=='material':yield n,kind,s,method
+
+def admit_animation_pointers(doc,nodes):
+    if POINTER_EXTENSION not in doc.get('extensionsUsed',[]) and POINTER_EXTENSION not in doc.get('extensionsRequired',[]):
+        return
+    animations=doc.get('animations',[])
+    if not isinstance(animations,list) or len(animations)>1024:
+        raise ValueError('animation budget exceeded')
+    total=0
+    for i,a in enumerate(animations):
+        total+=len(a.get('channels',[]))
+        if total>MAX_CHANNELS:raise ValueError('document animation channel budget exceeded')
+        for _ in _animation_records(doc,i,nodes):pass
 
 def scene_mesh_nodes(doc,nodes,parents,*,root=None,scene=None):
     """Select one subtree or one explicit glTF scene, with no duplicate draws."""

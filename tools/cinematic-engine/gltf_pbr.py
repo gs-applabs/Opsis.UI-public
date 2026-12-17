@@ -2,19 +2,22 @@
 import numpy as np
 from dataclasses import replace
 SUPPORTED_EXTENSIONS={'KHR_materials_unlit','KHR_materials_emissive_strength','KHR_texture_transform','KHR_materials_ior','KHR_materials_specular','KHR_materials_clearcoat'}
-SUPPORTED_EXTENSIONS.update({'EXT_texture_webp','KHR_materials_variants','KHR_mesh_quantization','EXT_mesh_gpu_instancing'})
+SUPPORTED_EXTENSIONS.update({'EXT_texture_webp','KHR_materials_variants','KHR_mesh_quantization','EXT_mesh_gpu_instancing','KHR_animation_pointer'})
 from gltf_quantization import attribute
 from gltf_topology import MaterialVariants
 from gltf_webp import embedded_texture_source, MAX_BYTES
 from gltf_image import decode_texture
 from gltf_motion import GLBMotion
+from gltf_graph import admit_animation_pointers,material_animation_channels,MATERIAL_POINTERS
 from pbr_scene import Material,unit,WRAPS,MAX_UV_SETS
 
 class GLBPBR(GLBMotion):
     def __init__(self,path,material_variant=None):
         super().__init__(path)
         if set(self.doc.get('extensionsRequired',[]))-SUPPORTED_EXTENSIONS:raise ValueError('required glTF extensions unsupported')
+        admit_animation_pointers(self.doc,self.nodes)
         self._materials={};self._images={}
+        self._animated_frame=None;self._animated_values={}
         self._variants=MaterialVariants(self.doc,material_variant)
         from gltf_instancing import read_instances
         self._instances=read_instances(self)
@@ -88,6 +91,44 @@ class GLBPBR(GLBMotion):
             uv_sets={name:self.uv_set(info) for name,info in [('base_texture',base),('alpha_texture',base),('mr_texture',mr),('normal_texture',normal),('occlusion_texture',ao),('emissive_texture',em),('specular_texture',st),('specular_color_texture',sct),('clearcoat_texture',ct),('clearcoat_roughness_texture',crt),('clearcoat_normal_texture',cnt)] if info is not None}
             self._materials[index]=Material(double_sided=double_sided,clearcoat_factor=cc.get('clearcoatFactor',0.),clearcoat_roughness=cc.get('clearcoatRoughnessFactor',0.),clearcoat_texture=self.texture(ct) if ct is not None else None,clearcoat_roughness_texture=self.texture(crt) if crt is not None else None,clearcoat_normal_texture=self.texture(cnt) if cnt is not None else None,clearcoat_normal_scale=cnt.get('scale',1.) if cnt is not None else 1.,ior=ior,specular_factor=sf,specular_color=sc,specular_texture=self.texture(st,alpha=True) if st is not None else None,specular_color_texture=self.texture(sct) if sct is not None else None,texture_uv_sets=uv_sets,unlit='KHR_materials_unlit' in ext,texture_transforms=transforms,samplers=samplers,base_color=tuple(col[:3]),metallic=p.get('metallicFactor',1),roughness=max(.04,rough),emissive=tuple(np.asarray(m.get('emissiveFactor',[0,0,0]),float)*strength),base_texture=self.texture(base) if base else None,mr_texture=self.texture(mr) if mr else None,alpha_mode=m.get('alphaMode','OPAQUE'),opacity=col[3],alpha_cutoff=m.get('alphaCutoff',.5),alpha_texture=self.texture(base,alpha=True) if base else None,normal_texture=self.texture(normal) if normal else None,normal_scale=normal.get('scale',1) if normal else 1,occlusion_texture=self.texture(ao) if ao else None,occlusion_strength=ao.get('strength',1) if ao else 1,emissive_texture=self.texture(em) if em else None)
         return self._materials[index]
+    def _sample_material_frame(self,t,animation):
+        if not np.isfinite(t):raise ValueError('invalid animation time')
+        key=(float(t),animation)
+        if key==self._animated_frame:return self._animated_values
+        result={}
+        if self.animations and 'KHR_animation_pointer' in self.doc.get('extensionsUsed',[]):
+            for n,path,s,method in material_animation_channels(self.doc,animation,self.nodes):
+                ts=self.accessor(s['input']).ravel();vs=self.accessor(s['output']).astype(float)
+                mult=3 if method=='CUBICSPLINE' else 1
+                if not len(ts) or len(vs)!=len(ts)*mult or not np.isfinite(ts).all() or not np.isfinite(vs).all() or ts[0]<0 or np.any(np.diff(ts)<=0):
+                    raise ValueError('invalid material keyframes')
+                i=int(np.clip(np.searchsorted(ts,t,side='right')-1,0,len(ts)-1));j=min(i+1,len(ts)-1)
+                dt=float(ts[j]-ts[i]);u=0. if j==i or method=='STEP' else float(np.clip((t-ts[i])/dt,0,1))
+                if method=='CUBICSPLINE':
+                    a,b=vs[3*i+1],vs[3*j+1];m0,m1=vs[3*i+2]*dt,vs[3*j]*dt
+                    q=(2*u**3-3*u*u+1)*a+(u**3-2*u*u+u)*m0+(-2*u**3+3*u*u)*b+(u**3-u*u)*m1
+                else:q=(1-u)*vs[i]+u*vs[j]
+                if not np.isfinite(q).all() or np.any((q<0)|(q>1)):
+                    raise ValueError('animated material factor outside supported range')
+                field,_=MATERIAL_POINTERS[path]
+                changes=result.setdefault(n,{})
+                if field=='base_color':
+                    changes.update(base_color=tuple(float(x) for x in q[:3]),opacity=float(q[3]))
+                elif field=='emissive':
+                    raw=self.doc['materials'][n]
+                    strength=float(raw.get('extensions',{}).get('KHR_materials_emissive_strength',{}).get('emissiveStrength',1))
+                    changes[field]=tuple(float(x)*strength for x in q)
+                elif field=='roughness':changes[field]=max(.04,float(q[0]))
+                else:changes[field]=float(q[0])
+        self._animated_frame=key;self._animated_values=result
+        return result
+
+    def animated_material(self,index,t,animation):
+        mat=self.material(index)
+        changes=self._sample_material_frame(t,animation).get(index)
+        # Shared static material and texture caches are never mutated by a frame.
+        return replace(mat,**changes) if changes else mat
+
     def surface(self,node_index,t,primitive_index=0,animation=0,*,_world=None,_instance=None):
         world=self.pose(t,animation) if _world is None else _world
         if node_index in self._instances:
@@ -95,7 +136,7 @@ class GLBPBR(GLBMotion):
             world=world.copy();world[node_index]=world[node_index]@self._instances[node_index][_instance]
         v,faces=self.primitive(node_index,t,primitive_index,animation,_world=world,_instance_admitted=_instance is not None)
         node=self.nodes[node_index];p=self.doc['meshes'][node['mesh']]['primitives'][primitive_index];a=p['attributes']
-        mat=self.material(self._variants.material_for(p))
+        mat=self.animated_material(self._variants.material_for(p),t,animation)
         if 'COLOR_0' in a:
             ac=self.doc['accessors'][a['COLOR_0']]
             if ac['type'] not in ('VEC3','VEC4') or ac['componentType'] not in (5121,5123,5126) or (ac['componentType']!=5126 and ac.get('normalized') is not True):raise ValueError('invalid COLOR_0 accessor')

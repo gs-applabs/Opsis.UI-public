@@ -1,4 +1,5 @@
 """Bounded immutable GPU resource cache, owned by a single render session."""
+from collections import OrderedDict
 from vulkan_resource_safety import destroy_resources
 
 MIB=1024**2
@@ -12,7 +13,9 @@ class ImmutableGPUCache:
         from vulkan_cache_policy import VertexAdmission
         self.admission=VertexAdmission() if smart_admission else None
         self.resident=0
-        self.entries={}
+        self.entries=OrderedDict()
+        self.pressure=0
+        self.evictions=0
         self.hits=self.misses=self.bypasses=self.uploaded=self.saved=self.resets=0
 
     def begin(self, frame_bytes, ceiling=512*MIB):
@@ -22,6 +25,18 @@ class ImmutableGPUCache:
         if self.resident+frame_bytes>ceiling:
             self.clear()
             self.resets+=1
+        elif self.pressure:
+            # Evict only between completed synchronous frames. Leave space for
+            # a previously bypassed admissible payload, retaining recent hits.
+            target=max(0,min(self.budget-self.pressure,ceiling-frame_bytes))
+            retired=[]
+            while self.entries and (self.resident>target or len(self.entries)>=512):
+                _,(resource,_,size)=self.entries.popitem(last=False)
+                self.resident-=size
+                retired.append(resource)
+                self.evictions+=1
+            self.pressure=0
+            destroy_resources(retired,None)
         if self.admission is not None:self.admission.begin()
         return frame_bytes+self.resident
 
@@ -38,9 +53,11 @@ class ImmutableGPUCache:
         key=(descriptor,tuple((q.dtype.str,q.shape,q.tobytes(order='C')) for q in arrays))
         if key in self.entries:
             self.hits+=1;self.saved+=size
+            self.entries.move_to_end(key)
             return self.entries[key][1]
         self.misses+=1
         if self.resident+size>self.budget or len(self.entries)>=512:
+            self.pressure=max(self.pressure,size)
             self.bypasses+=1;self.uploaded+=size
             return factory()
         before=len(frame_resources)
@@ -48,14 +65,14 @@ class ImmutableGPUCache:
         if len(frame_resources)!=before+1:
             raise RuntimeError('invalid GPU cache factory ownership')
         resource=frame_resources[-1]
-        self.entries[key]=(resource,value)
+        self.entries[key]=(resource,value,size)
         frame_resources.pop()
         self.resident+=size;self.uploaded+=size
         return value
 
     def clear(self, primary=None):
-        resources=[resource for resource,_ in self.entries.values()]
-        self.entries.clear();self.resident=0
+        resources=[resource for resource,_,_ in self.entries.values()]
+        self.entries.clear();self.resident=0;self.pressure=0
         if self.admission is not None:self.admission.clear()
         destroy_resources(resources,None,primary=primary)
 
@@ -64,6 +81,6 @@ class ImmutableGPUCache:
                     cpuSnapshotPayloadBytes=self.resident,entries=len(self.entries),
                     hits=self.hits,misses=self.misses,bypasses=self.bypasses,
                     uploadedLogicalBytes=self.uploaded,avoidedLogicalUploadBytes=self.saved,
-                    resets=self.resets,smartAdmission=self.admission is not None,
+                    resets=self.resets,evictions=self.evictions,smartAdmission=self.admission is not None,
                     deferredVertexRequests=0 if self.admission is None else self.admission.deferred,
                     physicalVRAMMeasured=False)
