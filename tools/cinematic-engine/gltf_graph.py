@@ -177,9 +177,16 @@ def _animation_records(doc,animation,nodes):
         out=acc[index(s.get('output'),len(acc),'animation output')]
         expected=({'translation':'VEC3','rotation':'VEC4','scale':'VEC3','weights':'SCALAR'}[kind]
                   if domain=='node' else MATERIAL_POINTERS[kind][1])
-        # Float output subset only; integer pointer outputs are not yet admitted.
+        # Pointer targets admitted here have floating-point object-model types.
+        # Their output accessors may use signed/unsigned byte or short values;
+        # the accessor decoder converts normalized integers before interpolation.
+        # Keep core non-pointer channel admission unchanged.
+        component=out.get('componentType');normalized=out.get('normalized',False)
+        output_ok=(type(normalized) is bool and
+                   ((component==5126 and not normalized) or
+                    (pointer and component in (5120,5121,5122,5123))))
         if (inp.get('type')!='SCALAR' or inp.get('componentType')!=5126 or inp.get('normalized',False)
-            or out.get('type')!=expected or out.get('componentType')!=5126 or out.get('normalized',False)):
+            or out.get('type')!=expected or not output_ok):
             raise ValueError('invalid animation accessor semantics')
         yield domain,n,kind,s,method
 

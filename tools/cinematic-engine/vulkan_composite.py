@@ -52,7 +52,7 @@ def light_projection(scene):
 
 def batches(scene,far=1000.,per_pixel=False,include_specular=False,include_maps=False,include_clearcoat=False,include_spatial_coat=False,include_holdout=False,include_extended_coat_uv=False):
     if not 32<=scene.w<=3840 or not 32<=scene.h<=2160 or not np.isfinite(far) or not scene.near<far<=10000:raise ValueError("invalid raster budget")
-    if not scene.meshes or len(scene.meshes)>128 or sum(len(x[1]) for x in scene.meshes)>200000:raise ValueError("invalid mesh budget")
+    if not scene.meshes or len(scene.meshes)>128 or sum(len(x[1]) for x in scene.meshes)>200000 or sum(len(x[0]) for x in scene.meshes)>600000:raise ValueError("invalid mesh budget")
     environment_payload(scene.environment)
     if include_maps and not include_specular:raise ValueError('map payload requires specular payload')
     if type(include_clearcoat) is not bool or (include_clearcoat and not include_maps):raise ValueError('clearcoat requires extended material payload')
@@ -61,6 +61,14 @@ def batches(scene,far=1000.,per_pixel=False,include_specular=False,include_maps=
     if type(include_extended_coat_uv) is not bool or (include_extended_coat_uv and not include_spatial_coat):raise ValueError('extended coat UV requires spatial clearcoat')
     result=[];budget=0;project=light_projection(scene);blend_depths=[]
     for v,faces,m,uv,normals,occ in scene.meshes:
+        # Reserve the actual expanded vertex/storage ABI before creating
+        # texture pyramids and geometry arrays. Material uniforms: 32/48/96 B.
+        count=len(faces)*3
+        reserve=count*192
+        if include_maps:
+            reserve+=count*(48 if include_extended_coat_uv else 16)
+            reserve+=96 if include_extended_coat_uv else 48 if include_spatial_coat else 32
+        if budget+reserve>256*1024**2:raise ValueError("geometry payload preflight exceeded")
         coat_factor,coat_roughness=spatial_factors(m) if include_spatial_coat else coat_factors(m,include_clearcoat)
         mapped=m.specular_texture is not None or m.specular_color_texture is not None
         if mapped and not include_maps:raise ValueError('specular textures require extended Vulkan map payload')
@@ -69,7 +77,7 @@ def batches(scene,far=1000.,per_pixel=False,include_specular=False,include_maps=
         if include_holdout:
             # Account for the uploaded texture and conservative validation workspace.
             size=scene.w*scene.h if occ is not None else 1
-            if budget+size*8>256*1024**2:raise ValueError("holdout workspace budget exceeded")
+            if budget+reserve+size*8>256*1024**2:raise ValueError("holdout workspace budget exceeded")
             holdout=mask_payload(occ,scene.w,scene.h)
             budget+=holdout.nbytes
         # Match CPU convention: transformed UVs regenerate derivative tangents.
@@ -97,7 +105,7 @@ def batches(scene,far=1000.,per_pixel=False,include_specular=False,include_maps=
             if tex.ndim!=3 or tex.shape[2] not in (1,3) or min(tex.shape[:2])<1 or max(tex.shape[:2])>4096 or not np.isfinite(tex).all() or np.any((tex<0)|(tex>1)):raise ValueError("invalid texture")
             spec=m.samplers.get(name,(10497,10497,9729));ws,wt,mag=spec[:3];mini=spec[3] if len(spec)==4 else mag
             # Reserve conservative pyramid and upload workspace before allocating.
-            if budget+tex.shape[0]*tex.shape[1]*32>256*1024**2:raise ValueError("texture workspace budget exceeded")
+            if budget+reserve+tex.shape[0]*tex.shape[1]*32>256*1024**2:raise ValueError("texture workspace budget exceeded")
             levels=mip_chain(tex,srgb) if mini>=9984 else [tex]
             rgba=[]
             for level in levels:

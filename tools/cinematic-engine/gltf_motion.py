@@ -71,7 +71,7 @@ class GLBMotion:
             for n,kind,s,method in animation_channels(self.doc,animation,nodes):
                 if kind=='weights':continue # sampled separately before skinning
                 if kind not in values[n] or method not in ('LINEAR','STEP','CUBICSPLINE') or 'matrix' in nodes[n]:raise ValueError('unsupported channel')
-                ts=self.accessor(s['input']).ravel();vs=self.accessor(s['output']);
+                ts=self.accessor(s['input']).ravel();vs=self.accessor(s['output']).astype(float);
                 if not len(ts) or len(vs)!=len(ts)*(3 if method=='CUBICSPLINE' else 1) or not np.isfinite(ts).all() or not np.isfinite(vs).all() or ts[0]<0 or np.any(np.diff(ts)<=0):raise ValueError('invalid keyframes')
                 i=int(np.clip(np.searchsorted(ts,t,side='right')-1,0,len(ts)-1));j=min(i+1,len(ts)-1);u=0 if j==i or method=='STEP' else float(np.clip((t-ts[i])/(ts[j]-ts[i]),0,1))
                 if method=='CUBICSPLINE':
@@ -93,7 +93,7 @@ class GLBMotion:
         if self.animations:
             for target,kind,s,method in animation_channels(self.doc,animation,self.nodes):
                 if target!=node_index or kind!='weights':continue
-                ts=self.accessor(s['input']).ravel();raw=self.accessor(s['output']).ravel();mult=3 if method=='CUBICSPLINE' else 1
+                ts=self.accessor(s['input']).ravel();raw=self.accessor(s['output']).astype(float).ravel();mult=3 if method=='CUBICSPLINE' else 1
                 if not n or method not in ('LINEAR','STEP','CUBICSPLINE') or not len(ts) or raw.size!=len(ts)*n*mult or not np.isfinite(raw).all() or not np.isfinite(ts).all() or ts[0]<0 or np.any(np.diff(ts)<=0):raise ValueError('invalid morph keyframes')
                 v=raw.reshape(len(ts),mult,n);i=int(np.clip(np.searchsorted(ts,t,side='right')-1,0,len(ts)-1));j=min(i+1,len(ts)-1);dt=ts[j]-ts[i];u=0 if j==i or method=='STEP' else float(np.clip((t-ts[i])/dt,0,1))
                 if method=='CUBICSPLINE':w=(2*u**3-3*u*u+1)*v[i,1]+(u**3-2*u*u+u)*dt*v[i,2]+(-2*u**3+3*u*u)*v[j,1]+(u**3-u*u)*dt*v[j,0]
