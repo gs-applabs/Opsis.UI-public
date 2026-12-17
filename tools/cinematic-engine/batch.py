@@ -2,7 +2,6 @@ from pathlib import Path
 import argparse,json
 from contextlib import nullcontext
 from engine import encode
-from safe_runner import require_new_paths
 from quality import technical_report
 from scenes import SCENES
 def write_report(path,report):
@@ -41,6 +40,12 @@ for name,typ in SCENES.items():
  if a.scene not in ['all',name]:continue
  scene=typ(a.width,a.height,a.duration)
  path=a.output/f'OPSIS-Cinematic-{name}.webm'
- if a.preview:
-  import cv2;require_new_paths((path.with_suffix('.jpg'),));cv2.imwrite(str(path.with_suffix('.jpg')),scene.frame(7.5));continue
- report=technical_report(path,a.width,a.height,a.fps,a.duration,encode(scene,path,a.width,a.height,a.fps,a.duration));write_report(path.with_suffix('.json'),report);print('verified',path,flush=True)
+ from recipe_publication import staged_recipe
+ with staged_recipe(path,a.preview) as staged:
+  if a.preview:
+   import cv2
+   if not cv2.imwrite(str(staged.with_suffix('.jpg')),scene.frame(7.5)):raise RuntimeError('preview write failed')
+  else:
+   report=technical_report(staged,a.width,a.height,a.fps,a.duration,encode(scene,staged,a.width,a.height,a.fps,a.duration))
+   write_report(staged.with_suffix('.json'),report)
+ if not a.preview:print('verified',path,flush=True)
