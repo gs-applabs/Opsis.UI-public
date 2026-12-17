@@ -1,0 +1,3 @@
+# R194 — Luxury Rain Lounge source candidate
+
+Original procedural illustration generator, native 1920×1080, 2560×1440, or 3840×2160 source plates. Authored window rain and fireplace masks are aligned to the original composition; exact file SHA256s included in the existing PlateScene recipe. Generates only source review material, not a final video, production rights manifest or approval. No queue state changes, held scenes remain excluded, no automatic production render or installation. QHD is an artwork profile only, not a newly admitted production master format. Requires existing NumPy/Pillow and safe output helpers. The source generator was not executed in this session; no rendered assets claimed.
