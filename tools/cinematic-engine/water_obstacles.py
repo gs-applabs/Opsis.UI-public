@@ -27,7 +27,15 @@ class ObstacleWake:
 
     def fields(self,t,duration):
         if not math.isfinite(t) or not math.isfinite(duration) or duration<=0:raise ValueError('invalid wake time')
-        p=self.drive.flow_phase(t,duration)
+        # Legacy authored/static drives expose coordinates but no phase clock.
+        # Only a drive with an actual wheel must supply the coupled clock.
+        clock=getattr(self.drive,'flow_phase',None)
+        if callable(clock):
+            p=clock(t,duration)
+        elif getattr(self.drive,'wheel_drive',None) is None:
+            p=t%duration/duration
+        else:
+            raise ValueError('coupled wake requires water phase clock')
         detail=np.zeros_like(self.mask);foam=np.zeros_like(self.mask)
         for origin,side,r in self.obstacles:
             s=self.drive.along-origin;c=np.abs(self.drive.cross-side)
