@@ -1,5 +1,5 @@
 """Offline, pinned asset admission. No network downloads or implicit license grants."""
-import argparse, hashlib, json, re
+import argparse, hashlib, json, re, stat
 from pathlib import Path
 
 SHA1 = re.compile(r"[0-9a-f]{40}")
@@ -53,8 +53,13 @@ def admit_approved_media(queue, scene_id, path, approval):
     if not SHA256.fullmatch(expected): raise ValueError('missing approved media digest')
     canonical=scene.get('validation',{}).get('sha256','')
     if not SHA256.fullmatch(canonical) or expected!=canonical: raise ValueError('approval differs from canonical media digest')
-    path=Path(path)
+    path=Path(path).absolute()
     if path.suffix.lower()!='.webm': raise ValueError('expected WebM')
+    for part in (path,*path.parents):
+        if part.is_symlink() or (part.exists() and getattr(part.stat(),'st_file_attributes',0)&1024):
+            raise ValueError('unsafe media link or reparse point')
+    if not path.is_file() or not stat.S_ISREG(path.stat().st_mode) or path.stat().st_size<=0:
+        raise ValueError('approved media must be a nonempty regular file')
     with path.open('rb') as f: digest=hashlib.file_digest(f,'sha256').hexdigest()
     if digest!=expected: raise ValueError('approved media digest mismatch')
     return {'sceneId':scene_id,'sha256':digest,'approvalVerified':True,'nativeInstallerCertified':False}
