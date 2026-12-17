@@ -1,15 +1,15 @@
-# Opsis.UI 6 — cross-application integration contract
+# Opsis.UI 0.7.0 — cross-application integration contract
 
-Version 0.6.0 is an **additive design-system feature release**. It does not replace the existing .NET assembly identity:
-- Package/version: `0.6.0`
-- FileVersion: `0.6.0.0`
-- **AssemblyVersion stays `0.1.0.0`** so the host and existing WinForms plugins can continue loading a single shared assembly.
+Version 0.7.0 is the unified development candidate. The `ui6` paths and selectors are stable compatibility identifiers. It does not replace the existing .NET assembly identity:
+- Package/version: `0.7.0` (WinForms, WPF, Composition, CSS and design resources)
+- FileVersion: `0.7.0.0` (managed and native DLLs)
+- **WinForms/Composition AssemblyVersion stays `0.1.0.0`; WPF stays `0.6.1.0`** so the host and existing WinForms plugins can continue loading a single shared assembly.
 - Plugin Contract DLL `OpsisNewsCrawler.Plugin.Abstractions` is **separate** and must not be changed as part of this rollout.
 
 ## Canonical themes and adapters
 
 `src/Opsis.UI/OpsisThemes.cs` and `OpsisTheme.cs` are the canonical palette definitions, *not* the generated files.
-Run `python tools/export-ui6-tokens.py` to regenerate the platform adapters. CI runs `python tools/export-ui6-tokens.py --check` to prevent drift.
+Run `python tools/export-ui6-tokens.py` to regenerate the platform adapters. CI runs `python tools/export-ui6-tokens.py --check` to prevent drift and validate the canonical product version in `Directory.Build.props`. The design manifest records exact SHA-256 for nine generated adapters. Historical packages and consumer hash pins remain unchanged until the new binaries pass their gates.
 
 - `design/opsis-ui6-tokens.json`: neutral theme tokens, spacing, radius.
 - `design/opsis-ui6.css`: prefixed CSS variables and **opt-in** component classes for Electron/Media Suite. It never overrides Media Suite's existing `--bg`, `--accent`, native selectors or themes.
@@ -32,7 +32,7 @@ Run `python tools/export-ui6-tokens.py` to regenerate the platform adapters. CI 
 
 ## Compatibility and QA gates
 
-1. `dotnet test -c Release` on Windows with .NET 10, including the new UI6 tests.
+1. `dotnet test -c Release` on Windows with .NET 11, including the new UI6 tests.
 2. Exporter `--check` and manual XML/CSS validation.
 3. Gallery screenshots for dark/light/Midnight/Forest/Dawn/Contrast, 100/150/200% DPI, keyboard focus, RTL and High Contrast.
 4. Test plugin host plus Crawler and Chronikologio side-by-side; check `AssemblyVersion` and deployed SHA256 for each copy.

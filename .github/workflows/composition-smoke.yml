@@ -33,11 +33,43 @@ jobs:
           $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
           if (!$vs) { throw 'Visual C++ tools missing' }
           $devcmd = Join-Path $vs 'Common7\Tools\VsDevCmd.bat'
-          $build = 'call "' + $devcmd + '" -arch=x64 && cl /nologo /std:c++17 /EHsc /O2 /MT /LD src\Opsis.UI.Composition.Native\CompositionGlass.cpp /Fo:artifacts\CompositionGlass.obj /link /Brepro /OUT:artifacts\Opsis.UI.Composition.Native.dll d3d11.lib dcomp.lib d2d1.lib dxgi.lib dxguid.lib user32.lib'
+          [xml]$props = Get-Content Directory.Build.props -Raw
+          $product = [string]$props.Project.PropertyGroup.OpsisUiVersion
+          if ($product -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid native product version' }
+          $four = $product + '.0'
+          $numeric = $four.Replace('.', ',')
+          @"
+          1 VERSIONINFO
+          FILEVERSION $numeric
+          PRODUCTVERSION $numeric
+          FILEFLAGSMASK 0x3fL
+          FILEFLAGS 0
+          FILEOS 0x40004L
+          FILETYPE 0x2L
+          FILESUBTYPE 0
+          BEGIN
+            BLOCK "StringFileInfo"
+            BEGIN
+              BLOCK "040904b0"
+              BEGIN
+                VALUE "FileDescription", "Opsis.UI Native Composition\0"
+                VALUE "FileVersion", "$four\0"
+                VALUE "ProductName", "Opsis.UI\0"
+                VALUE "ProductVersion", "$product\0"
+                VALUE "OriginalFilename", "Opsis.UI.Composition.Native.dll\0"
+              END
+            END
+            BLOCK "VarFileInfo"
+            BEGIN
+              VALUE "Translation", 0x409, 1200
+            END
+          END
+          "@ | Set-Content artifacts/native-version.rc -Encoding ascii
+          $build = 'call "' + $devcmd + '" -arch=x64 && rc /nologo /fo artifacts\native-version.res artifacts\native-version.rc && cl /nologo /std:c++17 /EHsc /O2 /MT /LD src\Opsis.UI.Composition.Native\CompositionGlass.cpp /Fo:artifacts\CompositionGlass.obj artifacts\native-version.res /link /Brepro /OUT:artifacts\Opsis.UI.Composition.Native.dll d3d11.lib dcomp.lib d2d1.lib dxgi.lib dxguid.lib user32.lib'
           cmd.exe /d /c $build
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $first = (Get-FileHash artifacts/Opsis.UI.Composition.Native.dll -Algorithm SHA256).Hash
-          Remove-Item artifacts/*
+          Remove-Item artifacts/Opsis.UI.Composition.Native.dll,artifacts/CompositionGlass.obj,artifacts/native-version.res -Force
           cmd.exe /d /c $build
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if ((Get-FileHash artifacts/Opsis.UI.Composition.Native.dll -Algorithm SHA256).Hash -ne $first) { throw 'Native renderer rebuild differs' }
@@ -57,6 +89,8 @@ jobs:
           $managed = 'src/Opsis.UI.Composition/bin/Release/net11.0-windows/Opsis.UI.Composition.dll'
           if ([Reflection.AssemblyName]::GetAssemblyName((Resolve-Path $managed).Path).Version.ToString() -ne '0.1.0.0') { throw 'Composition ABI changed' }
           if ([Diagnostics.FileVersionInfo]::GetVersionInfo((Resolve-Path $managed).Path).FileVersion -ne '0.7.0.0') { throw 'Wrong composition candidate version' }
+          $nativeVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo((Resolve-Path 'artifacts/Opsis.UI.Composition.Native.dll').Path)
+          if ($nativeVersion.FileVersion -ne '0.7.0.0' -or $nativeVersion.ProductVersion -ne '0.7.0') { throw 'Wrong native product version' }
           $core = 'src/Opsis.UI/bin/Release/net11.0-windows/Opsis.UI.dll'
           $tested = 'tests/Opsis.UI.Composition.Smoke/bin/Release/net11.0-windows'
           $members = [ordered]@{}
@@ -68,7 +102,7 @@ jobs:
           }
           if ([Reflection.AssemblyName]::GetAssemblyName((Resolve-Path $core).Path).Version.ToString() -ne '0.1.0.0' -or
               [Diagnostics.FileVersionInfo]::GetVersionInfo((Resolve-Path $core).Path).FileVersion -ne '0.7.0.0') { throw 'Wrong shared core identity' }
-          [ordered]@{source=$env:GITHUB_SHA;version='0.7.0';managed=$members['Opsis.UI.Composition.dll'];native=$members['Opsis.UI.Composition.Native.dll'];files=$members;status='development-candidate-not-release'} | ConvertTo-Json -Depth 4 | Set-Content artifacts/composition-manifest.json
+          [ordered]@{source=$env:GITHUB_SHA;version='0.7.0';nativeVersion='0.7.0';managed=$members['Opsis.UI.Composition.dll'];native=$members['Opsis.UI.Composition.Native.dll'];files=$members;status='development-candidate-not-release'} | ConvertTo-Json -Depth 4 | Set-Content artifacts/composition-manifest.json
           New-Item -ItemType Directory -Force artifacts/distribution | Out-Null
           Copy-Item $core,$managed,artifacts/Opsis.UI.Composition.Native.dll,artifacts/composition-manifest.json,LICENSE artifacts/distribution/
           Compress-Archive -Path artifacts/distribution/* -DestinationPath artifacts/Opsis.UI-0.7.0-composition-candidate.zip
@@ -92,7 +126,7 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 45
     env:
-      HOST_REF: ${{ github.ref == 'refs/heads/main' && '7a3ae78d83dadf8e4c223757dca3f047c09b09d0' || '2e349a04c93c082ce67e3b0f7b07e3706d2b73a2' }}
+      HOST_REF: c0bd25e0b6cf7e4474b76fab7b86e961d87db363
     steps:
       - uses: actions/checkout@v4
         with:
@@ -204,7 +238,7 @@ jobs:
           win=$(wait_run ci.yml)
           wpf=$(wait_run wpf-public-candidate.yml)
           gh run download "$win" --repo "$GITHUB_REPOSITORY" -n ui-validation -D bundle-input/winforms
-          gh run download "$wpf" --repo "$GITHUB_REPOSITORY" -n wpf061-reproducible-distribution -D bundle-input/wpf
+          gh run download "$wpf" --repo "$GITHUB_REPOSITORY" -n wpf070-reproducible-distribution -D bundle-input/wpf
           python tools/package-unified-ui.py bundle-input "$GITHUB_SHA" "$win" "$wpf" "$GITHUB_RUN_ID" LICENSE dist
       - uses: actions/upload-artifact@v4
         with:
