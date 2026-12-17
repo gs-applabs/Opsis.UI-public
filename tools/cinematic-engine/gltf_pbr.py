@@ -113,7 +113,9 @@ class GLBPBR(GLBMotion):
                     raise ValueError('nonfinite animated material factor')
                 # Keep sampled values inside the existing renderer's numeric
                 # domain. Explicit conservative bounds for shader scalars.
-                if field in ('normal_scale','clearcoat_normal_scale'):
+                if field.startswith('uv:'):
+                    valid=np.all(np.abs(q)<=65504)
+                elif field in ('normal_scale','clearcoat_normal_scale'):
                     valid=np.all(np.abs(q)<=64)
                 elif field=='ior':
                     valid=np.all((q==0)|((q>=1)&(q<=64)))
@@ -122,7 +124,13 @@ class GLBPBR(GLBMotion):
                 else:valid=np.all((q>=0)&(q<=1))
                 if not valid:raise ValueError('animated material factor outside supported range')
                 changes=result.setdefault(n,{})
-                if field=='base_color':
+                if field.startswith('uv:'):
+                    _,slots,prop=field.split(':')
+                    value=float(q[0]) if prop=='rotation' else tuple(float(x) for x in q)
+                    overrides=changes.setdefault('_uv_overrides',{})
+                    for slot in slots.split(','):
+                        overrides.setdefault(slot,{})[prop]=value
+                elif field=='base_color':
                     changes.update(base_color=tuple(float(x) for x in q[:3]),opacity=float(q[3]))
                 elif field in ('emissive','specular_color'):changes[field]=tuple(float(x) for x in q)
                 elif field=='roughness':changes[field]=max(.04,float(q[0]))
@@ -149,7 +157,17 @@ class GLBPBR(GLBMotion):
         mat=self.material(index)
         changes=self._sample_material_frame(t,animation).get(index)
         # Shared static material and texture caches are never mutated by a frame.
-        return replace(mat,**changes) if changes else mat
+        if not changes:return mat
+        changes=dict(changes)
+        overrides=changes.pop('_uv_overrides',None)
+        if overrides:
+            transforms={slot:dict(spec) for slot,spec in mat.texture_transforms.items()}
+            for slot,props in overrides.items():
+                if getattr(mat,slot) is None:
+                    raise ValueError('animated transform has no admitted texture')
+                transforms.setdefault(slot,{}).update(props)
+            changes['texture_transforms']=transforms
+        return replace(mat,**changes)
 
     def surface(self,node_index,t,primitive_index=0,animation=0,*,_world=None,_instance=None):
         world=self.pose(t,animation) if _world is None else _world

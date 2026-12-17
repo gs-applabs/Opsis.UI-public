@@ -1,0 +1,3 @@
+# R189 — animated UV transforms
+
+Thirty whole-property animation pointer paths (ten admitted glTF textureInfo locations × offset, scale, rotation). Base-color RGB and alpha stay synchronized, per-frame transforms are copied rather than modifying the static texture/material cache. Parent object and extension declaration required, existing float animation interpolation and bounded shader values reused. No texCoord integer animation, scalar component pointers, arbitrary JSON writes or new texture decoder. CPU/Vulkan transform paths already exist; actual rendered parity and derivative/tangent behavior require acceptance. No tests/builds/renders executed.

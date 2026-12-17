@@ -97,6 +97,25 @@ MATERIAL_POINTERS={
     'extensions/KHR_materials_emissive_strength/emissiveStrength':('emissive_strength','SCALAR'),
 }
 
+# Each glTF textureInfo maps to one or more already supported PBR slots.
+# Base color and its alpha channel must always share the transform.
+_TEXTURE_POINTER_SLOTS={
+    'pbrMetallicRoughness/baseColorTexture':('base_texture','alpha_texture'),
+    'pbrMetallicRoughness/metallicRoughnessTexture':('mr_texture',),
+    'normalTexture':('normal_texture',),
+    'occlusionTexture':('occlusion_texture',),
+    'emissiveTexture':('emissive_texture',),
+    'extensions/KHR_materials_specular/specularTexture':('specular_texture',),
+    'extensions/KHR_materials_specular/specularColorTexture':('specular_color_texture',),
+    'extensions/KHR_materials_clearcoat/clearcoatTexture':('clearcoat_texture',),
+    'extensions/KHR_materials_clearcoat/clearcoatRoughnessTexture':('clearcoat_roughness_texture',),
+    'extensions/KHR_materials_clearcoat/clearcoatNormalTexture':('clearcoat_normal_texture',),
+}
+for _path,_slots in _TEXTURE_POINTER_SLOTS.items():
+    for _prop,_kind in (('offset','VEC2'),('scale','VEC2'),('rotation','SCALAR')):
+        MATERIAL_POINTERS[_path+'/extensions/KHR_texture_transform/'+_prop]=(
+            'uv:'+','.join(_slots)+':'+_prop,_kind)
+
 def animation_target(doc,target,nodes):
     if not isinstance(target,dict):raise ValueError('invalid animation target')
     extensions=target.get('extensions',{})
@@ -127,6 +146,8 @@ def animation_target(doc,target,nodes):
             parent=parent[segment]
         if not isinstance(parent,dict):
             raise ValueError('invalid animation material')
+        if MATERIAL_POINTERS[m[2]][0].startswith('uv:') and 'KHR_texture_transform' not in doc.get('extensionsUsed',[]):
+            raise ValueError('animated texture transform extension not declared')
         return 'material',n,m[2],True
     raise ValueError('animation pointer outside supported node/material subset')
 
