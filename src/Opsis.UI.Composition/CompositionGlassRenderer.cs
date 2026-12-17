@@ -69,6 +69,10 @@ public sealed class CompositionGlassRenderer : IDisposable
     public int LastError { get; private set; }
     public int PaneCount => panes.Count;
 
+    // Lifetime notifications for bindings: a host foreground must never stay transparent over a pane that is gone.
+    internal event Action? DeviceLost;
+    internal event Action? Releasing;
+
     public CompositionGlassRenderer(bool allowSoftware = false)
     {
         this.allowSoftware = allowSoftware;
@@ -107,7 +111,12 @@ public sealed class CompositionGlassRenderer : IDisposable
     {
         LastError = hr;
         if (hr == unchecked((int)0x887A0005) || hr == unchecked((int)0x887A0007) ||
-            hr == unchecked((int)0x887A0006) || hr == unchecked((int)0x8899000C)) deviceLost = true;
+            hr == unchecked((int)0x887A0006) || hr == unchecked((int)0x8899000C))
+        {
+            bool first = !deviceLost;
+            deviceLost = true;
+            if (first) DeviceLost?.Invoke();
+        }
         return hr >= 0;
     }
 
@@ -209,8 +218,13 @@ public sealed class CompositionGlassRenderer : IDisposable
 
     private void ReleaseDevice()
     {
-        foreach (var pane in panes.ToArray()) pane.Dispose();
-        if (device != IntPtr.Zero) { Native.DestroyDevice(device); device = IntPtr.Zero; }
+        // A throwing subscriber must not leak panes or the device.
+        try { Releasing?.Invoke(); }
+        finally
+        {
+            foreach (var pane in panes.ToArray()) pane.Dispose();
+            if (device != IntPtr.Zero) { Native.DestroyDevice(device); device = IntPtr.Zero; }
+        }
     }
 
     private static class Native

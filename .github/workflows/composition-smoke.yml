@@ -33,9 +33,15 @@ jobs:
           $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
           if (!$vs) { throw 'Visual C++ tools missing' }
           $devcmd = Join-Path $vs 'Common7\Tools\VsDevCmd.bat'
-          $build = 'call "' + $devcmd + '" -arch=x64 && cl /nologo /std:c++17 /EHsc /O2 /MT /LD src\Opsis.UI.Composition.Native\CompositionGlass.cpp /Fo:artifacts\CompositionGlass.obj /link /OUT:artifacts\Opsis.UI.Composition.Native.dll d3d11.lib dcomp.lib d2d1.lib dxgi.lib dxguid.lib user32.lib'
+          $build = 'call "' + $devcmd + '" -arch=x64 && cl /nologo /std:c++17 /EHsc /O2 /MT /LD src\Opsis.UI.Composition.Native\CompositionGlass.cpp /Fo:artifacts\CompositionGlass.obj /link /Brepro /OUT:artifacts\Opsis.UI.Composition.Native.dll d3d11.lib dcomp.lib d2d1.lib dxgi.lib dxguid.lib user32.lib'
           cmd.exe /d /c $build
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $first = (Get-FileHash artifacts/Opsis.UI.Composition.Native.dll -Algorithm SHA256).Hash
+          Remove-Item artifacts/*
+          cmd.exe /d /c $build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ((Get-FileHash artifacts/Opsis.UI.Composition.Native.dll -Algorithm SHA256).Hash -ne $first) { throw 'Native renderer rebuild differs' }
+          Write-Host "Reproducible native renderer SHA256 $first"
       - name: Compile managed renderer and run lifecycle smoke
         shell: powershell
         run: |

@@ -40,6 +40,8 @@ public sealed class CompositionPaneBinding : IDisposable
         form.VisibleChanged += Changed;
         form.DpiChanged += Changed;
         form.Disposed += FormDisposed;
+        renderer.DeviceLost += QueueSync;
+        renderer.Releasing += RendererReleasing;
     }
 
     public bool Active => active;
@@ -58,6 +60,8 @@ public sealed class CompositionPaneBinding : IDisposable
         Release();
     }
     private void FormDisposed(object? sender, EventArgs args) => Dispose();
+    // Restore the foreground before invalidating device resources; post a fresh sync.
+    private void RendererReleasing() { Release(); QueueSync(); }
 
     // Geometry changes can arrive in a burst during drag or DPI changes.
     private void QueueSync()
@@ -160,6 +164,8 @@ public sealed class CompositionPaneBinding : IDisposable
         form.VisibleChanged -= Changed;
         form.DpiChanged -= Changed;
         form.Disposed -= FormDisposed;
+        renderer.DeviceLost -= QueueSync;
+        renderer.Releasing -= RendererReleasing;
         Release();
     }
 
