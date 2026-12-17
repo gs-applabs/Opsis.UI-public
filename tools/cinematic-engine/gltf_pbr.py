@@ -108,18 +108,40 @@ class GLBPBR(GLBMotion):
                     a,b=vs[3*i+1],vs[3*j+1];m0,m1=vs[3*i+2]*dt,vs[3*j]*dt
                     q=(2*u**3-3*u*u+1)*a+(u**3-2*u*u+u)*m0+(-2*u**3+3*u*u)*b+(u**3-u*u)*m1
                 else:q=(1-u)*vs[i]+u*vs[j]
-                if not np.isfinite(q).all() or np.any((q<0)|(q>1)):
-                    raise ValueError('animated material factor outside supported range')
                 field,_=MATERIAL_POINTERS[path]
+                if not np.isfinite(q).all():
+                    raise ValueError('nonfinite animated material factor')
+                # Keep sampled values inside the existing renderer's numeric
+                # domain. Explicit conservative bounds for shader scalars.
+                if field in ('normal_scale','clearcoat_normal_scale'):
+                    valid=np.all(np.abs(q)<=64)
+                elif field=='ior':
+                    valid=np.all((q==0)|((q>=1)&(q<=64)))
+                elif field in ('specular_color','emissive_strength'):
+                    valid=np.all((q>=0)&(q<=65504))
+                else:valid=np.all((q>=0)&(q<=1))
+                if not valid:raise ValueError('animated material factor outside supported range')
                 changes=result.setdefault(n,{})
                 if field=='base_color':
                     changes.update(base_color=tuple(float(x) for x in q[:3]),opacity=float(q[3]))
-                elif field=='emissive':
-                    raw=self.doc['materials'][n]
-                    strength=float(raw.get('extensions',{}).get('KHR_materials_emissive_strength',{}).get('emissiveStrength',1))
-                    changes[field]=tuple(float(x)*strength for x in q)
+                elif field in ('emissive','specular_color'):changes[field]=tuple(float(x) for x in q)
                 elif field=='roughness':changes[field]=max(.04,float(q[0]))
                 else:changes[field]=float(q[0])
+            # Emissive factor and strength are independent glTF properties.
+            # Resolve together after sampling, irrespective of channel order.
+            for n,changes in result.items():
+                if 'emissive' not in changes and 'emissive_strength' not in changes:continue
+                raw=self.doc['materials'][n]
+                factor=np.asarray(changes.get('emissive',raw.get('emissiveFactor',[0,0,0])),float)
+                strength=changes.pop('emissive_strength',None)
+                if strength is None:
+                    strength=float(raw.get('extensions',{}).get('KHR_materials_emissive_strength',{}).get('emissiveStrength',1))
+                if factor.shape!=(3,) or not np.isfinite(factor).all() or np.any((factor<0)|(factor>1)) or not np.isfinite(strength) or strength<0:
+                    raise ValueError('invalid animated emissive inputs')
+                combined=factor*strength
+                if not np.isfinite(combined).all() or np.any(combined>65504):
+                    raise ValueError('animated emissive exceeds renderer range')
+                changes['emissive']=tuple(float(x) for x in combined)
         self._animated_frame=key;self._animated_values=result
         return result
 

@@ -20,22 +20,24 @@ class ImmutableGPUCache:
 
     def begin(self, frame_bytes, ceiling=512*MIB):
         """Clear only between completed synchronous render calls, never during a draw."""
+        if type(ceiling) is not int or not 0<=ceiling<=512*MIB:
+            raise ValueError('invalid cache ceiling')
         if type(frame_bytes) is not int or not 0<=frame_bytes<=ceiling:
             raise ValueError('invalid frame budget')
-        if self.resident+frame_bytes>ceiling:
-            self.clear()
-            self.resets+=1
-        elif self.pressure:
-            # Evict only between completed synchronous frames. Leave space for
-            # a previously bypassed admissible payload, retaining recent hits.
+        if self.resident+frame_bytes>ceiling or self.pressure:
+            # Evict only between completed synchronous frames. A larger
+            # incoming frame should retire the oldest entries, not reset
+            # all otherwise reusable resources and vertex admission history.
+            over_ceiling=self.resident+frame_bytes>ceiling
             target=max(0,min(self.budget-self.pressure,ceiling-frame_bytes))
             retired=[]
-            while self.entries and (self.resident>target or len(self.entries)>=512):
+            while self.entries and (self.resident>target or (self.pressure and len(self.entries)>=512)):
                 _,(resource,_,size)=self.entries.popitem(last=False)
                 self.resident-=size
                 retired.append(resource)
                 self.evictions+=1
             self.pressure=0
+            if over_ceiling and not self.entries:self.resets+=1
             destroy_resources(retired,None)
         if self.admission is not None:self.admission.begin()
         return frame_bytes+self.resident

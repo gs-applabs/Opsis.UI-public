@@ -86,6 +86,15 @@ MATERIAL_POINTERS={
     'pbrMetallicRoughness/roughnessFactor':('roughness','SCALAR'),
     'emissiveFactor':('emissive','VEC3'),
     'alphaCutoff':('alpha_cutoff','SCALAR'),
+    'normalTexture/scale':('normal_scale','SCALAR'),
+    'occlusionTexture/strength':('occlusion_strength','SCALAR'),
+    'extensions/KHR_materials_ior/ior':('ior','SCALAR'),
+    'extensions/KHR_materials_specular/specularFactor':('specular_factor','SCALAR'),
+    'extensions/KHR_materials_specular/specularColorFactor':('specular_color','VEC3'),
+    'extensions/KHR_materials_clearcoat/clearcoatFactor':('clearcoat_factor','SCALAR'),
+    'extensions/KHR_materials_clearcoat/clearcoatRoughnessFactor':('clearcoat_roughness','SCALAR'),
+    'extensions/KHR_materials_clearcoat/clearcoatNormalTexture/scale':('clearcoat_normal_scale','SCALAR'),
+    'extensions/KHR_materials_emissive_strength/emissiveStrength':('emissive_strength','SCALAR'),
 }
 
 def animation_target(doc,target,nodes):
@@ -109,8 +118,15 @@ def animation_target(doc,target,nodes):
     if m and m[2] in MATERIAL_POINTERS:
         mats=doc.get('materials',[])
         n=index(int(m[1]),len(mats),'animation material')
-        if m[2].startswith('pbrMetallicRoughness/') and not isinstance(mats[n].get('pbrMetallicRoughness'),dict):
-            raise ValueError('animation pointer enclosing object is undefined')
+        # A default leaf may be animated, but every enclosing object must
+        # exist. Walk only the explicit allowlist, never arbitrary pointers.
+        parent=mats[n]
+        for segment in m[2].split('/')[:-1]:
+            if not isinstance(parent,dict) or not isinstance(parent.get(segment),dict):
+                raise ValueError('animation pointer enclosing object is undefined')
+            parent=parent[segment]
+        if not isinstance(parent,dict):
+            raise ValueError('invalid animation material')
         return 'material',n,m[2],True
     raise ValueError('animation pointer outside supported node/material subset')
 
