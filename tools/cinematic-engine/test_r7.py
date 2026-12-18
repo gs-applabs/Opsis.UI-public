@@ -5,7 +5,9 @@ from waves import WaveField
 
 class R7(unittest.TestCase):
  def model(self,method='LINEAR'):
-    g=GLBMotion.__new__(GLBMotion);g.nodes=[{'mesh':0,'translation':[0,0,3]}];g.parents={};g.doc={'meshes':[{'weights':[.25,.5],'primitives':[{'attributes':{'POSITION':0,'NORMAL':1},'targets':[{'POSITION':2,'NORMAL':3},{'POSITION':4}]}]}]};g.animations=[{'samplers':[{'input':5,'output':6,'interpolation':method}],'channels':[{'sampler':0,'target':{'node':0,'path':'weights'}}]}];data=[np.array([[0,0,0],[1,0,0],[0,1,0]]),np.tile([0,0,1],(3,1)),np.tile([0,0,2],(3,1)),np.tile([0,1,0],(3,1)),np.tile([1,0,0],(3,1)),np.array([[0],[2]]),np.array([[0],[1],[1],[0]])];
+    g=GLBMotion.__new__(GLBMotion);g.nodes=[{'mesh':0,'translation':[0,0,3]}];g.parents={};g.doc={'meshes':[{'weights':[.25,.5],'primitives':[{'attributes':{'POSITION':0,'NORMAL':1},'targets':[{'POSITION':2,'NORMAL':3},{'POSITION':4}]}]}]};g.animations=[{'samplers':[{'input':5,'output':6,'interpolation':method}],'channels':[{'sampler':0,'target':{'node':0,'path':'weights'}}]}]
+    g.doc['animations']=g.animations;g.doc['accessors']=[{'type':'VEC3','componentType':5126} for _ in range(5)]+[{'type':'SCALAR','componentType':5126},{'type':'SCALAR','componentType':5126}]
+    data=[np.array([[0,0,0],[1,0,0],[0,1,0]]),np.tile([0,0,1],(3,1)),np.tile([0,0,2],(3,1)),np.tile([0,1,0],(3,1)),np.tile([1,0,0],(3,1)),np.array([[0],[2]]),np.array([[0],[1],[1],[0]])];
     if method=='CUBICSPLINE':data[-1]=np.array([0,0,0,1,0,0,0,0,1,0,0,0]).reshape(-1,1)
     g.accessor=lambda i:data[i];return g
  def test_linear_weights(self):

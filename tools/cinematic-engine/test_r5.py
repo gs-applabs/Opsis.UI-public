@@ -52,12 +52,12 @@ class R5Tests(unittest.TestCase):
         r=Path(d);f=r/'a.glb';fixture(f);bg=r/'plate.png';hdr=r/'env.hdr';cv.imwrite(str(bg),np.zeros((96,128,3),np.uint8));cv.imwrite(str(hdr),np.full((16,32,3),1.5,np.float32));recipe=r/'r.json';recipe.write_text(json.dumps({'plate':item(bg),'environment':{'asset':item(hdr)},'tone_map':True,'layers':[{'mode':'animated_glb','asset':item(f),'node':0,'clip_seconds':2,'position':[0,0,0],'focal':70,'shared_depth':True,'pbr':True}]}));s=PlateScene(recipe,128,96,2);a=s.frame(0);b=s.frame(1);self.assertGreater(a.sum(),0);self.assertFalse(np.array_equal(a,b));self.assertTrue(np.array_equal(a,s.frame(2)))
  def test_cubic_translation(self):
     from gltf_motion import GLBMotion
-    g=GLBMotion.__new__(GLBMotion);g.nodes=[{}];g.parents={};g.animations=[{'samplers':[{'input':0,'output':1,'interpolation':'CUBICSPLINE'}],'channels':[{'sampler':0,'target':{'node':0,'path':'translation'}}]}]
+    g=GLBMotion.__new__(GLBMotion);g.nodes=[{}];g.parents={};g.animations=[{'samplers':[{'input':0,'output':1,'interpolation':'CUBICSPLINE'}],'channels':[{'sampler':0,'target':{'node':0,'path':'translation'}}]}];g.doc={'animations':g.animations,'accessors':[{'type':'SCALAR','componentType':5126},{'type':'VEC3','componentType':5126}]}
     g.accessor=lambda i:np.array([[0],[2]]) if i==0 else np.array([[0,0,0],[0,0,0],[2,0,0],[0,0,0],[2,0,0],[0,0,0]],float)
     self.assertAlmostEqual(g.pose(1)[0,0,3],1.5);self.assertEqual(g.pose(2)[0,0,3],2)
  def test_cubic_quaternion(self):
     from gltf_motion import GLBMotion
-    g=GLBMotion.__new__(GLBMotion);g.nodes=[{}];g.parents={};g.animations=[{'samplers':[{'input':0,'output':1,'interpolation':'CUBICSPLINE'}],'channels':[{'sampler':0,'target':{'node':0,'path':'rotation'}}]}]
+    g=GLBMotion.__new__(GLBMotion);g.nodes=[{}];g.parents={};g.animations=[{'samplers':[{'input':0,'output':1,'interpolation':'CUBICSPLINE'}],'channels':[{'sampler':0,'target':{'node':0,'path':'rotation'}}]}];g.doc={'animations':g.animations,'accessors':[{'type':'SCALAR','componentType':5126},{'type':'VEC4','componentType':5126}]}
     g.accessor=lambda i:np.array([[0],[2]]) if i==0 else np.array([[0,0,0,0],[0,0,0,1],[0,0,0,0],[0,0,0,0],[0,0,1,0],[0,0,0,0]],float)
     self.assertTrue(np.allclose(g.pose(1)[0,:3,:3],[[0,-1,0],[1,0,0],[0,0,1]],atol=1e-8))
 if __name__=='__main__':unittest.main()
