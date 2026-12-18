@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "version": "0.6.1",
+  "targetFramework": "net11.0-windows",
+  "assemblyName": "Opsis.UI.Wpf",
+  "assemblyVersion": "0.6.1.0",
+  "fileVersion": "0.6.1.0",
+  "sha256": "12a60d9dd46d019bd58b94a79abc26e16524ad84f10e5371d4fa015cda51db70",
+  "source": "c5f73a7c01d9e99d806de8648b87bb585c2d2e57",
+  "run": "47565068097",
+  "consumerSource": "dc64d39748c38828735ee3fdf8f83c1f704733f3",
+  "scope": "Public-source STA visual, resource churn and exact binary Chronikologio 2.0 smoke",
+  "status": "verified-candidate"
+}

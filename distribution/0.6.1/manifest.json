@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "version": "0.6.1",
+  "assemblyVersion": "0.1.0.0",
+  "source": "841bd9ac6ba26fd40cd3568a45066c66815f6a91",
+  "run": 47510974721,
+  "artifact": 15928438864,
+  "sha256": "73348d684f16f508402cd488f56e71f5779a9e33e325a2518b7924d647231095",
+  "bytes": 222208,
+  "scope": "WinForms shared library; library and pinned host/plugin compatibility certified. Independent WPF and Composition packages are not covered. .NET 10 remains on 0.6.0.",
+  "targetFramework": "net11.0-windows",
+  "fileVersion": "0.6.1.0",
+  "releaseStatus": "stable",
+  "gitBlob": "f29fad8de13bcf795c19b5bd747e6d68837e115e",
+  "compatibilityRun": 47540057480,
+  "compatibilityArtifact": 15940404291
+}

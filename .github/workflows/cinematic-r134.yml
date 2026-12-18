@@ -1,7 +1,7 @@
 name: Cinematic R134 verification and QA bootstrap
 on:
   push:
-    branches: [feat/cinematic-claude-r134, integration/r3-one-public-ui]
+    branches: [candidate/ui-0.7.0, main, feat/cinematic-claude-r134, integration/r3-one-public-ui]
   workflow_dispatch:
 permissions:
   contents: read

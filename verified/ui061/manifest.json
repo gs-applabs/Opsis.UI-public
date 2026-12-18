@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "version": "0.6.1",
+  "assemblyVersion": "0.1.0.0",
+  "source": "841bd9ac6ba26fd40cd3568a45066c66815f6a91",
+  "run": 47510974721,
+  "artifact": 15928438864,
+  "sha256": "73348d684f16f508402cd488f56e71f5779a9e33e325a2518b7924d647231095",
+  "bytes": 222208,
+  "scope": "Main library CI; current U147 compatibility is separate"
+}

@@ -9,6 +9,7 @@ permissions:
   actions: read
 jobs:
   stage:
+    if: github.ref == 'refs/heads/candidate/wpf-0.6.1-net11'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

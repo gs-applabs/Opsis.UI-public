@@ -1,0 +1,45 @@
+name: Preserve exact public unified UI candidate bytes
+on:
+  push:
+    branches: ['delivery/ui-0.7.0']
+    paths: ['.github/workflows/wpf-stage-binary.yml', 'tools/stage-exact-unified-delivery.py']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: exact-unified-delivery
+  cancel-in-progress: false
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/delivery/ui-0.7.0'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: true
+      - uses: actions/download-artifact@v8
+        with:
+          name: Opsis.UI-unified-0.7.0-development
+          run-id: 49213215915
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/unified-exact
+      - uses: actions/download-artifact@v8
+        with:
+          name: Opsis.UI.Wpf-0.6.1-net11-verified-candidate
+          run-id: 49213215909
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/wpf-exact
+      - name: Verify and preserve candidate bytes without rebuilding or releasing
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 tools/stage-exact-unified-delivery.py "$RUNNER_TEMP/unified-exact" "$RUNNER_TEMP/wpf-exact"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f delivery/unified-0.7.0-exact
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Preserve exact accepted unified UI 0.7.0 development bytes"
+          git push origin HEAD:refs/heads/delivery/ui-0.7.0
