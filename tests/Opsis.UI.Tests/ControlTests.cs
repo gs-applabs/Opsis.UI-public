@@ -241,11 +241,17 @@ public class FlatSliderTests
     [Fact]
     public void ThumbScalesWithDpi()
     {
-        var one = new Probe { Width = 200, Factor = 1f };
-        var two = new Probe { Width = 200, Factor = 2f };
+        // The control height scales with DPI as it does in a real host (26 px at 96 dpi); since 62d602b the thumb
+        // radius is capped at half the height, so a 2x thumb needs a 2x tall control.
+        var one = new Probe { Width = 200, Height = 26, Factor = 1f };
+        var two = new Probe { Width = 400, Height = 52, Factor = 2f };
         one.SetRange(0, 100); two.SetRange(0, 100);
         Assert.Equal(7f, one.ThumbX);
         Assert.Equal(14f, two.ThumbX);
+        // a control that is too short for its scaled thumb keeps the thumb inside it
+        var short2 = new Probe { Width = 200, Height = 26, Factor = 2f };
+        short2.SetRange(0, 100);
+        Assert.Equal(13f, short2.ThumbX);
     }
 }
 
