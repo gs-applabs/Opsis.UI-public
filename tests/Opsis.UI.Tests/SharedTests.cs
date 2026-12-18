@@ -35,7 +35,10 @@ public sealed class SharedTests
     {
         Assert.Null(ReservedHotkeys.Check(HotkeyModifiers.Ctrl | HotkeyModifiers.Alt, 'G'));
         Assert.Null(ReservedHotkeys.Check(HotkeyModifiers.Ctrl | HotkeyModifiers.Alt | HotkeyModifiers.Shift, 0x25));
-        Assert.Null(ReservedHotkeys.Check(HotkeyModifiers.Ctrl, 0xC0));
+        // Ctrl+` is a known Excel chord (607b04e): a soft conflict, never a hard Windows reservation.
+        var excel = ReservedHotkeys.Check(HotkeyModifiers.Ctrl, 0xC0);
+        Assert.NotNull(excel);
+        Assert.False(excel!.Hard);
     }
 
     [Fact]
@@ -64,19 +67,27 @@ public sealed class SharedTests
     [Fact]
     public void RegistrarReportsTakenAndOk()
     {
+        // Since 607b04e global registration is disabled in compatibility mode, including the native test delegate:
+        // no chord reaches Windows, whatever the delegate would answer.
+        Assert.False(HotkeyRegistrar.GlobalKeyboardEnabled);
+        var calls = 0;
         try
         {
-            HotkeyRegistrar.Native = (_, _, _, _) => (false, 1409);
-            var taken = HotkeyRegistrar.TryRegister(IntPtr.Zero, 1, HotkeyModifiers.Ctrl | HotkeyModifiers.Alt, 'G');
-            Assert.Equal(HotkeyStatus.TakenByOtherApp, taken.Status);
-            Assert.Equal(1409, taken.Win32Error);
-            Assert.Equal("Ctrl+Alt+G", taken.Combo);
+            HotkeyRegistrar.Native = (_, _, _, _) => { calls++; return (false, 1409); };
+            var unknown = HotkeyRegistrar.TryRegister(IntPtr.Zero, 1, HotkeyModifiers.Ctrl | HotkeyModifiers.Alt, 'G');
+            Assert.Equal(HotkeyStatus.DisabledByCompatibility, unknown.Status);
+            Assert.False(unknown.Ok);
+            Assert.Equal(0, unknown.Win32Error);
+            Assert.Equal("Ctrl+Alt+G", unknown.Combo);
 
-            HotkeyRegistrar.Native = (_, _, _, _) => (true, 0);
-            Assert.True(HotkeyRegistrar.TryRegister(IntPtr.Zero, 2, HotkeyModifiers.Ctrl | HotkeyModifiers.Alt, 'M').Ok);
+            HotkeyRegistrar.Native = (_, _, _, _) => { calls++; return (true, 0); };
+            var word = HotkeyRegistrar.TryRegister(IntPtr.Zero, 2, HotkeyModifiers.Ctrl | HotkeyModifiers.Alt, 'M');
+            Assert.Equal(HotkeyStatus.DisabledByCompatibility, word.Status);
+            Assert.Equal("Word: insert comment", word.ConflictName);
             var soft = HotkeyRegistrar.TryRegister(IntPtr.Zero, 3, HotkeyModifiers.Ctrl | HotkeyModifiers.Shift, 0x27);
-            Assert.True(soft.Ok);
-            Assert.NotNull(soft.Warning);
+            Assert.Equal(HotkeyStatus.DisabledByCompatibility, soft.Status);
+            Assert.False(soft.Ok);
+            Assert.Equal(0, calls);
         }
         finally { HotkeyRegistrar.Native = null; }
     }
