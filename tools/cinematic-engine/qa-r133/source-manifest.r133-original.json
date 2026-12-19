@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "baseline": "3b3191944fbb44eaef47bb15662c9b6ba0661147",
+  "qaSource": "f114abcbd9494e45f5f40bde31b3e289b150b886",
+  "files": {
+    "START-OPSIS-MEGA-QA.bat": "5e56f6735fee4dddfcee9828f7739a9dd62a9a47",
+    "tools/cinematic-engine/qa-r133/Start-QA.ps1": "b6aaa029c2331f4fa3c4b89421ac3ab69536bcb5",
+    "tools/cinematic-engine/qa-r133/qa.py": "c5298245d4989728c76468dbe66f12d96c8f77bb",
+    "tools/cinematic-engine/qa-r133/workers.py": "26dc8e0b246720fa103a135c06f7938139ab126f",
+    "tools/cinematic-engine/qa-r133/ai_worker.py": "d73f20d63e37167153d6747140208ac11b4113b2",
+    "tools/cinematic-engine/plate.py": "f9b5199d068e2eeb95956e91473a5c4e6a41f253",
+    "tools/cinematic-engine/motion_fields.py": "11970840054bce845443f85e55eed8afba0b704b",
+    "tools/cinematic-engine/motion_layer.py": "98cf42ef957cec6d47af70b7a625f889b1c0d20d",
+    "tools/cinematic-engine/vulkan_composite.py": "668722dcbf6b8d24f936fd067bd3cb884f760f51",
+    "tools/cinematic-engine/vulkan_reuse.py": "dd6fe95316a71ac80d1eea8df9ed8dbf282a7edd",
+    "tools/cinematic-engine/vulkan_immutable_cache.py": "b40a74306f5f87da480b83544690deba8920e9ba",
+    "tools/cinematic-engine/vulkan_cache_policy.py": "3ebb5903f64b9e9e0ecdd6f342d172292085df5c",
+    "tools/cinematic-engine/offline_ai.py": "8bc80830642e58ecb91b7879fe7be845b5e91629",
+    "tools/cinematic-engine/engine.py": "097c82bd1a4376a0e8d919d940dbad0551356006",
+    "tools/cinematic-engine/safe_runner.py": "1ee3977fdeb08ef91dee68868835e52a019d62d4",
+    "tools/cinematic-engine/quality.py": "3b8f3691d379e57e13a4ae35bf822a0d1fd414ea",
+    "tools/cinematic-engine/ncnn_backend.py": "7cb3b716e8374af498822d9f2c263243c0b69602",
+    "tools/cinematic-engine/sd_cpp_backend.py": "b5a4add1a2aea67e591b6572eafda749ff2c21b8",
+    "tools/cinematic-engine/qa-r133/Prepare-Core.ps1": "622d1ccacad2047cc4621e2de1ffdec7291478bd",
+    "tools/cinematic-engine/qa-r133/wsl_prepare.py": "cd6ef88830c71240ad55cb482588306c6206850a",
+    "tools/cinematic-engine/qa-r133/qa_policy.py": "d4077ecdf65d41768d70018af3a4a088b54cef12",
+    "tools/cinematic-engine/qa-r133/preflight.py": "1e87f061230423f9b89f031ce0dabdefbdd50ef2",
+    "tools/cinematic-engine/temporal_verify.py": "a96df6edd3fe3263cde4c49833c51161496d0284",
+    "tools/cinematic-engine/resource_guard.py": "5bcb47d725158b13640aba062ed941c96522876a"
+  }
+}

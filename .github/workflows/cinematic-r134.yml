@@ -29,7 +29,7 @@ jobs:
       - name: FFmpeg (Linux)
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
-      - run: python -m pip install numpy==2.2.6 opencv-python-headless==4.12.0.88
+      - run: python -m pip install numpy==2.2.6 opencv-python-headless==4.12.0.88 pillow==13.0.0
       - name: Verification, bootstrap, host-contract and photographic motion tests
         working-directory: tools/cinematic-engine
         run: python -m unittest -v test_r134_temporal test_r134_qa test_r134_motion_period test_r30_host test_r131_motion_fields test_r132_motion_layer test_r132_plate_motion
@@ -76,7 +76,7 @@ jobs:
       - name: FFmpeg (Linux)
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
-      - run: python -m pip install numpy==2.2.6 opencv-python-headless==4.12.0.88 scipy pillow trimesh wgpu==0.33.0
+      - run: python -m pip install numpy==2.2.6 opencv-python-headless==4.12.0.88 scipy pillow==13.0.0 trimesh wgpu==0.33.0
       - name: Discover all tests
         working-directory: tools/cinematic-engine
         run: python -m unittest discover -p "test_*.py"
