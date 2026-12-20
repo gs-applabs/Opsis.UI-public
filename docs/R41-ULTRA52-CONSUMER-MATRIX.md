@@ -19,3 +19,6 @@ filters or continue-on-error. Existing build/output/hash checks remain. PGK
 retains its native reader smoke and fixture; Chronikologio's exact producer
 smoke stays pinned separately. A failure in any required row still blocks the
 unified distribution. No promotion or binary replacement is authorized.
+
+## 52D/E follow-up
+Run 50578785511: WPF producer, HELLENIKA, Kombos and ENFIA passed; GearWin 2893/2899, PGK stopped on explicit file-version admission before native smoke. GearWin current pin advances to 78e10a2. PGK explicitly receives 0.7.0.0 only in the already hash- and manifest-verified producer certification build. Its 0.6.1 production pin, ABI and publish prohibition are unchanged. No gate bypass or binary promotion.

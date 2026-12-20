@@ -154,7 +154,7 @@ jobs:
       fail-fast: false
       # R4.1: exact current development/release revisions. One required GearWin lane; historical evidence retained in earlier runs.
       matrix:
-        include: ${{ fromJSON('[{"app":"GearWin-7.5-visual","repository":"gs-applabs/GearWin","revision":"cd1ebda172654c5393d66d361989b2229e8aa33a","project":"wpf/OptimizerWpf/OptimizerWpf.csproj","tests":"wpf/OptimizerWpf.Tests/OptimizerWpf.Tests.csproj"},{"app":"Kombos-development","repository":"gs-applabs/Kombos","revision":"a7f4ab982e16c463be2920887914a1154ff6b7df","project":"Kombos.csproj","tests":"Kombos.Tests/Kombos.Tests.csproj"},{"app":"HELLENIKA-development","repository":"gs-applabs/HELLENIKA","revision":"c42cfaff795b40d3fd9d518f7dde866c1e692bfb","project":"Hellenika.Desktop.Wpf/Hellenika.Desktop.Wpf.csproj","tests":"tests/Hellenika.Tests/Hellenika.Tests.csproj"},{"app":"PGK-public-development","repository":"gs-applabs/Pagkosmia-Logotechnia-App","revision":"2b045d2a3f4ce0c18c14a6f93e8d0932879f652a","project":"PGK.Desktop.Wpf/PGK.Desktop.Wpf.csproj","tests":"","pgk":true},{"app":"ENFIA-Pro-current","repository":"gs-applabs/EnfiaPro","revision":"7c96268597f5509209f82bd5e76c533cf6b2a001","project":"EnfiaPro.csproj","tests":"tests/EnfiaPro.Tests/EnfiaPro.Tests.csproj"}]') }}
+        include: ${{ fromJSON('[{"app":"GearWin-7.5-visual","repository":"gs-applabs/GearWin","revision":"78e10a21137d52572243d683e5c8e0c9fd840489","project":"wpf/OptimizerWpf/OptimizerWpf.csproj","tests":"wpf/OptimizerWpf.Tests/OptimizerWpf.Tests.csproj"},{"app":"Kombos-development","repository":"gs-applabs/Kombos","revision":"a7f4ab982e16c463be2920887914a1154ff6b7df","project":"Kombos.csproj","tests":"Kombos.Tests/Kombos.Tests.csproj"},{"app":"HELLENIKA-development","repository":"gs-applabs/HELLENIKA","revision":"c42cfaff795b40d3fd9d518f7dde866c1e692bfb","project":"Hellenika.Desktop.Wpf/Hellenika.Desktop.Wpf.csproj","tests":"tests/Hellenika.Tests/Hellenika.Tests.csproj"},{"app":"PGK-public-development","repository":"gs-applabs/Pagkosmia-Logotechnia-App","revision":"2b045d2a3f4ce0c18c14a6f93e8d0932879f652a","project":"PGK.Desktop.Wpf/PGK.Desktop.Wpf.csproj","tests":"","pgk":true},{"app":"ENFIA-Pro-current","repository":"gs-applabs/EnfiaPro","revision":"7c96268597f5509209f82bd5e76c533cf6b2a001","project":"EnfiaPro.csproj","tests":"tests/EnfiaPro.Tests/EnfiaPro.Tests.csproj"}]') }}
     steps:
       - uses: actions/download-artifact@v8
         with:
@@ -208,10 +208,17 @@ jobs:
         shell: powershell
         env:
           PROJECT: ${{ matrix.project }}
+          CONSUMER_APP: ${{ matrix.app }}
         run: |
           $dll = (Resolve-Path candidate/Opsis.UI.Wpf.dll).Path
           $hash = (Get-FileHash $dll -Algorithm SHA256).Hash
-          dotnet build "consumer/$env:PROJECT" -c Release "-p:OpsisWpfDll=$dll" -p:OpsisWpfCertification=true "-p:OpsisWpfExpectedSha256=$hash" -m:1 --nologo
+          # PGK distinguishes file product version from the frozen WPF ABI.
+          # The manifest and actual DLL were already checked against this exact run.
+          $versionArgs = @()
+          if ($env:CONSUMER_APP -eq 'PGK-public-development') {
+            $versionArgs = @('-p:OpsisWpfCandidateProductVersion=0.7.0.0')
+          }
+          dotnet build "consumer/$env:PROJECT" -c Release "-p:OpsisWpfDll=$dll" -p:OpsisWpfCertification=true "-p:OpsisWpfExpectedSha256=$hash" -m:1 --nologo @versionArgs
           if ($LASTEXITCODE -ne 0) { throw 'Consumer build failed' }
           $project = Get-Item "consumer/$env:PROJECT"
           $hash = (Get-FileHash $dll -Algorithm SHA256).Hash
