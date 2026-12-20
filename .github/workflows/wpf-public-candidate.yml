@@ -13,7 +13,7 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 45
     env:
-      CHRON_REF: 3aab31e246e6c1c08b81f796753551b5a0b8785c
+      CHRON_REF: 4a91dd13f8a769809b95da4e6afc8751a4413e70
     steps:
       - uses: actions/checkout@v7
         with:
@@ -154,7 +154,7 @@ jobs:
       fail-fast: false
       # R4.1: exact current development/release revisions. One required GearWin lane; historical evidence retained in earlier runs.
       matrix:
-        include: ${{ fromJSON('[{"app":"GearWin-7.5-visual","repository":"gs-applabs/GearWin","revision":"b57aa43eef14b198e8a7b36b7c1136306e29aeb4","project":"wpf/OptimizerWpf/OptimizerWpf.csproj","tests":"wpf/OptimizerWpf.Tests/OptimizerWpf.Tests.csproj"},{"app":"Kombos-development","repository":"gs-applabs/Kombos","revision":"a7f4ab982e16c463be2920887914a1154ff6b7df","project":"Kombos.csproj","tests":"Kombos.Tests/Kombos.Tests.csproj"},{"app":"HELLENIKA-development","repository":"gs-applabs/HELLENIKA","revision":"c42cfaff795b40d3fd9d518f7dde866c1e692bfb","project":"Hellenika.Desktop.Wpf/Hellenika.Desktop.Wpf.csproj","tests":"tests/Hellenika.Tests/Hellenika.Tests.csproj"},{"app":"PGK-public-development","repository":"gs-applabs/Pagkosmia-Logotechnia-App","revision":"2b045d2a3f4ce0c18c14a6f93e8d0932879f652a","project":"PGK.Desktop.Wpf/PGK.Desktop.Wpf.csproj","tests":"","pgk":true},{"app":"ENFIA-Pro-current","repository":"gs-applabs/EnfiaPro","revision":"7c96268597f5509209f82bd5e76c533cf6b2a001","project":"EnfiaPro.csproj","tests":"tests/EnfiaPro.Tests/EnfiaPro.Tests.csproj"}]') }}
+        include: ${{ fromJSON('[{"app":"GearWin-7.5-visual","repository":"gs-applabs/GearWin","revision":"f20266470454fc428fd9b65c58a458b877d9a2c3","project":"wpf/OptimizerWpf/OptimizerWpf.csproj","tests":"wpf/OptimizerWpf.Tests/OptimizerWpf.Tests.csproj"},{"app":"Kombos-development","repository":"gs-applabs/Kombos","revision":"807f3bb179b0889504d612afb29c22c9beb4b2af","project":"Kombos.csproj","tests":"Kombos.Tests/Kombos.Tests.csproj"},{"app":"HELLENIKA-development","repository":"gs-applabs/HELLENIKA","revision":"9fe28ddd9a7d78b51e9ae56474e4eaa87a778858","project":"Hellenika.Desktop.Wpf/Hellenika.Desktop.Wpf.csproj","tests":"tests/Hellenika.Tests/Hellenika.Tests.csproj"},{"app":"PGK-public-development","repository":"gs-applabs/Pagkosmia-Logotechnia-App","revision":"e6470854e13cb8478bc4be85e00b4fd00598e038","project":"PGK.Desktop.Wpf/PGK.Desktop.Wpf.csproj","tests":"","pgk":true},{"app":"ENFIA-Pro-development","repository":"gs-applabs/EnfiaPro","revision":"23dd430258a6f07968179452b77ef2ab10c58368","project":"EnfiaPro.csproj","tests":"tests/EnfiaPro.Tests/EnfiaPro.Tests.csproj"}]') }}
     steps:
       - uses: actions/download-artifact@v8
         with:
