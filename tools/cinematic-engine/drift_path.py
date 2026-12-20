@@ -67,11 +67,14 @@ class DriftPath:
                 u=field.flow_velocity(p[0],p[2],t)
                 return np.array([u[0],0.,u[1]])
             out=wind.copy()
+            # Camera-space +Y is down. Authored lift applies to both air
+            # fields, not just vortices; water retains its surface constraint.
+            out[1]-=lift
             if kind=='vortex':
                 x,z=p[[0,2]]-center[[0,2]]
                 # Regularized tangential velocity; no singular core.
                 factor=circulation/(core*core+x*x+z*z)
-                out+=np.array([-z*factor,-lift,x*factor])
+                out+=np.array([-z*factor,0.,x*factor])
             return out
         check(pos);cache=[camera(pos,0)];world=[pos.copy()]
         decay=math.exp(-drag*self.dt);gain=-math.expm1(-drag*self.dt)
