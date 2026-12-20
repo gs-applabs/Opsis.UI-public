@@ -5,7 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from production_snapshot import asset_path, read_json, referenced_assets, snapshot
+from production_snapshot import asset_path, open_regular, read_json, referenced_assets, snapshot
 
 
 def sha(raw):
@@ -38,6 +38,23 @@ class ProductionSnapshotTests(unittest.TestCase):
                 p.write_text(raw,encoding='utf-8')
                 with self.subTest(raw=raw), self.assertRaises(ValueError):
                     read_json(p)
+
+    def test_opened_input_size_admission_and_change_detection(self):
+        with TemporaryDirectory() as tmp:
+            p=Path(tmp)/'input.json'
+            p.write_bytes(b'{}')
+            with open_regular(p,2,2) as (f,size):
+                self.assertEqual(size,2)
+                self.assertEqual(f.read(),b'{}')
+            for limit,expected in ((1,None),(3,3)):
+                with self.assertRaises(ValueError):
+                    with open_regular(p,limit,expected): pass
+            with self.assertRaises(ValueError):
+                with open_regular(Path(tmp),100): pass
+            # A larger or truncated replacement is refused before copying.
+            p.write_bytes(b'{ }')
+            with self.assertRaises(ValueError):
+                with open_regular(p,10,2): pass
 
     def test_snapshot_receipt_pins_queue_and_does_not_grant_approval(self):
         with TemporaryDirectory() as tmp:

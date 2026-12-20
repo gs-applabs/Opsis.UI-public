@@ -7,6 +7,7 @@ from contextlib import contextmanager
 import hashlib
 import json
 import math
+import os
 from pathlib import Path, PurePosixPath
 import re
 import shutil
@@ -25,10 +26,34 @@ def digest(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
-def read_json(path):
+@contextmanager
+def open_regular(path, limit, expected_size=None):
+    """Check the opened object, not just its name, before consuming bytes."""
     path=plain(path)
-    if not stat.S_ISREG(path.stat().st_mode):raise ValueError('regular JSON required')
-    with path.open('rb') as f:raw=f.read(MAX_JSON+1)
+    prior=path.stat()
+    if not stat.S_ISREG(prior.st_mode) or not 0<prior.st_size<=limit:
+        raise ValueError('regular input required within byte budget')
+    # Nonblocking/no-follow are available on POSIX; on Windows retain the
+    # reparse checks and verify the actual handle identity.
+    flags=os.O_RDONLY | getattr(os,'O_BINARY',0) | getattr(os,'O_NONBLOCK',0) | getattr(os,'O_NOFOLLOW',0)
+    fd=os.open(path,flags)
+    with os.fdopen(fd,'rb') as f:
+        opened=os.fstat(f.fileno())
+        current=plain(path).stat()
+        if (not stat.S_ISREG(opened.st_mode) or not 0<opened.st_size<=limit or
+                not os.path.samestat(prior,opened) or not os.path.samestat(current,opened) or
+                opened.st_size!=prior.st_size or (expected_size is not None and opened.st_size!=expected_size)):
+            raise ValueError('input changed before snapshot')
+        yield f,opened.st_size
+        final=os.fstat(f.fileno())
+        if final.st_size!=opened.st_size or final.st_mtime_ns!=opened.st_mtime_ns:
+            raise ValueError('input changed during snapshot')
+
+
+def read_json(path):
+    with open_regular(path,MAX_JSON) as (f,size):
+        raw=f.read(size+1)
+        if len(raw)!=size:raise ValueError('JSON input changed during read')
     if len(raw)>MAX_JSON:raise ValueError('JSON input budget')
     def unique(pairs):
         result={}
@@ -138,7 +163,7 @@ def snapshot(recipe, manifest, manifest_sha256, output_root):
         for rel,ref in refs.items():
             src=plain(recipe.parent/rel);dst=assets/rel;dst.parent.mkdir(parents=True,exist_ok=True)
             h=hashlib.sha256();count=0
-            with src.open('rb') as f,dst.open('xb') as out:
+            with open_regular(src,MAX_ASSET,sizes[rel]) as (f,_),dst.open('xb') as out:
                 while True:
                     data=f.read(1024**2)
                     if not data:break
