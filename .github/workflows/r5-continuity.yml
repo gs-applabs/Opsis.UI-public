@@ -7,6 +7,6 @@ permissions:
   contents: read
 jobs:
   continuity:
-    uses: gs-applabs/gs-applabs/.github/workflows/r5-continuity-reusable.yml@9ea53a9ea823db4dfe0fdef574ff30402bc99c8e
+    uses: gs-applabs/gs-applabs/.github/workflows/r5-continuity-reusable.yml@c29935ac59491fa303cf9ad36843440a22bdcaed
     with:
       journal: CHANGELOG.md
