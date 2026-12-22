@@ -5841,5 +5841,42 @@
     ],
     "packApproved": false,
     "installerEligible": false
+  },
+  "r5_alpine_gust_v2_fhd": {
+    "sourceHead": "476d2ec6ce41e3a84a88b4974359e0494db75aa9",
+    "runId": 50994379077,
+    "jobId": 157432232795,
+    "conclusion": "success",
+    "artifactId": 17520117910,
+    "artifactBytes": 12738049,
+    "archiveSHA256": "1d7dc8472e1e825483a936e5713996f91bc75a66ccfdf8ff7635d6bbe00adfc5",
+    "mediaSHA256": "1bcba0bff0288f4b4287231f935261b0c6a5f98ef7e81239211f7cf1a455afda",
+    "shotSHA256": "784af12b1f76e74d12a4505de49fe9571f8665eb86b3210be59de537eb5422d1",
+    "width": 1920,
+    "height": 1080,
+    "fps": 60,
+    "seconds": 30,
+    "decodedFrames": 1800,
+    "distinctFrames": 1798,
+    "uniqueSeconds": 30,
+    "temporalVerdict": "PASS",
+    "jumpCount": 0,
+    "seamDifference": 0.08333333333333333,
+    "actualShotInspected": true,
+    "visualFinding": "Closer view of mountain ridge and village, foreground motion still subtle at shot-sheet scale. Technical success does not establish final art or interaction.",
+    "approved": false,
+    "installerEligible": false
+  },
+  "r5_review_plan_ci": {
+    "sourceHead": "1d883217d8f32fa5fb3e38eb470260adaa150324",
+    "runId": 50993303736,
+    "mandatoryPerOS": 122,
+    "passedPerOS": 122,
+    "discoveryPerOS": 999,
+    "discoveryPassedPerOS": 995,
+    "skippedPerOS": 4,
+    "hostContract": "success",
+    "conservativeRenderDecisionObserved": true,
+    "skipOnEvidenceOnlyNotYetObserved": true
   }
 }
