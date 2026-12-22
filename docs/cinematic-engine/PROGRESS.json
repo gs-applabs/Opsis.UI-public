@@ -3,11 +3,11 @@
   "scope": "Cinematic Engine only, not whole Opsis.UI or OPSIS Desktop",
   "method": "15 equal-weight workstreams, 5 binary milestone slots each; counts implemented milestones and verified existing deliverables; pending implementation verification explicitly marked. Planning metric, not measured effort or blanket certification.",
   "sourceRevision": "575315ac9598458075a88b76e0a3a993e1b70580",
-  "previousCompleted": 55,
-  "implemented": 56,
+  "previousCompleted": 56,
+  "implemented": 57,
   "total": 75,
-  "percent": 74.67,
-  "previousPercent": 73.33,
+  "percent": 76,
+  "previousPercent": 74.67,
   "workstreams": [
     {
       "id": "CE00",
@@ -215,13 +215,13 @@
     {
       "id": "CE07",
       "name": "AI super-resolution",
-      "done": 3,
+      "done": 4,
       "total": 5,
-      "percent": 60,
+      "percent": 80,
       "milestones": [
         {
           "name": "reviewed model",
-          "status": "open"
+          "status": "reviewed-exact-official-realesr-animevideov3-NCNN-x2-x3-x4-model-source-and-associated-MIT-BSD3-notices; cross-platform-archive-payload-equality-verified; runtime-and-distribution-rights-separate"
         },
         {
           "name": "offline adapter",
@@ -5923,9 +5923,19 @@
       899,
       0
     ],
-    "independentTemporalPending": true,
+    "independentTemporalPending": false,
     "physicalQualityCertified": false,
-    "installerEligible": false
+    "installerEligible": false,
+    "recoveryRunId": 51000265424,
+    "recoveryJobId": 157451424760,
+    "recoveryArtifactId": 17522012685,
+    "recoveryReceiptSHA256": "3721e3048895c5c6f9ae1542eea5e900f1e513ec818150726ec549e747b479ae",
+    "decodedFrames": 1800,
+    "temporalVerdict": "FAIL",
+    "failures": [
+      "REPEATED_SEGMENT"
+    ],
+    "actualInference": true
   },
   "r5_precipitation_regression": {
     "failedRun": 50996407565,
@@ -5952,5 +5962,31 @@
     "scope": "technical photoplate evidence only; owner explicitly rejected as final wallpaper approach",
     "approved": false,
     "installerEligible": false
+  },
+  "r5_esrgan_model_source": {
+    "sourceHead": "92cd9a3cbca42b72920469880869d0561d18b7ea",
+    "runId": 51001110941,
+    "jobId": 157454189598,
+    "conclusion": "success",
+    "testsPassed": 2,
+    "testsTotal": 2,
+    "artifactId": 17521564365,
+    "artifactBytes": 3515529,
+    "downloadedArchiveSHA256": "714d53622beef9e5c28aae89748b256b2852cab2d1234d7ffec6358ff7fd9c27",
+    "independentlyVerifiedFileCount": 11,
+    "modelPairs": 3,
+    "uniqueWeightSHA256": "548a36f9c3f4ab8da56cd3b13badf23968bee207b396dad14d04b830e5f2ab2d",
+    "weightBytesPerScale": 1247368,
+    "sourceLock": "tools/cinematic-engine/realesrgan-source-lock.json",
+    "reviewScope": "actual upstream model source, graph structure, official release provenance and associated notices; internal feasibility review only",
+    "sourceLicenseNotice": "BSD-3-Clause",
+    "ncnnLicenseNotice": "MIT",
+    "crossPlatformIdenticalModelBytes": true,
+    "modelSourceReviewed": true,
+    "actualInference": false,
+    "distributionRightsReviewed": false,
+    "physicalQualityCertified": false,
+    "installerEligible": false,
+    "newOfflineVerifierCIPending": true
   }
 }

@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "model": "realesr-animevideov3",
+  "releaseRepository": "xinntao/Real-ESRGAN",
+  "releaseTag": "v0.2.5.0",
+  "releaseSourceCommit": "685d429c81888252bdb10f56c7754baededc3823",
+  "ncnnSourceCommit": "37026f49824c5cf84062e7c6a5dd71445dcf610f",
+  "reviewScope": "actual upstream model source, graph structure, official release provenance and associated notices; internal feasibility review only",
+  "archives": {
+    "ubuntu": {
+      "bytes": 46931474,
+      "sha256": "e5aa6eb131234b87c0c51f82b89390f5e3e642b7b70f2b9bbe95b6a285a40c96"
+    },
+    "windows": {
+      "bytes": 45474481,
+      "sha256": "abc02804e17982a3be33675e4d471e91ea374e65b70167abc09e31acb412802d"
+    }
+  },
+  "files": {
+    "MODEL-SOURCE-LICENSE.txt": {
+      "bytes": 1519,
+      "sha256": "4a699ec4863d96a91fc265948a0c90033f7e8735d515524dcf3444736406e0c2"
+    },
+    "MODEL-SOURCE-README.md": {
+      "bytes": 16248,
+      "sha256": "a5d36a1d6a34eeadc878dac4e67307cab3312e43906781122601ec313a286a68"
+    },
+    "MODEL-VIDEO-DOC.md": {
+      "bytes": 4695,
+      "sha256": "8e8aabd2574ace1a53488ab46d0fc22365a7ea1aa76e537e2174dac85a79da65"
+    },
+    "NCNN-LICENSE.txt": {
+      "bytes": 2228,
+      "sha256": "5abb941454de437b0e90d78dcb72e3688f74e14bcd4e24393273cb5cd0e9c937"
+    },
+    "NCNN-README.md": {
+      "bytes": 6052,
+      "sha256": "b7e6d9b329d057aba2dee56bf6fa8bdb7b79e90df959b39b92ed2873255f028b"
+    },
+    "realesr-animevideov3-x2.bin": {
+      "bytes": 1247368,
+      "sha256": "548a36f9c3f4ab8da56cd3b13badf23968bee207b396dad14d04b830e5f2ab2d"
+    },
+    "realesr-animevideov3-x2.param": {
+      "bytes": 3173,
+      "sha256": "b88ff4f00ebf019a7fdac17fdd45a7fd3665d37509efc5baf2e4da2e24420a04"
+    },
+    "realesr-animevideov3-x3.bin": {
+      "bytes": 1247368,
+      "sha256": "548a36f9c3f4ab8da56cd3b13badf23968bee207b396dad14d04b830e5f2ab2d"
+    },
+    "realesr-animevideov3-x3.param": {
+      "bytes": 3173,
+      "sha256": "d1a5755008791d09b57e3425fc9dd0bd26b00fdf79c606210bc0e693f8230881"
+    },
+    "realesr-animevideov3-x4.bin": {
+      "bytes": 1247368,
+      "sha256": "548a36f9c3f4ab8da56cd3b13badf23968bee207b396dad14d04b830e5f2ab2d"
+    },
+    "realesr-animevideov3-x4.param": {
+      "bytes": 3077,
+      "sha256": "850a248e7c14c27e5bd8cf7265113a9441036a7db63963bb8aa5169d788a435e"
+    }
+  },
+  "graphHeaders": {
+    "x2": [
+      41,
+      42
+    ],
+    "x3": [
+      41,
+      42
+    ],
+    "x4": [
+      40,
+      41
+    ]
+  },
+  "sourceLicenseNotice": "BSD-3-Clause",
+  "ncnnLicenseNotice": "MIT",
+  "sourceReviewComplete": true,
+  "actualInference": false,
+  "runtimeBundleVerified": false,
+  "distributionRightsReviewed": false,
+  "approved": false,
+  "installerEligible": false
+}
