@@ -50,14 +50,14 @@ def timestamps(path, timeout=1800):
 
 def frame_hashes(path, timeout=3600):
     out = _run([_tool("ffmpeg"), "-v", "error", "-xerror", "-nostdin", "-i", str(path), "-map", "0:v:0",
-                "-fps_mode", "passthrough", "-f", "framemd5", "-"], timeout)
+                "-vsync", "0", "-f", "framemd5", "-"], timeout)
     return [line.rsplit(",", 1)[1].strip() for line in out.decode("ascii").splitlines() if line and not line.startswith("#")]
 
 def _small_frames(path, size, filters, pix_fmt, frame_bytes, timeout):
     with tempfile.TemporaryDirectory(prefix="opsis-temporal-") as tmp:
         raw = Path(tmp) / "frames.raw"
         _run([_tool("ffmpeg"), "-v", "error", "-xerror", "-nostdin", "-i", str(path), "-map", "0:v:0",
-              "-fps_mode", "passthrough", "-vf", filters.format(w=size[0], h=size[1]), "-pix_fmt", pix_fmt,
+              "-vsync", "0", "-vf", filters.format(w=size[0], h=size[1]), "-pix_fmt", pix_fmt,
               "-f", "rawvideo", str(raw)], timeout)
         data = raw.read_bytes()
     if not data or len(data) % frame_bytes:

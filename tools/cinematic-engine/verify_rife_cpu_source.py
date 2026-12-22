@@ -114,7 +114,7 @@ def sequence_review(bundle,manifest,output):
         expr='+'.join(f'eq(n\\,{2*i+1})' for i in picks)
         raw=subprocess.check_output(['ffmpeg','-v','error','-xerror','-nostdin',
              '-threads','2','-i',str(media),'-vf','select='+expr,
-             '-fps_mode','passthrough','-pix_fmt','rgb24','-threads','1',
+             '-vsync','0','-pix_fmt','rgb24','-threads','1',
              '-f','rawvideo','pipe:1'],timeout=180)
         stride=w*h*3
         if len(raw)!=len(picks)*stride:raise ValueError('sample decode mismatch')

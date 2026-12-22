@@ -59,7 +59,7 @@ def build(media, report_path, output):
     tw, th = TILE
     vf = f'select={select},scale={tw}:{th}:force_original_aspect_ratio=decrease,pad={tw}:{th}:(ow-iw)/2:(oh-ih)/2'
     data = subprocess.run([tool, '-v', 'error', '-xerror', '-nostdin', '-threads', '2', '-filter_threads', '1',
-                           '-i', str(media), '-map', '0:v:0', '-vf', vf, '-fps_mode', 'passthrough',
+                           '-i', str(media), '-map', '0:v:0', '-vf', vf, '-vsync', '0',
                            '-an', '-sn', '-dn', '-frames:v', str(len(picks)), '-pix_fmt', 'rgb24',
                            '-threads', '1', '-f', 'rawvideo', 'pipe:1'], check=True, capture_output=True, timeout=600).stdout
     stride = tw * th * 3

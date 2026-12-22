@@ -164,14 +164,9 @@ class NaturalPhenomenon:
     def apply(self,bgr,t,duration):
         if bgr.shape!=(*self.mask.shape,3) or bgr.dtype!=np.uint8 or not math.isfinite(t) or not math.isfinite(duration) or duration<=0:raise ValueError('invalid phenomenon target')
         p=(t%duration/duration*self.cycles)%1
-        kind=self.kind
-        if kind in ('rain','snow'):
-            # Both fields() outputs are identically zero for precipitation.
-            # Composite only nonzero density pixels with the original transfer.
-            from precipitation import composite
-            return composite(bgr,self.mask,self.particles(p),self.opacity,kind)
-        rho,hot=self.fields(p);particles=self.particles(p)
+        rho,hot=self.fields(p);particles=self.particles(p);kind=self.kind
         if kind=='volcano':hot+=particles*.8
+        elif kind in ('rain','snow'):rho+=particles*(.28 if kind=='rain' else .85)
         else:rho+=particles*.65
         if kind=='lightning':
             # Two short flashes per authored cycle, zero at the seam.

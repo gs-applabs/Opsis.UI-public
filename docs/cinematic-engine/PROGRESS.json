@@ -5904,5 +5904,53 @@
     "requiredDirection": "distinct authored living worlds with independent animated elements and effects; editable source; interactive response where required; preserve existing content and engine",
     "finishedNewPacks": 0,
     "newMilestoneCredit": 0
+  },
+  "r5_rife_sequence_recovery": {
+    "originalRun": 50995474953,
+    "originalJob": 157435825015,
+    "artifactId": 17521144761,
+    "artifactBytes": 21638718,
+    "scope": "original CI failed only after sequence publication because Ubuntu 22.04 FFmpeg does not recognize fps_mode",
+    "actualPublishedMediaSHA256": "447c115786e41eb618f89f5416252d4ff410084bebfb1728f21909898c9f7ab6",
+    "nativeSourceFrames": 900,
+    "interpolatedFrames": 900,
+    "outputFrames": 1800,
+    "fps": 60,
+    "width": 640,
+    "height": 360,
+    "durationSeconds": 30,
+    "lastPair": [
+      899,
+      0
+    ],
+    "independentTemporalPending": true,
+    "physicalQualityCertified": false,
+    "installerEligible": false
+  },
+  "r5_precipitation_regression": {
+    "failedRun": 50996407565,
+    "scope": "exact parity test failed on Windows/Linux, one LSB difference observed in Linux snow case; revert active sparse path to exact prior dense implementation, retain regression tests and helper as experimental only",
+    "localMicrobenchmarkNotCertified": true,
+    "optimizedPathActive": false
+  },
+  "r5_alpine_gust_v2_uhd": {
+    "sourceHead": "476d2ec6ce41e3a84a88b4974359e0494db75aa9",
+    "runId": 50994379077,
+    "jobId": 157432233031,
+    "conclusion": "success",
+    "artifactId": 17520918496,
+    "artifactBytes": 33376737,
+    "mediaSHA256": "ce22383e94933514125a5039a36302391e2db6c4d962a3d1b74f871cd011f0d8",
+    "width": 3840,
+    "height": 2160,
+    "fps": 60,
+    "seconds": 30,
+    "decodedFrames": 1800,
+    "distinctFrames": 1799,
+    "uniqueSeconds": 30,
+    "temporalVerdict": "PASS",
+    "scope": "technical photoplate evidence only; owner explicitly rejected as final wallpaper approach",
+    "approved": false,
+    "installerEligible": false
   }
 }
