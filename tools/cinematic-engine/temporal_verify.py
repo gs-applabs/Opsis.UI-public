@@ -7,6 +7,11 @@ it is never visual approval, rights clearance or production admission.
 import argparse, hashlib, json, math, operator, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
+try:
+    import numpy as _np  # Optional acceleration; exact integer arithmetic.
+except ImportError:
+    _np = None
+
 THUMB = (160, 90)
 LIMITS = {
     "noMotionExcursion": 0.02,   # max MAE from frame 0 below this: a still image
@@ -73,6 +78,9 @@ def anchor_indices(mask_path, size=THUMB):
 def mae(a, b):
     if len(a) != len(b) or not a:
         raise VerificationError("frame size mismatch")
+    if _np is not None and isinstance(a, bytes) and isinstance(b, bytes):
+        delta = _np.subtract(_np.frombuffer(a, dtype=_np.uint8), _np.frombuffer(b, dtype=_np.uint8), dtype=_np.int16)
+        return int(_np.abs(delta).sum(dtype=_np.int64)) / len(a)
     return sum(map(abs, map(operator.sub, a, b))) / len(a)
 
 def _percentile(values, q):
@@ -89,7 +97,7 @@ def _offset_difference(frames, offset, samples=None):
     return sum(values) / len(values)
 
 def repeated_period(frames, hashes, fps, limits=LIMITS):
-    """Smallest period (>= 1 s, <= half the clip) at which content comes back, or None.
+    """Smallest exact period (>= 1 frame), or near period (>= 1 s), up to half the clip.
 
     Exact: every native-size frame hash repeats. Near: the scaled difference at offset P is a sharp
     local minimum against P +/- 0.5 s (survives lossy re-encoding when motion exceeds codec noise).
@@ -97,7 +105,7 @@ def repeated_period(frames, hashes, fps, limits=LIMITS):
     """
     n = len(frames)
     if len(set(hashes)) > 1:
-        for p in range(fps, n // 2 + 1):
+        for p in range(1, n // 2 + 1):
             if hashes[p] == hashes[0] and hashes[p:] == hashes[:-p]:
                 return {"frames": p, "seconds": p / fps, "kind": "exact"}
     delta = max(1, fps // 2)
@@ -114,6 +122,23 @@ def repeated_period(frames, hashes, fps, limits=LIMITS):
             neighbours = min(_offset_difference(frames, p - delta), _offset_difference(frames, p + delta))
             if full <= limits["repeatRatio"] * neighbours:
                 return {"frames": p, "seconds": p / fps, "kind": "near", "meanDifference": full, "neighbourDifference": neighbours}
+    return None
+
+def mirrored_period(hashes, fps):
+    """Detect exact whole-loop temporal reflection, including a rotated seam.
+
+    This is decoded-frame symmetry, not proof of how the source was authored.
+    A near-symmetric lossy clip still needs separate visual review.
+    """
+    n = len(hashes)
+    if n < 4 or len(set(hashes)) < 2:
+        return None
+    for axis, value in enumerate(hashes):
+        if value == hashes[0] and all(hashes[i] == hashes[(axis - i) % n] for i in range(n)):
+            fixed = sum((2 * i - axis) % n == 0 for i in range(n))
+            bound = (n + fixed) // 2
+            return {"kind": "exact-cyclic-reflection", "axisFrame": axis,
+                    "uniqueFrameUpperBound": bound, "uniqueSecondsUpperBound": bound / fps}
     return None
 
 def evaluate(frames, hashes, fps, anchors=None, size=THUMB, limits=LIMITS):
@@ -135,6 +160,10 @@ def evaluate(frames, hashes, fps, anchors=None, size=THUMB, limits=LIMITS):
         run = run + 1 if hashes[i] == hashes[i - 1] else 1
         longest = max(longest, run)
     repeat = repeated_period(frames, hashes, fps, limits) if excursion >= limits["noMotionExcursion"] else None
+    mirror = mirrored_period(hashes, fps) if excursion >= limits["noMotionExcursion"] else None
+    unique = repeat["seconds"] if repeat else n / fps
+    if mirror:
+        unique = min(unique, mirror["uniqueSecondsUpperBound"])
     result = {
         "decodedFrames": n, "distinctNativeFrames": len(set(hashes)),
         "adjacentMedian": median, "adjacentP99": p99, "adjacentMax": max(adjacent),
@@ -142,7 +171,7 @@ def evaluate(frames, hashes, fps, anchors=None, size=THUMB, limits=LIMITS):
         "jumps": jumps[:32], "jumpCount": len(jumps), "maxExcursionFromStart": excursion,
         "meanLumaFirst": luma[0], "meanLumaRange": max(luma) - min(luma), "maxLumaStep": max(steps),
         "longestIdenticalRunFrames": longest, "repeat": repeat,
-        "uniqueSeconds": repeat["seconds"] if repeat else n / fps,
+        "uniqueSeconds": unique, "mirrored": mirror,
     }
     failures = []
     if excursion < limits["noMotionExcursion"]: failures.append("NO_MOTION")
@@ -151,6 +180,7 @@ def evaluate(frames, hashes, fps, anchors=None, size=THUMB, limits=LIMITS):
     if max(steps) > limits["lumaStep"]: failures.append("LUMA_STEP")
     if longest > fps: failures.append("FROZEN_SEGMENT")
     if repeat: failures.append("REPEATED_SEGMENT")
+    if mirror: failures.append("MIRRORED_LOOP")
     if anchors is not None:
         reference = bytes(frames[0][i] for i in anchors)
         drift = max(mae(reference, bytes(f[i] for i in anchors)) for f in frames[1:])
@@ -179,6 +209,8 @@ def motion_field_period(spec, duration):
             "otherLayersPresent": not only}
 
 def analyze(path, width, height, fps, seconds, codec="vp9", anchor_mask=None, size=THUMB):
+    if any(type(x) is not int or x <= 0 for x in (width, height, fps, seconds)) or fps * seconds > 3600:
+        raise VerificationError("invalid expectation; at most 3600 frames")
     path = Path(path)
     if path.is_symlink() or not path.is_file():
         raise VerificationError("media must be a regular file")
@@ -203,9 +235,12 @@ def analyze(path, width, height, fps, seconds, codec="vp9", anchor_mask=None, si
     if not len(pts) == len(hashes) == len(frames):
         raise VerificationError(f"decoders disagree on frame count: {len(pts)}/{len(hashes)}/{len(frames)}")
     if len(hashes) != expected: failures.append("FRAME_COUNT")
+    if not pts or any(not math.isfinite(t) for t in pts):
+        raise VerificationError("missing or nonfinite timestamps")
     error = max(abs(t - i / fps) for i, t in enumerate(pts))
     if error > LIMITS["cadenceSeconds"] or any(b <= a for a, b in zip(pts, pts[1:])): failures.append("CADENCE")
-    if abs(float(info["format"]["duration"]) - seconds) > .02: failures.append("DURATION")
+    actual_duration = float(info["format"]["duration"])
+    if not math.isfinite(actual_duration) or abs(actual_duration - seconds) > .02: failures.append("DURATION")
     anchors = None if anchor_mask is None else anchor_indices(anchor_mask, size)
     metrics = evaluate(frames, hashes, fps, anchors, size)
     failures += metrics.pop("failures")
