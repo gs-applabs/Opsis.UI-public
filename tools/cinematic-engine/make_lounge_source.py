@@ -15,6 +15,9 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 PROFILES={'fhd':(1920,1080),'qhd':(2560,1440),'uhd':(3840,2160)}
+# Independent integer cycle counts retain rainfall cadence without repeating the
+# entire window every 7.5 seconds. The common authored period is the full clip.
+RAIN_PANES=((.429,.598,3,1519,214),(.609,.778,4,1520,212),(.789,.956,5,1521,214))
 
 def make(output,profile='uhd'):
     if profile not in PROFILES:raise ValueError('unknown source artwork profile')
@@ -104,9 +107,11 @@ def make(output,profile='uhd'):
     gd.ellipse((*xy((.08,.40)),*xy((.34,.73))),fill=(224,105,34,32))
     im=Image.alpha_composite(im.convert('RGBA'),glow.filter(ImageFilter.GaussianBlur(h*.055))).convert('RGB')
     # Mask excludes foreground furniture, stone and window framing.
-    rain=Image.new('L',(w,h));rd=ImageDraw.Draw(rain)
-    for left,right in ((.429,.598),(.609,.778),(.789,.956)):
+    rains=[]
+    for left,right,cycles,seed,count in RAIN_PANES:
+        rain=Image.new('L',(w,h));rd=ImageDraw.Draw(rain)
         rd.rectangle((*xy((left,.102)),*xy((right,.542))),fill=255)
+        rains.append((rain,cycles,seed,count))
     fire=Image.new('L',(w,h));fd=ImageDraw.Draw(fire)
     fd.rounded_rectangle((*xy((.112,.390)),*xy((.308,.604))),radius=round(h*.011),fill=255)
     fire=fire.filter(ImageFilter.GaussianBlur(h*.004))
@@ -117,10 +122,12 @@ def make(output,profile='uhd'):
             return {'path':name,'sha256':hashlib.sha256(path.read_bytes()).hexdigest(),
                     'license':'Project-original candidate; formal rights review pending',
                     'provenance':'GS App Labs R194 original procedural illustration and authored mask source'}
-        plate=save(im,'lounge.png');rain_ref=save(rain,'rain-mask.png');fire_ref=save(fire,'fire-mask.png')
-        spec={'plate':plate,'renderer_backend':'cpu','layers':[
-            {'mode':'natural_phenomenon','kind':'rain','mask':rain_ref,
-             'phenomenon':{'seed':1519,'cycles':4,'opacity':.55,'count':640,'wind':.19}},
+        plate=save(im,'lounge.png');fire_ref=save(fire,'fire-mask.png')
+        rain_layers=[{'mode':'natural_phenomenon','kind':'rain',
+                      'mask':save(mask,f'rain-mask-{i+1}.png'),
+                      'phenomenon':{'seed':seed,'cycles':cycles,'opacity':.55,'count':count,'wind':.19}}
+                     for i,(mask,cycles,seed,count) in enumerate(rains)]
+        spec={'plate':plate,'renderer_backend':'cpu','layers':[*rain_layers,
             {'mode':'combustion','mask':fire_ref,'reaction_model':'authored','style':'campfire',
              'fire_optics':'exact','seed':1519,'grid_shape':[12,16,16],'simulation_frames':48,'opacity':.8}],
              'approved':False,'installerEligible':False}
@@ -129,7 +136,9 @@ def make(output,profile='uhd'):
         receipt={'sceneId':'cinematic-15','profile':profile,'width':w,'height':h,
                  'intendedDurationSeconds':30,'intendedFPS':60,'recipeSHA256':hashlib.sha256(recipe.read_bytes()).hexdigest(),
                  'rightsReviewed':False,'approved':False,'productionEligible':False,'installerEligible':False,
-                 'artworkKind':'original procedural illustration; not photographic'}
+                 'artworkKind':'original procedural illustration; not photographic',
+                 'rainPaneCycles':[p[2] for p in RAIN_PANES],
+                 'rainPaneSeeds':[p[3] for p in RAIN_PANES]}
         (stage/'source-review.json').write_text(json.dumps(receipt,indent=2)+'\n',encoding='utf-8')
         require_new_paths((output,));stage.rename(output)
     return output/'lounge-review.json'
