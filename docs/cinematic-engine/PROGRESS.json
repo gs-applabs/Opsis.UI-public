@@ -6152,11 +6152,70 @@
       "localPackageBytes": 1402352,
       "localNodeSyntax": "PASS",
       "localBrowser": "BLOCKED by administrator policy for localhost and file URLs",
-      "nativeWebView2": "initial 2022 and 2025 failed; 2022 actual evidence all seven captures identical poster, ready=true active=false subscribed=false; accessibility/visibility diagnostic correction pending new run",
+      "nativeWebView2": "actual synthetic parent v1 WebView2 software-rendered PASS on Windows 2022 and 2025; installed desktop separate",
       "physicalGPUCertified": false,
       "approved": false,
       "installerEligible": false,
-      "originalLocalPackageFileHashesVerified": 8
+      "originalLocalPackageFileHashesVerified": 8,
+      "correctedSourceBlob": "2e805f8d4df33cf965ca0c195d285715eeab0ffb",
+      "webviewEvidence": {
+        "sourceHead": "aee8ed8c074689f6901f13616043bdd99a4f2645",
+        "runId": 51011713183,
+        "conclusion": "success",
+        "scope": "WebView2 software GPU with synthetic parent messages; actual captured pixels independently recomputed",
+        "windows2022": {
+          "jobId": 157497730318,
+          "artifactId": 17529002287,
+          "archiveSHA256": "a8ca2db2fdac29e9f5380fff3cdc3ece9232e57eeea0493f1ba5d0323e05a9ad",
+          "leftVsNeutral": 2601,
+          "rightVsNeutral": 1841,
+          "leftVsRight": 4442,
+          "timeVsNeutral": 56832,
+          "centerVsNeutral": 0,
+          "disabledVsNeutral": 0,
+          "loopVsNeutral": 0
+        },
+        "windows2025": {
+          "jobId": 157497730366,
+          "artifactId": 17527528221,
+          "archiveSHA256": "dd0fe9b78675f8bed0d8905dce6baf0e824f04287c133b158153b348330b625e",
+          "leftVsNeutral": 2719,
+          "rightVsNeutral": 1894,
+          "leftVsRight": 4611,
+          "timeVsNeutral": 56830,
+          "centerVsNeutral": 0,
+          "disabledVsNeutral": 0,
+          "loopVsNeutral": 0
+        },
+        "reducedMotion": true,
+        "restored": true,
+        "subscriptions": true,
+        "stopped": true,
+        "physicalGPUCertified": false,
+        "installedDesktopCertified": false
+      },
+      "packageOwnerRoundtrip": {
+        "sourceHead": "fadb5d84cbf7f46231c2b3cb41750d48b5c63dc3",
+        "hostSource": "62c07a03e22d534422be92674ee3e7bd2ab58f05",
+        "runId": 51013304191,
+        "jobId": 157494763616,
+        "artifactId": 17528960600,
+        "archiveSHA256": "1aca1bb53d4daa8e27068c11f298d7baef57928e88bb09fdc2cbaf0d4d46eb16",
+        "sourceSHA256": "76ed836d429629cd54cd21df91e8d1bed6462fba315911ff12c795260c3d4935",
+        "checksPassed": 12,
+        "filesVerified": 9,
+        "conclusion": "success",
+        "liveInstallerCertified": false
+      },
+      "intermediateCompileRegression": {
+        "runId": 51013304093,
+        "jobId": 157501189885,
+        "conclusion": "failure",
+        "cause": "nested second Program compiled by GlassSmoke project",
+        "fixSource": "52eb25f0762b57c7acd34713cbd2f0de4bbe0b1c",
+        "correctedRun": 51013990193,
+        "status": "pending"
+      }
     },
     "fhd": {
       "runId": 51005826901,
@@ -6215,7 +6274,8 @@
     "physicalQualityCertified": false,
     "approved": false,
     "installerEligible": false,
-    "newMilestoneCredit": 0
+    "newMilestoneCredit": 0,
+    "codecMatchedReview": "implemented separate exact prior artifact comparison; pending CI"
   },
   "r5_host_core_installer_reference": {
     "hostSource": "62c07a03e22d534422be92674ee3e7bd2ab58f05",

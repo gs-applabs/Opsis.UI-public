@@ -27,6 +27,8 @@ NON_RENDER=frozenset({
     'tools/cinematic-engine/test_reviewed_esrgan_model.py',
     'tools/cinematic-engine/realesrgan-source-lock.json',
     '.github/workflows/cinematic-esrgan-source-review.yml',
+    'tools/cinematic-engine/review_rife_codec_quality.py',
+    '.github/workflows/cinematic-rife-codec-quality.yml',
 })
 SHA=re.compile(r'[a-f0-9]{40}')
 
