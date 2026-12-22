@@ -6275,7 +6275,37 @@
     "approved": false,
     "installerEligible": false,
     "newMilestoneCredit": 0,
-    "codecMatchedReview": "implemented separate exact prior artifact comparison; pending CI"
+    "codecMatchedReview": {
+      "sourceHead": "8a49169fc0f05bb049fa2a73547ce2cf08ec6357",
+      "runId": 51017542406,
+      "jobId": 157509036589,
+      "conclusion": "success",
+      "artifactId": 17531380073,
+      "artifactBytes": 3004982,
+      "archiveSHA256": "16dce4ba4b9b5544ee444be6d88246248edf425bb0f315d8e327c0505e2c1802",
+      "reportSHA256": "b3178b50af8c717ff76b4c27c8e0234badaba557b9211232e8f32f193401d945",
+      "comparisonSHA256": "cd837b20351b27d849f60b0a16101ace3510fff7f6fe17a5e4af346f7b16e575",
+      "actualShotInspected": true,
+      "sourcePNGHashesVerified": 900,
+      "stagedNativePNGHashesVerified": 900,
+      "sampleCount": 30,
+      "codec": "VP9 yuv420p CRF23 60fps threads2",
+      "meanRifeVsUnencodedNativeMAE": 1.3967236240704854,
+      "meanLinearVsUnencodedNativeMAE": 1.4363015015920004,
+      "meanNativeCodecMAE": 1.3828700304031372,
+      "meanRifeVsDecodedNativeMAE": 0.3030271994570891,
+      "meanLinearVsDecodedNativeMAE": 0.3601040209333102,
+      "rifeBetterThanLinearSamples": 30,
+      "allThreeTemporalVerdicts": "PASS",
+      "decodedFramesEach": 1800,
+      "linearMediaSHA256": "e78fd5cde855e1a21895deee4b5830589b1784ae20d8dfb87f59bdac1fe81aaa",
+      "nativeMediaSHA256": "4220089a6418450a3593552a1776a635dfd8207ff095a8b7ebdb55992a66b933",
+      "scope": "hosted CPU, exact prior artifact, matched encoding settings; encoder binary equality not separately established; Rain Glass only",
+      "newInferencePerformed": false,
+      "physicalQualityCertified": false,
+      "physicalGPUCertified": false,
+      "newMilestoneCredit": 0
+    }
   },
   "r5_host_core_installer_reference": {
     "hostSource": "62c07a03e22d534422be92674ee3e7bd2ab58f05",
@@ -6338,8 +6368,29 @@
     "thresholdFrontRefinementMonotonic": false,
     "physicalValidation": false,
     "overturning": false,
-    "optionalBoreIntegrationPendingCI": true,
-    "newMilestoneCredit": 0
+    "optionalBoreIntegrationPendingCI": false,
+    "newMilestoneCredit": 0,
+    "hostedCI": {
+      "sourceHead": "ec7a082ca01202e73bda0499582c3b9e70ec5205",
+      "runId": 51019766244,
+      "testsPassedPerOS": 21,
+      "testsTotalPerOS": 21,
+      "linux": {
+        "jobId": 157516533894,
+        "artifactId": 17530856006,
+        "archiveSHA256": "795455ef6af435e89528814503408cfed674c00ed40e9e03fdf1aedea103c968",
+        "reportSHA256": "232cc3e83d8ed8f535c53bc982467da4a5dd161ada61b724115882d61247764c",
+        "conclusion": "success"
+      },
+      "windows": {
+        "jobId": 157516534744,
+        "artifactId": 17530886418,
+        "archiveSHA256": "a995d5c9005169fadbdbcb4278eeb4de558f56ea7adb9b89b239337543227eb9",
+        "reportSHA256": "4d5bba486f740d55390a69a96555ee6844cd8820bd34f00506cc85534979f0e5",
+        "conclusion": "success"
+      },
+      "scope": "exact artifact report independently checked; Linux report byte-identical to local; Windows numerical results agree to floating-point tolerance"
+    }
   },
   "r5_native_liquid_surface_audit": {
     "scope": "synthetic mesh unit fixtures and optional native baked-mesh integration, actual bake pending",
@@ -6358,6 +6409,7 @@
     "nativeBakePending": true,
     "physicalValidation": false,
     "overturningCertified": false,
-    "newMilestoneCredit": 0
+    "newMilestoneCredit": 0,
+    "nativeBakeRunId": 51020947995
   }
 }
