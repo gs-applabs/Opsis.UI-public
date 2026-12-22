@@ -6214,7 +6214,7 @@
         "cause": "nested second Program compiled by GlassSmoke project",
         "fixSource": "52eb25f0762b57c7acd34713cbd2f0de4bbe0b1c",
         "correctedRun": 51013990193,
-        "status": "pending"
+        "status": "corrected run 51013990193 both Windows WebView jobs success"
       }
     },
     "fhd": {
@@ -6296,6 +6296,49 @@
     "intro": "pass",
     "uninstall": "pass",
     "scope": "actual disposable Windows 2025 core installer, not specific cinematic package live migration or physical Windows acceptance",
+    "newMilestoneCredit": 0
+  },
+  "r5_shoreline_hll": {
+    "scope": "actual local CPU analytic Ritter dry-bed shallow-water benchmark, not experimental or overturning 3D fluid certification",
+    "baselineBlob": "2c73123aa6de2a4ea7c8808f7d87ec7c77453822",
+    "localExactTestedBlobs": {
+      "tools/cinematic-engine/shoreline.py": "f1460f6a625155b258c21f0abbe9fa0b9970f8ab",
+      "tools/cinematic-engine/shoreline_hll.py": "ce8d274f37111fa38d84465ba02f613b62606f4d",
+      "tools/cinematic-engine/review_ritter.py": "29479e1321f1c0c54f1e1358211bc6b9dcce38a1",
+      "tools/cinematic-engine/test_shoreline_hll.py": "798b9ddb1d9b2ac2001052d13fb45734aa4099be"
+    },
+    "reportSHA256": "232cc3e83d8ed8f535c53bc982467da4a5dd161ada61b724115882d61247764c",
+    "tests": {
+      "passed": 5,
+      "total": 5
+    },
+    "cellsX": [
+      64,
+      128,
+      256
+    ],
+    "commonCFLTarget": 0.19,
+    "depthMAEReduction": [
+      0.27916370949935243,
+      0.3384386519952063,
+      0.3715159429705964
+    ],
+    "dischargeMAEReduction": [
+      0.2010159654879402,
+      0.2770353884420568,
+      0.3129661433500963
+    ],
+    "thresholdFrontErrorReduction": [
+      0.6800330747073235,
+      0.46373539995708124,
+      0.45635555933567673
+    ],
+    "maxMassError": 3.552713678800501e-15,
+    "maxEnergyRise": 0,
+    "thresholdFrontRefinementMonotonic": false,
+    "physicalValidation": false,
+    "overturning": false,
+    "optionalBoreIntegrationPendingCI": true,
     "newMilestoneCredit": 0
   }
 }

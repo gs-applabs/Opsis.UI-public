@@ -23,7 +23,8 @@ def wet_energy(q, bed, dx, dz, g):
     return float(np.sum(.5*h*np.sum(v*v, axis=-1) + .5*g*h*h + g*h*bed)*dx*dz)
 
 
-def advance_shoreline(q, bed, dx, dz, dt, g=9.81):
+def advance_shoreline(q, bed, dx, dz, dt, g=9.81, *, flux_scheme="rusanov"):
+    if flux_scheme not in ("rusanov","hll"):raise ValueError("unsupported shoreline flux")
     q, bed = np.asarray(q, float), np.asarray(bed, float)
     if (q.ndim != 3 or q.shape[-1] != 3 or not 8 <= min(q.shape[:2]) <= max(q.shape[:2]) <= 256
         or bed.shape != q.shape[:2] or not np.isfinite(q).all() or not np.isfinite(bed).all()
@@ -32,7 +33,7 @@ def advance_shoreline(q, bed, dx, dz, dt, g=9.81):
     if np.any(np.abs(q[..., 1:][q[..., 0] <= DRY]) > DRY):
         raise ValueError('nonzero dry-cell momentum')
     sx, sz = wet_speeds(q, g)
-    if dt*(sx.max()/dx + sz.max()/dz) > .4 + 1e-12:
+    if dt*(sx.max()/dx + sz.max()/dz) > (.2 if flux_scheme=="hll" else .4) + 1e-12:
         raise ValueError('shoreline CFL exceeded')
     h = q[..., 0]
     v = velocities(q)
@@ -48,7 +49,10 @@ def advance_shoreline(q, bed, dx, dz, dt, g=9.81):
         fl[..., component] += .5*g*hl*hl
         fr[..., component] += .5*g*hr*hr
         speed = np.maximum(np.abs(lv)+np.sqrt(g*hl), np.abs(rvel)+np.sqrt(g*hr))
-        f = .5*(fl+fr-speed[..., None]*(right-left))
+        if flux_scheme=="hll":
+            from shoreline_hll import flux
+            f=flux(left,right,fl,fr,lv,rvel,g,DRY)
+        else:f = .5*(fl+fr-speed[..., None]*(right-left))
         lc, rc = f.copy(), f.copy()
         lc[..., component] += .5*g*(h*h-hl*hl)
         rc[..., component] += .5*g*(rh*rh-hr*hr)
