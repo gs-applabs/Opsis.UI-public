@@ -1,3 +1,4 @@
+param([ValidateSet('all','cpu','amd')][string]$Scope = 'all')
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 Set-Location $root
@@ -7,7 +8,7 @@ New-Item -ItemType Directory -Path $out -Force | Out-Null
 $zip = Join-Path $root "OPSIS-MEGA-QA-RESULTS-$stamp.zip"
 $exitCode = 1
 try {
-    try {
+    if ($Scope -ne 'cpu') { try {
         $os = Get-CimInstance Win32_OperatingSystem
         $cards = @(Get-CimInstance Win32_VideoController | ForEach-Object {
             $pci = ''; if ($_.PNPDeviceID -match 'VEN_([0-9A-Fa-f]{4})&DEV_([0-9A-Fa-f]{4})') { $pci = ($Matches[1] + ':' + $Matches[2]).ToLowerInvariant() }
@@ -15,7 +16,7 @@ try {
         })
         [ordered]@{ os=$os.Caption; build=$os.BuildNumber; totalRAMBytes=([long]$os.TotalVisibleMemorySize*1024); freeRAMBytes=([long]$os.FreePhysicalMemory*1024); adapters=$cards } |
           ConvertTo-Json -Depth 5 | Out-File (Join-Path $out 'windows-inventory.json') -Encoding utf8
-    } catch { 'Windows inventory unavailable' | Out-File (Join-Path $out 'inventory-warning.txt') }
+    } catch { 'Windows inventory unavailable' | Out-File (Join-Path $out 'inventory-warning.txt') } }
     $candidates = @()
     $py = Get-Command py.exe -ErrorAction SilentlyContinue
     if ($py) {
@@ -53,7 +54,7 @@ try {
     if ($valid.Count -eq 0) { throw 'BLOCKED: Python bootstrap failed; see bootstrap logs.' }
     $env:OPSIS_QA_PYTHONS = ($valid -join [IO.Path]::PathSeparator)
     $runner = Join-Path $PSScriptRoot 'qa.py'
-    & $valid[0] -u $runner --out $out
+    & $valid[0] -u $runner --out $out --scope $Scope
     $exitCode = $LASTEXITCODE
 } catch {
     $_.Exception.Message | Out-File (Join-Path $out 'launcher-error.txt') -Encoding utf8

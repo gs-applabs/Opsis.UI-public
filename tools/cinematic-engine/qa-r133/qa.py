@@ -41,12 +41,15 @@ def ffmpeg_paths():
         if (p/'ffmpeg.exe').is_file() and (p/'ffprobe.exe').is_file():
             os.environ['PATH']=str(p)+os.pathsep+os.environ.get('PATH','');return
 
-def orchestrate(out,quick=False):
+def orchestrate(out,quick=False,scope='all'):
+    if scope not in ('all','cpu','amd'):raise ValueError('invalid QA scope')
+    if scope=='amd' and os.environ.get('OPSIS_CPU_ONLY')=='1':raise ValueError('AMD QA cannot override CPU-only guard')
+    cpu=scope!='amd';amd=scope!='cpu'
     out.mkdir(parents=True,exist_ok=True)
     source=validate_sources()
     work=ROOT/'QA-WORK'/out.name;work.mkdir(parents=True,exist_ok=False)
     media=work/'media';media.mkdir()
-    report={'schema':1,'baseline':source['baseline'],'run':out.name,'approved':False,'installerEligible':False,'jobs':[],'scope':'physical hardware and diagnostic QA, not release approval'}
+    report={'schema':1,'baseline':source['baseline'],'run':out.name,'approved':False,'installerEligible':False,'jobs':[],'scope':'physical hardware and diagnostic QA, not release approval','executionScope':scope,'scopeExclusionsAreNotPasses':True}
     def persist():write(out/'summary.json',report)
     def mark(name,status,detail):
         report['jobs'].append(dict(name=name,status=status,detail=detail));persist()
@@ -90,17 +93,21 @@ def orchestrate(out,quick=False):
         run('core-versions',[core,'-c','import sys,numpy,cv2,scipy,PIL,wgpu,trimesh;print(sys.version);print(numpy.__version__,cv2.__version__,scipy.__version__,PIL.__version__,wgpu.__version__,trimesh.__version__)'],60,True)
         tests=['test_r117_modern_limits','test_r124_sd_cpp','test_r125_detail','test_r126_denoise','test_r127_reuse','test_r128_cache','test_r129_policy','test_r131_motion_fields','test_r132_motion_layer','test_r132_plate_motion','test_r35_composite','test_r134_temporal','test_r134_qa','test_r134_motion_period']
         for t in tests:
+            if not cpu:mark(t,'NOT_RUN','scope: AMD only');continue
             if (ENGINE/(t+'.py')).is_file():run(t,[core,'-m','unittest','-v',t],300,True)
             else:mark(t,'BLOCKED','test source missing')
         # Separate processes; failures do not skip subsequent jobs.
         for job,timeout in [('compute',180),('vulkan',600),('vulkan4k',900),('amf',1800)]:
+            if not amd:mark(job,'NOT_RUN','scope: CPU only');continue
             if quick and job in ('vulkan4k','amf'):mark(job,'NOT_RUN','quick mode');continue
             run(job,[core,HERE/'workers.py',job,out,media],timeout,False)
         for job in ('realesrgan','rife','sd'):
+            if not amd:mark(job,'NOT_RUN','scope: CPU only');continue
             if quick:mark(job,'NOT_RUN','quick mode')
             else:run(job,[core,HERE/'workers.py',job,out,media],2000)
         for w,d in [(1920,30),(1920,60),(3840,30),(3840,60)]:
             name=f'plate-{w}-{d}'
+            if not cpu:mark(name,'NOT_RUN','scope: AMD only');continue
             if quick:mark(name,'NOT_RUN','quick mode');continue
             run(name,[core,HERE/'workers.py',name,out,media],7200 if w==3840 else 3600,True)
     # Try existing native ROCm PyTorch environments without changing drivers.
@@ -108,11 +115,11 @@ def orchestrate(out,quick=False):
     def why():
         r=report['jobs'][-1];d=r['detail']
         ai_reasons.append(r['name']+': '+str(d.get('reason') or d.get('error') or r['status']) if isinstance(d,dict) else r['name']+': '+str(d))
-    for j,p in enumerate(pys):
+    for j,p in enumerate(pys) if amd else []:
         if run(f'rocm-native-{j}',[p,HERE/'ai_worker.py','probe',out/f'rocm-native-{j}.json',media,work],180)=='PASS':
             ai=('native',p);break
         why()
-    if ai is None and os.name=='nt' and shutil.which('wsl.exe'):
+    if amd and ai is None and os.name=='nt' and shutil.which('wsl.exe'):
         def wp(d,p):
             return subprocess.check_output(['wsl.exe','-d',d,'--exec','wslpath','-a','-u',str(p)],text=True,timeout=30).strip()
         distros=[]
@@ -143,15 +150,19 @@ def orchestrate(out,quick=False):
             except subprocess.TimeoutExpired:mark(f'wsl-distro-{j}','BLOCKED',{'reason':'WSL_PATH_TIMEOUT: distribution did not answer'});why()
             except Exception as e:mark(f'wsl-distro-{j}','BLOCKED',{'reason':'WSL_ERROR: '+str(e)[:400]});why()
     if not core:
-        for name in ('compute','vulkan','vulkan4k','amf','realesrgan','rife','sd','plate-1920-30','plate-1920-60','plate-3840-30','plate-3840-60'):mark(name,'BLOCKED','No compatible core environment')
-    if ai is None:mark('wan-inference','BLOCKED',{'reason':'No existing ROCm PyTorch runtime passed an actual GPU operation; no driver/WSL installation','probes':ai_reasons})
+        for name in ('compute','vulkan','vulkan4k','amf','realesrgan','rife','sd','plate-1920-30','plate-1920-60','plate-3840-30','plate-3840-60'):
+            included=cpu if name.startswith('plate-') else amd
+            mark(name,'BLOCKED' if included else 'NOT_RUN','No compatible core environment' if included else 'scope: excluded')
+    if not amd:mark('wan-inference','NOT_RUN','scope: CPU only')
+    elif ai is None:mark('wan-inference','BLOCKED',{'reason':'No existing ROCm PyTorch runtime passed an actual GPU operation; no driver/WSL installation','probes':ai_reasons})
     elif quick:mark('wan-inference','NOT_RUN','quick mode')
     elif ai[0]=='native':run('wan-inference',[ai[1],HERE/'ai_worker.py','wan',out,media,work],10800)
     else:
         _,prefix,script,o,m,w,py=ai
         run('wan-inference',prefix+['10800s','env','LD_LIBRARY_PATH=/opt/rocm/lib',py,'-u',script,'wan',o,m,w],10900)
-    mark('hummingbird-i2v','BLOCKED','No independently reviewed compatible Hummingbird runtime/checkpoint bundle included; Wan is separate T2V test')
-    if ai is None:mark('ltx-i2v','BLOCKED','No verified ROCm GPU runtime')
+    mark('hummingbird-i2v','BLOCKED' if amd else 'NOT_RUN','No independently reviewed compatible Hummingbird runtime/checkpoint bundle included; Wan is separate T2V test' if amd else 'scope: CPU only')
+    if not amd:mark('ltx-i2v','NOT_RUN','scope: CPU only')
+    elif ai is None:mark('ltx-i2v','BLOCKED','No verified ROCm GPU runtime')
     elif quick:mark('ltx-i2v','NOT_RUN','quick mode')
     elif ai[0]=='native':run('ltx-i2v',[ai[1],HERE/'ai_worker.py','ltx',out,media,work],7200)
     else:
@@ -184,11 +195,13 @@ def orchestrate(out,quick=False):
             else:s=p.read_text(encoding='utf-8',errors='replace')
             p.write_text(s.replace(str(Path.home()),'<USER_HOME>'),encoding='utf-8')
         except OSError:pass
-    return 0 if all(j['status']=='PASS' for j in report['jobs']) else 2
+    # A deliberate scope exclusion is never a PASS, but must not fail the selected scope.
+    selected=[j for j in report['jobs'] if not (j['status']=='NOT_RUN' and isinstance(j['detail'],str) and j['detail'].startswith('scope:'))]
+    return 0 if selected and all(j['status']=='PASS' for j in selected) else 2
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('--out',type=Path,required=True);p.add_argument('--quick',action='store_true');a=p.parse_args()
-    try:sys.exit(orchestrate(a.out.resolve(),a.quick))
+    p=argparse.ArgumentParser();p.add_argument('--out',type=Path,required=True);p.add_argument('--quick',action='store_true');p.add_argument('--scope',choices=('all','cpu','amd'),default='all');a=p.parse_args()
+    try:sys.exit(orchestrate(a.out.resolve(),a.quick,a.scope))
     except Exception as e:
         a.out.mkdir(parents=True,exist_ok=True)
         write(a.out/'fatal.json',dict(error=str(e),approved=False))

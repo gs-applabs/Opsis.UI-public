@@ -139,5 +139,56 @@ class HostContractTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "digest"):
             validate_sources(current, {x["path"]: b"changed host" for x in current["files"]})
 
+
+class ScopeTests(unittest.TestCase):
+    def execute_scope(self,scope):
+        calls=[]
+        def bounded(cmd,cwd,log,timeout,cpu_only=False):
+            calls.append((list(cmd),cpu_only))
+            Path(log).write_text('ok')
+            return subprocess.CompletedProcess(cmd,0,'ok','')
+        with tempfile.TemporaryDirectory() as tmp, mock.patch('builtins.print'), \
+             mock.patch.multiple(qa,ROOT=Path(tmp),bounded=bounded,validate_sources=lambda:{'baseline':'test'},
+                                 python_ok=lambda p:True,candidates=lambda:[sys.executable],ffmpeg_paths=lambda:None), \
+             mock.patch.object(qa.preflight,'gather',return_value=facts()), \
+             mock.patch.dict(os.environ,{'OPSIS_CPU_ONLY':'0'}):
+            out=Path(tmp)/'results'
+            code=qa.orchestrate(out,scope=scope)
+            return code,json.loads((out/'summary.json').read_text()),calls
+
+    def test_cpu_excludes_every_hardware_worker(self):
+        code,report,calls=self.execute_scope('cpu')
+        self.assertEqual(code,0)
+        self.assertEqual(report['executionScope'],'cpu')
+        self.assertFalse(any('ai_worker.py' in ' '.join(cmd) for cmd,_ in calls))
+        self.assertTrue(all(cpu for _,cpu in calls))
+        names={j['name']:j for j in report['jobs']}
+        for job in ('compute','vulkan','vulkan4k','amf','realesrgan','rife','sd','wan-inference','ltx-i2v','hummingbird-i2v'):
+            self.assertEqual(names[job]['status'],'NOT_RUN')
+        for job in ('plate-1920-30','plate-1920-60','plate-3840-30','plate-3840-60'):
+            self.assertEqual(names[job]['status'],'PASS')
+
+    def test_amd_skips_cpu_fixture_and_unit_replays(self):
+        _,report,calls=self.execute_scope('amd')
+        names={j['name']:j for j in report['jobs']}
+        self.assertEqual(report['executionScope'],'amd')
+        self.assertEqual(names['compute']['status'],'PASS')
+        self.assertEqual(names['plate-3840-60']['status'],'NOT_RUN')
+        self.assertFalse(any(' -m unittest ' in ' '+' '.join(cmd)+' ' for cmd,_ in calls))
+        self.assertFalse(any(' plate-' in ' '.join(cmd) for cmd,_ in calls))
+
+    def test_amd_never_overrides_cpu_only_guard(self):
+        with mock.patch.dict(os.environ,{'OPSIS_CPU_ONLY':'1'}):
+            with self.assertRaisesRegex(ValueError,'CPU-only'):qa.orchestrate(Path('unused'),scope='amd')
+
+    def test_read_only_bundle_preflight_reports_absence(self):
+        import bundle_preflight
+        from workers import Blocked
+        with mock.patch.object(bundle_preflight,'reviewed_bundle',side_effect=Blocked('not present')):
+            doc=bundle_preflight.run()
+        self.assertEqual([x['status'] for x in doc['jobs']],['BLOCKED']*4)
+        self.assertFalse(doc['actualInference'])
+        self.assertFalse(doc['physicalGPUCertified'])
+
 if __name__ == "__main__":
     unittest.main()

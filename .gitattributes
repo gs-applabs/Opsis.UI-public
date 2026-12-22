@@ -24,6 +24,7 @@
 /tools/cinematic-engine/qa-r133/wsl_prepare.py -text
 /tools/cinematic-engine/qa-r133/qa_policy.py -text
 /tools/cinematic-engine/qa-r133/preflight.py -text
+/tools/cinematic-engine/qa-r133/bundle_preflight.py -text
 /tools/cinematic-engine/temporal_verify.py -text
 /tools/cinematic-engine/resource_guard.py -text
 

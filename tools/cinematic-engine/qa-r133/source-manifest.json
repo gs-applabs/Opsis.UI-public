@@ -4,8 +4,8 @@
   "qaSource": "f114abcbd9494e45f5f40bde31b3e289b150b886",
   "files": {
     "START-OPSIS-MEGA-QA.bat": "5e56f6735fee4dddfcee9828f7739a9dd62a9a47",
-    "tools/cinematic-engine/qa-r133/Start-QA.ps1": "b6aaa029c2331f4fa3c4b89421ac3ab69536bcb5",
-    "tools/cinematic-engine/qa-r133/qa.py": "c5298245d4989728c76468dbe66f12d96c8f77bb",
+    "tools/cinematic-engine/qa-r133/Start-QA.ps1": "57dc774ac31fbff20ede3b9519cf2d90654f87ea",
+    "tools/cinematic-engine/qa-r133/qa.py": "20054fb2457c23018a1f93d11996de01f250c234",
     "tools/cinematic-engine/qa-r133/workers.py": "26dc8e0b246720fa103a135c06f7938139ab126f",
     "tools/cinematic-engine/qa-r133/ai_worker.py": "d711003b8094ed19b5b00fdf277e97441dda7fc2",
     "tools/cinematic-engine/plate.py": "c3026d5fea58de9321067a65482b648cd9e04311",
@@ -27,8 +27,9 @@
     "tools/cinematic-engine/qa-r133/preflight.py": "1e87f061230423f9b89f031ce0dabdefbdd50ef2",
     "tools/cinematic-engine/temporal_verify.py": "2d89e56bf2d327bea97a04f6075a6ef24650089f",
     "tools/cinematic-engine/resource_guard.py": "5bcb47d725158b13640aba062ed941c96522876a",
-    "tools/cinematic-engine/rain_glass.py": "fa0eb616ae81c8288b91deeef04503adcb96dad8"
+    "tools/cinematic-engine/rain_glass.py": "fa0eb616ae81c8288b91deeef04503adcb96dad8",
+    "tools/cinematic-engine/qa-r133/bundle_preflight.py": "8a6190d4a8f62a466912b1f87d3ba706cc412d7c"
   },
-  "reconciledFrom": "0b9141e196fe3ba0ea575fa07c3d8b70016715b2",
+  "reconciledFrom": "aee8ed8c074689f6901f13616043bdd99a4f2645",
   "originalManifest": "source-manifest.r133-original.json"
 }
