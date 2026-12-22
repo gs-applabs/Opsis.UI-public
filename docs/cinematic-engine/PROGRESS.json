@@ -6123,6 +6123,23 @@
     "fullRenderStatus": "pending-at-record",
     "interactiveHostCertified": false,
     "approved": false,
-    "installerEligible": false
+    "installerEligible": false,
+    "uhd": {
+      "runId": 51005826901,
+      "jobId": 157469703984,
+      "artifactId": 17525566738,
+      "artifactBytes": 14906191,
+      "mediaSHA256": "ad8a3f510007223eba7b48284430ec9db36cb9154c1645fb3e009672497f7cdd",
+      "width": 3840,
+      "height": 2160,
+      "fps": 60,
+      "seconds": 30,
+      "decodedFrames": 1800,
+      "distinctFrames": 1800,
+      "technicalVerdict": "PASS",
+      "focusedTests": 6,
+      "approved": false,
+      "installerEligible": false
+    }
   }
 }

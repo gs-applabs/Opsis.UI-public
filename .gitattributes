@@ -7,6 +7,7 @@
 /tools/cinematic-engine/qa-r133/workers.py -text
 /tools/cinematic-engine/qa-r133/ai_worker.py -text
 /tools/cinematic-engine/plate.py -text
+/tools/cinematic-engine/rain_glass.py -text
 /tools/cinematic-engine/motion_fields.py -text
 /tools/cinematic-engine/motion_layer.py -text
 /tools/cinematic-engine/vulkan_composite.py -text
