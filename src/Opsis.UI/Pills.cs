@@ -54,7 +54,7 @@ public class Badge : Control, IScaledControl
         var t = OpsisTheme.Current;
         var g = e.Graphics;
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        g.Clear(FlatDraw.Backdrop(this));
+        FlatDraw.ClearBackdrop(g, this);
         var s = ScaleFactor;
         var rect = new Rectangle(0, 0, Width - 1, Height - 1);
         var c = KindColor(t);
@@ -106,7 +106,7 @@ public class PulsingDot : Control, IScaledControl
     {
         var g = e.Graphics;
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        g.Clear(FlatDraw.Backdrop(this));
+        FlatDraw.ClearBackdrop(g, this);
         var color = tint ?? OpsisTokens.Warning(OpsisTheme.Current);
         var baseD = Math.Min(Width, Height) / 1.35f - 2;
         var d = baseD * ScaleOf(pulse.Value);
@@ -170,7 +170,7 @@ public class FlatProgress : Control, IScaledControl
         var t = OpsisTheme.Current;
         var g = e.Graphics;
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        g.Clear(FlatDraw.Backdrop(this));
+        FlatDraw.ClearBackdrop(g, this);
         var track = new Rectangle(0, 0, Width - 1, Height - 1);
         using var tp = FlatDraw.Rounded(track, track.Height / 2);
         using (var b = new SolidBrush(OpsisTokens.HighContrast ? t.Background : t.Border)) g.FillPath(b, tp);
@@ -328,7 +328,7 @@ public class PillNav : Control, IScaledControl
         var g = e.Graphics;
         var s = ScaleFactor;
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        g.Clear(FlatDraw.Backdrop(this));
+        FlatDraw.ClearBackdrop(g, this);
         var radius = FlatDraw.Radius(OpsisTokens.Px(OpsisTokens.RadiusControl, s), s);
         var tabSelect = FlatDraw.Blend(t.Surface, t.Accent, t.IsDark ? 0.18 : 0.12);
         var hc = OpsisTokens.HighContrast;

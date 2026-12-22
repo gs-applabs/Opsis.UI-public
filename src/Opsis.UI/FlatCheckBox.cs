@@ -65,7 +65,7 @@ public class FlatCheckBox : CheckBox, IScaledControl
         var t = OpsisTheme.Current;
         var g = e.Graphics;
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        g.Clear(FlatDraw.Backdrop(this));
+        FlatDraw.ClearBackdrop(g, this);
 
         var box = BoxBounds;
         var size = box.Width;

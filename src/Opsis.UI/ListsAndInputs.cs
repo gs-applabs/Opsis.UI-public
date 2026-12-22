@@ -110,7 +110,7 @@ public class FlatScrollBar : Control, IScaledControl
     {
         var g = e.Graphics;
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        g.Clear(FlatDraw.Backdrop(this));
+        FlatDraw.ClearBackdrop(g, this);
         if (!CanScroll) return;
         var m = OpsisTokens.Px(3, ScaleFactor);
         var thumb = Rectangle.Inflate(ThumbBounds, vertical ? -m : 0, vertical ? 0 : -m);
@@ -244,7 +244,7 @@ public class FlatList : Control, IScaledControl
         var g = e.Graphics;
         var s = ScaleFactor;
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        g.Clear(FlatDraw.Backdrop(this));
+        FlatDraw.ClearBackdrop(g, this);
         var rtl = RightToLeft == RightToLeft.Yes;
         var rowH = RowHeight;
         var width = Width - (bar.Visible ? bar.Width : 0);
@@ -349,7 +349,7 @@ public class FlatTextBox : Control, IScaledControl
         var t = OpsisTheme.Current;
         var g = e.Graphics;
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        g.Clear(FlatDraw.Backdrop(this));
+        FlatDraw.ClearBackdrop(g, this);
         var r = new Rectangle(0, 0, Width - 1, Height - 1);
         using var path = FlatDraw.Rounded(r, FlatDraw.Radius(OpsisTokens.Px(OpsisTokens.RadiusControl, ScaleFactor), ScaleFactor));
         var back = inner.ReadOnly ? t.Surface : t.Background;

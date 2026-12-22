@@ -163,7 +163,7 @@ public class HoverCard : Panel, IScaledControl
         var g = e.Graphics;
         var s = ScaleFactor;
         var hc = OpsisTokens.HighContrast;
-        g.Clear(FlatDraw.Backdrop(this));
+        FlatDraw.ClearBackdrop(g, this);
         g.SmoothingMode = SmoothingMode.AntiAlias;
 
         var body = BodyBounds;

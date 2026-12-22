@@ -125,7 +125,7 @@ public class GlyphIcon : Control, IScaledControl
 
     protected override void OnPaint(PaintEventArgs e)
     {
-        e.Graphics.Clear(FlatDraw.Backdrop(this));
+        FlatDraw.ClearBackdrop(e.Graphics, this);
         Glyphs.Draw(e.Graphics, kind, ClientRectangle, tint ?? OpsisTheme.Current.Accent);
     }
 }

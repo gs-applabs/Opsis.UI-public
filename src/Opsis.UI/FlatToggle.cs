@@ -86,7 +86,7 @@ public class FlatToggle : FlatCheckBox
         var t = OpsisTheme.Current;
         var g = e.Graphics;
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        g.Clear(FlatDraw.Backdrop(this));
+        FlatDraw.ClearBackdrop(g, this);
         var rtl = RightToLeft == RightToLeft.Yes;
         var sw = SwitchBounds;
 

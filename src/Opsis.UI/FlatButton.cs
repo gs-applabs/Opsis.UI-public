@@ -88,7 +88,7 @@ public class FlatButton : Button, IScaledControl
         var t = OpsisTheme.Current;
         var g = e.Graphics;
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        g.Clear(FlatDraw.Backdrop(this));
+        FlatDraw.ClearBackdrop(g, this);
 
         var rect = new Rectangle(0, 0, Width - 1, Height - 1);
         using var path = FlatDraw.Rounded(rect, Math.Min(Height / 2, FlatDraw.Radius(Height / 2, ScaleFactor)));

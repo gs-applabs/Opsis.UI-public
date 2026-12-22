@@ -78,8 +78,24 @@ public static class FlatDraw
     public static Color Blend(Color a, Color b, double t) => Color.FromArgb(
         (int)(a.R + (b.R - a.R) * t), (int)(a.G + (b.G - a.G) * t), (int)(a.B + (b.B - a.B) * t));
 
-    /// <summary>The colour behind a control: its parent's BackColor, else the theme background. Clear() with it, never an antialiased fill (that leaves a faint edge line).</summary>
-    public static Color Backdrop(Control c) => c.Parent?.BackColor is { A: 255 } back ? back : OpsisTheme.Current.Background;
+    /// <summary>The colour behind a control: the BackColor of the nearest ancestor that has an opaque one, else the theme background.</summary>
+    public static Color Backdrop(Control c)
+    {
+        for (var p = c.Parent; p is not null; p = p.Parent)
+            if (p.BackColor.A == 255) return p.BackColor;
+        return OpsisTheme.Current.Background;
+    }
+
+    /// <summary>
+    /// Starts a control's paint with what is behind it. Under a transparent parent it lets the parent paint (gradient, glass, an ancestor's colour);
+    /// otherwise, and without visual styles, it clears with <see cref="Backdrop"/>. Never an antialiased fill (that leaves a faint edge line).
+    /// </summary>
+    internal static void ClearBackdrop(Graphics g, Control c)
+    {
+        g.Clear(Backdrop(c));
+        if (c.Parent is { BackColor.A: < 255 } && Application.RenderWithVisualStyles)
+            ButtonRenderer.DrawParentBackground(g, c.ClientRectangle, c);
+    }
 }
 
 /// <summary>Gives the controls of the library one place to ask for the DPI factor, so tests can pretend 150 % / 200 %.</summary>
