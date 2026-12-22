@@ -8,7 +8,7 @@
     "tools/cinematic-engine/qa-r133/qa.py": "c5298245d4989728c76468dbe66f12d96c8f77bb",
     "tools/cinematic-engine/qa-r133/workers.py": "26dc8e0b246720fa103a135c06f7938139ab126f",
     "tools/cinematic-engine/qa-r133/ai_worker.py": "d711003b8094ed19b5b00fdf277e97441dda7fc2",
-    "tools/cinematic-engine/plate.py": "f4e5fe019e431b9aee38f0c5542ef1e517c914b5",
+    "tools/cinematic-engine/plate.py": "c3026d5fea58de9321067a65482b648cd9e04311",
     "tools/cinematic-engine/motion_fields.py": "11970840054bce845443f85e55eed8afba0b704b",
     "tools/cinematic-engine/motion_layer.py": "98cf42ef957cec6d47af70b7a625f889b1c0d20d",
     "tools/cinematic-engine/vulkan_composite.py": "56e8dfe1d04974c8bcd19a492a4e0d245d773c00",
@@ -26,8 +26,9 @@
     "tools/cinematic-engine/qa-r133/qa_policy.py": "d4077ecdf65d41768d70018af3a4a088b54cef12",
     "tools/cinematic-engine/qa-r133/preflight.py": "1e87f061230423f9b89f031ce0dabdefbdd50ef2",
     "tools/cinematic-engine/temporal_verify.py": "2d89e56bf2d327bea97a04f6075a6ef24650089f",
-    "tools/cinematic-engine/resource_guard.py": "5bcb47d725158b13640aba062ed941c96522876a"
+    "tools/cinematic-engine/resource_guard.py": "5bcb47d725158b13640aba062ed941c96522876a",
+    "tools/cinematic-engine/rain_glass.py": "fa0eb616ae81c8288b91deeef04503adcb96dad8"
   },
-  "reconciledFrom": "962f06ae68cd527673feeef348fcec9e3a2333f6",
+  "reconciledFrom": "0b9141e196fe3ba0ea575fa07c3d8b70016715b2",
   "originalManifest": "source-manifest.r133-original.json"
 }

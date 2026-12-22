@@ -1,0 +1,28 @@
+{
+  "scope": "Five actual FHD frame samples from the exact authored background and optical layer. Local copy of the exact existing normalize/Snell functions used, not full checkout or full renderer certification.",
+  "localGitBlobs": {
+    "rain_glass.py": "fa0eb616ae81c8288b91deeef04503adcb96dad8",
+    "make_rain_glass_source.py": "21266d265b71eb6ae2e171b5f4cfe35cf488ab61"
+  },
+  "times": [
+    0,
+    5.25,
+    11.8,
+    20.2,
+    27.7
+  ],
+  "width": 1920,
+  "height": 1080,
+  "distinctSamples": 5,
+  "exactEndpoint": true,
+  "maskAnchorsExact": true,
+  "contactSheetSHA256": "c450dbdd294b667b9c9e2d109985eb6b225a32403a9276650184efbd780e5be9",
+  "firstFrameSHA256": "5de2ed370ba42648ab48d12abf00eee9fa470e1ed59b931408f4a4fbe5e5a0ca",
+  "noPhotography": true,
+  "noExternalMedia": true,
+  "visualReview": "Actual generated contact sheet inspected. Stylized luminous bokeh and curved moving lenses, stronger large foreground drops than initial trial; still needs continuous visual review, more natural contact-line detail and optional pointer response.",
+  "physicalFluidCertified": false,
+  "interactiveHostCertified": false,
+  "approved": false,
+  "installerEligible": false
+}

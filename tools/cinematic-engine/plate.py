@@ -71,6 +71,15 @@ class PlateScene:
                 l,t,r,b=obj['effect'].roi;motion_area+=(r-l)*(b-t)
                 if motion_area>2*w*h:raise ValueError('motion field workspace exceeds two frame areas')
                 motion_claimed|=active;motion_count+=1
+            elif mode=='rain_glass':
+                from rain_glass import RainGlass
+                mask=cv.cvtColor(self.read(layer['mask'],False),cv.COLOR_BGR2GRAY).astype(np.float32)/255
+                if 'occlusion' in layer:mask*=1-cv.cvtColor(self.read(layer['occlusion'],False),cv.COLOR_BGR2GRAY).astype(np.float32)/255
+                x,y,bw,bh=cv.boundingRect(np.uint8(mask>0))
+                phenomena_area+=bw*bh;phenomena_count+=1
+                if min(bw,bh)<2 or phenomena_area>2*w*h or phenomena_count>8:raise ValueError('phenomena workspace budget')
+                obj['roi']=(x,y,bw,bh)
+                obj['effect']=RainGlass(mask[y:y+bh,x:x+bw],**layer.get('droplets',{}))
             elif mode=='natural_phenomenon':
                 from natural_phenomena import NaturalPhenomenon
                 mask=cv.cvtColor(self.read(layer['mask'],False),cv.COLOR_BGR2GRAY).astype(np.float32)/255
@@ -563,7 +572,7 @@ class PlateScene:
             if mode=='static_mesh':raise ValueError('static_mesh requires shared_depth=true')
             if mode=='motion_fields':
                 l['effect'].apply(f,t,self.d)
-            elif mode in ('natural_phenomenon','water_flow','water_spray','water_spray_3d','water_spray_impacts','water_impact_ripples','water_optics','water_obstacles'):
+            elif mode in ('rain_glass','natural_phenomenon','water_flow','water_spray','water_spray_3d','water_spray_impacts','water_impact_ripples','water_optics','water_obstacles'):
                 x,y,bw,bh=l['roi'];roi=f[y:y+bh,x:x+bw];roi[:]=l['effect'].apply(roi,t,self.d)
             elif mode in ('volume_smoke','volume_fire') and (l.get('self_shadow',False) or mode=='volume_fire'):
                 from volume import lit_projection
