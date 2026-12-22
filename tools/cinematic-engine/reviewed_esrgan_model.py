@@ -16,19 +16,20 @@ import zipfile
 from review_migration import plain
 from safe_runner import require_new_paths
 
-TAG='v0.2.0'
+TAG='v0.2.5.0'
 REV='37026f49824c5cf84062e7c6a5dd71445dcf610f'
-TRAINING_REV='fa4c8a03ae3dbc9ea6ed471a6ab5da94ac15c2ea'
-BASE='https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan/releases/download/'+TAG+'/'
+TRAINING_REV='685d429c81888252bdb10f56c7754baededc3823'
+BASE='https://github.com/xinntao/Real-ESRGAN/releases/download/'+TAG+'/'
 ARCHIVES={
-    'ubuntu':('realesrgan-ncnn-vulkan-v0.2.0-ubuntu.zip',3654741,63486054),
-    'windows':('realesrgan-ncnn-vulkan-v0.2.0-windows.zip',2159606,63486059),
+    'ubuntu':('realesrgan-ncnn-vulkan-20220424-ubuntu.zip',46931474,63494485),
+    'windows':('realesrgan-ncnn-vulkan-20220424-windows.zip',45474481,63494469),
 }
 NOTICES={
     'NCNN-LICENSE.txt':('xinntao/Real-ESRGAN-ncnn-vulkan',REV,'LICENSE','e8ea6d78d0c63ae4038b7169e5d029e67ce9673b'),
     'NCNN-README.md':('xinntao/Real-ESRGAN-ncnn-vulkan',REV,'README.md','b7701f625beecc0644d1ccc9fc1306fd65f5f3e3'),
     'MODEL-SOURCE-LICENSE.txt':('xinntao/Real-ESRGAN',TRAINING_REV,'LICENSE','552a1eeaf01f4e7077013ed3496600c608f35202'),
-    'MODEL-SOURCE-README.md':('xinntao/Real-ESRGAN',TRAINING_REV,'README.md','118e930c12bffd9e6da1df03180f5c9a8dcaabc3'),
+    'MODEL-VIDEO-DOC.md':('xinntao/Real-ESRGAN',TRAINING_REV,'docs/anime_video_model.md','ba211acfaf066f9051bfa8a45ed224080afe83be'),
+    'MODEL-SOURCE-README.md':('xinntao/Real-ESRGAN',TRAINING_REV,'README.md','5be56ef985f0da5abcb3baee5a5f35eec30ec33a'),
 }
 MAX_FILE=32*1024**2
 MODEL_RE=re.compile(r'realesr-animevideov3(?:-x[234])?\.(?:param|bin)$')
@@ -52,7 +53,7 @@ def extract(data):
                 raise ValueError('invalid model entry')
             if (info.external_attr>>16)&0o170000==0o120000:raise ValueError('model symlink')
             result[p.name]=z.read(info)
-    if not result:raise ValueError('official release contains no matching model')
+    if not result:raise ValueError('official release contains no matching model: '+', '.join(z.namelist())[:2000])
     stems={x.rsplit('.',1)[0] for x in result}
     if not all({s+'.bin',s+'.param'}<=set(result) for s in stems):raise ValueError('incomplete model pairs')
     for s in stems:
@@ -77,7 +78,7 @@ def review(out,reader=get):
         if hashlib.sha1(f'blob {len(data)}\0'.encode('ascii')+data).hexdigest()!=blob:
             raise ValueError('pinned source notice mismatch')
         files[name]=data
-    if b'realesr-animevideov3' not in files['NCNN-README.md'] or b'realesr-animevideov3' not in files['MODEL-SOURCE-README.md']:
+    if b'realesr-animevideov3' not in files['NCNN-README.md'] or b'realesr-animevideov3' not in files['MODEL-SOURCE-README.md'] or b'realesr-animevideov3' not in files['MODEL-VIDEO-DOC.md']:
         raise ValueError('model mapping missing')
     doc={'schema':1,'model':'realesr-animevideov3','sourceTag':TAG,'sourceCommit':REV,
          'trainingSourceCommit':TRAINING_REV,'archives':archives,
