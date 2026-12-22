@@ -5935,7 +5935,14 @@
     "failures": [
       "REPEATED_SEGMENT"
     ],
-    "actualInference": true
+    "actualInference": true,
+    "actualDistinctDecodedFrames": 1800,
+    "repeatKind": "near",
+    "repeatSeconds": 6.033333333333333,
+    "seamDifference": 0.3614351851851852,
+    "jumpCount": 0,
+    "shotSHA256": "aea640c04ccedcd3df70a47a82a55c8a38464a65acc6214a1d391848cd303e91",
+    "downloadedReviewArchiveSHA256": "eeb9e464734f91cf695f2b83623cb06ad0ae25f06ce389cd46b5b7dd3e123278"
   },
   "r5_precipitation_regression": {
     "failedRun": 50996407565,
@@ -5987,6 +5994,47 @@
     "distributionRightsReviewed": false,
     "physicalQualityCertified": false,
     "installerEligible": false,
-    "newOfflineVerifierCIPending": true
+    "newOfflineVerifierCIPending": true,
+    "independentLocalGraphVerification": [
+      {
+        "scale": 2,
+        "layers": 41,
+        "blobs": 42,
+        "inputs": [
+          "data"
+        ],
+        "outputs": [
+          "output"
+        ]
+      },
+      {
+        "scale": 3,
+        "layers": 41,
+        "blobs": 42,
+        "inputs": [
+          "data"
+        ],
+        "outputs": [
+          "output"
+        ]
+      },
+      {
+        "scale": 4,
+        "layers": 40,
+        "blobs": 41,
+        "inputs": [
+          "data"
+        ],
+        "outputs": [
+          "output"
+        ]
+      }
+    ],
+    "pinnedReacquisitionCI": {
+      "runId": 51001584378,
+      "jobId": 157455737299,
+      "conclusion": "success"
+    },
+    "offlineVerifierCIPending": true
   }
 }

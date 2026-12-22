@@ -5,10 +5,12 @@ on:
     paths:
       - 'tools/cinematic-engine/reviewed_esrgan_model.py'
       - 'tools/cinematic-engine/test_reviewed_esrgan_model.py'
+      - 'tools/cinematic-engine/realesrgan-source-lock.json'
       - '.github/workflows/cinematic-esrgan-source-review.yml'
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   source-model:
     runs-on: ubuntu-latest
@@ -23,11 +25,26 @@ jobs:
       - name: Review extraction contract
         working-directory: tools/cinematic-engine
         run: python -m unittest -v test_reviewed_esrgan_model
-      - name: Acquire model-only bytes from two official platform archives
+      - name: Reuse the exact previously acquired model artifact
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: realesr-animevideov3-source-review-only
+          run-id: 51001110941
+          github-token: ${{ github.token }}
+          path: tools/cinematic-engine/esrgan-model-review
+      - name: Acquire only on cache absence and verify pinned model offline
         working-directory: tools/cinematic-engine
-        run: python reviewed_esrgan_model.py --output esrgan-model-review
+        run: |
+          if [ ! -d esrgan-model-review ]; then
+            python reviewed_esrgan_model.py --output esrgan-model-review
+          fi
+          python reviewed_esrgan_model.py --output esrgan-model-review --verify-only > esrgan-offline-verification.json
+          cat esrgan-offline-verification.json
       - uses: actions/upload-artifact@v4
         with:
           name: realesr-animevideov3-source-review-only
-          path: tools/cinematic-engine/esrgan-model-review/
+          path: |
+            tools/cinematic-engine/esrgan-model-review/
+            tools/cinematic-engine/esrgan-offline-verification.json
           retention-days: 30

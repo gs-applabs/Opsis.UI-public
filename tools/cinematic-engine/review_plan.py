@@ -21,6 +21,12 @@ NON_RENDER=frozenset({
     'tools/cinematic-engine/verify_rife_cpu_source.py',
     '.github/workflows/cinematic-model-source-review.yml',
     '.github/workflows/cinematic-rife-cpu-review.yml',
+    'tools/cinematic-engine/recover_rife_sequence.py',
+    '.github/workflows/cinematic-rife-sequence-recovery.yml',
+    'tools/cinematic-engine/reviewed_esrgan_model.py',
+    'tools/cinematic-engine/test_reviewed_esrgan_model.py',
+    'tools/cinematic-engine/realesrgan-source-lock.json',
+    '.github/workflows/cinematic-esrgan-source-review.yml',
 })
 SHA=re.compile(r'[a-f0-9]{40}')
 
