@@ -5750,7 +5750,10 @@
     ],
     "visualReview": "Nine UHD frames inspected from downloaded actual artifact: photographic valley composition, foreground motion visually subtle at sampled scale; no final artistic approval. Projection not native 4K capture detail.",
     "packApproved": false,
-    "installerEligible": false
+    "installerEligible": false,
+    "ownerArtDirectionAccepted": false,
+    "disposition": "technical-only photographic prototype; not accepted as final cinematic wallpaper",
+    "countsTowardFinished24": false
   },
   "r5_rife_source_cpu_inference": {
     "date": "2026-12-22",
@@ -5840,7 +5843,10 @@
       }
     ],
     "packApproved": false,
-    "installerEligible": false
+    "installerEligible": false,
+    "ownerArtDirectionAccepted": false,
+    "disposition": "technical-only photographic prototype; not accepted as final cinematic wallpaper",
+    "countsTowardFinished24": false
   },
   "r5_alpine_gust_v2_fhd": {
     "sourceHead": "476d2ec6ce41e3a84a88b4974359e0494db75aa9",
@@ -5865,7 +5871,10 @@
     "actualShotInspected": true,
     "visualFinding": "Closer view of mountain ridge and village, foreground motion still subtle at shot-sheet scale. Technical success does not establish final art or interaction.",
     "approved": false,
-    "installerEligible": false
+    "installerEligible": false,
+    "ownerArtDirectionAccepted": false,
+    "disposition": "technical-only photographic prototype; not accepted as final cinematic wallpaper",
+    "countsTowardFinished24": false
   },
   "r5_review_plan_ci": {
     "sourceHead": "1d883217d8f32fa5fb3e38eb470260adaa150324",
@@ -5878,5 +5887,22 @@
     "hostContract": "success",
     "conservativeRenderDecisionObserved": true,
     "skipOnEvidenceOnlyNotYetObserved": true
+  },
+  "r5_owner_living_worlds_art_direction": {
+    "date": "2026-12-22",
+    "ownerStatement": "δεν θελω κανονικα βιντεο απο τοπια",
+    "ordinaryLandscapeVideosAccepted": false,
+    "minorAnimatedPhotoPlatesAccepted": false,
+    "existingPhotoPilots": [
+      "alpine-meadow-v1",
+      "alpine-meadow-gust-v2",
+      "rain-on-glass",
+      "winter-snow"
+    ],
+    "disposition": "technical evidence only; no further automatic photoplate render jobs",
+    "freeSourceUse": "rights-cleared materials, models, HDRIs and rigs as scene components",
+    "requiredDirection": "distinct authored living worlds with independent animated elements and effects; editable source; interactive response where required; preserve existing content and engine",
+    "finishedNewPacks": 0,
+    "newMilestoneCredit": 0
   }
 }

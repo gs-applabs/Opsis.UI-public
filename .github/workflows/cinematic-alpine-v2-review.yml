@@ -1,12 +1,6 @@
-name: Cinematic Alpine Meadow V2 review
+name: Cinematic Alpine Meadow V2 technical regression (manual only)
+# Owner clarification: not accepted production artwork; retain manual regression.
 on:
-  push:
-    branches: [chatgpt/cinematic-code-first-r135]
-    paths:
-      - 'tools/cinematic-engine/alpine_gust.py'
-      - 'tools/cinematic-engine/test_alpine_gust.py'
-      - 'tools/cinematic-engine/living_worlds_sources.py'
-      - '.github/workflows/cinematic-alpine-v2-review.yml'
   workflow_dispatch:
 permissions:
   contents: read
