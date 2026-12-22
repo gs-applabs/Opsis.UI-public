@@ -19,7 +19,7 @@ PROFILES={'fhd':(1920,1080),'qhd':(2560,1440),'uhd':(3840,2160)}
 # entire window every 7.5 seconds. The common authored period is the full clip.
 RAIN_PANES=((.429,.598,3,1519,214),(.609,.778,4,1520,212),(.789,.956,5,1521,214))
 
-def make(output,profile='uhd'):
+def make(output,profile='uhd',material_cache=None):
     if profile not in PROFILES:raise ValueError('unknown source artwork profile')
     from review_migration import plain
     from safe_runner import require_new_paths
@@ -27,6 +27,10 @@ def make(output,profile='uhd'):
     if not output.parent.is_dir():raise ValueError('existing output parent required')
     if shutil.disk_usage(output.parent).free<256*1024**2:raise RuntimeError('insufficient artwork disk')
     w,h=PROFILES[profile]
+    material=None
+    if material_cache is not None:
+        from polyhaven_review import load
+        texture,material=load(material_cache)
     rng=np.random.default_rng(1519)
     # Native-resolution color field; no upscale from a small source image.
     x=np.linspace(0,1,w,dtype=np.float32)[None,:]
@@ -70,11 +74,17 @@ def make(output,profile='uhd'):
         line([(x0,.597),(x0+.055,.578)],(97+j*4,61+j*2,34),3)
     # Floor perspective and subtle warm reflection.
     poly([(0,.68),(1,.68),(1,1),(0,1)],(38,33,33))
-    for j in range(1,9):
-        yy=.68+.32*(j/8)**1.7
-        line([(0,yy),(1,yy)],(53,45,43),1)
-    for j in range(-5,9):
-        line([(.5+j*.046,.68),(.5+j*.24,1)],(55,43,38),1)
+    if material is None:
+        for j in range(1,9):
+            yy=.68+.32*(j/8)**1.7
+            line([(0,yy),(1,yy)],(53,45,43),1)
+        for j in range(-5,9):
+            line([(.5+j*.046,.68),(.5+j*.24,1)],(55,43,38),1)
+    else:
+        from polyhaven_review import floor_tile
+        tile,top=floor_tile(texture,w,h)
+        im.paste(tile,(0,top))
+        draw=ImageDraw.Draw(im)
     poly([(.10,.71),(.75,.71),(.95,.96),(.02,.96)],(52,47,45))
     for j in range(20):
         yy=.72+j*.011
@@ -123,6 +133,10 @@ def make(output,profile='uhd'):
                     'license':'Project-original candidate; formal rights review pending',
                     'provenance':'GS App Labs R194 original procedural illustration and authored mask source'}
         plate=save(im,'lounge.png');fire_ref=save(fire,'fire-mask.png')
+        if material is not None:
+            plate['license']='Project-original review composite incorporating CC0-1.0 diffuse material; formal review pending'
+            plate['provenance']+='; '+material['credit']+'; source SHA256 '+material['sha256']
+            (stage/'material-source-review.json').write_text(json.dumps(material,indent=2)+'\n',encoding='utf-8')
         rain_layers=[{'mode':'natural_phenomenon','kind':'rain',
                       'mask':save(mask,f'rain-mask-{i+1}.png'),
                       'phenomenon':{'seed':seed,'cycles':cycles,'opacity':.55,'count':count,'wind':.19}}
@@ -138,7 +152,8 @@ def make(output,profile='uhd'):
                  'rightsReviewed':False,'approved':False,'productionEligible':False,'installerEligible':False,
                  'artworkKind':'original procedural illustration; not photographic',
                  'rainPaneCycles':[p[2] for p in RAIN_PANES],
-                 'rainPaneSeeds':[p[3] for p in RAIN_PANES]}
+                 'rainPaneSeeds':[p[3] for p in RAIN_PANES],
+                 **({'materialSource':material,'materialUse':'perspective-mapped floor diffuse only'} if material else {})}
         (stage/'source-review.json').write_text(json.dumps(receipt,indent=2)+'\n',encoding='utf-8')
         require_new_paths((output,));stage.rename(output)
     return output/'lounge-review.json'
@@ -147,4 +162,5 @@ if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--output',type=Path,required=True)
     p.add_argument('--profile',choices=PROFILES,default='uhd')
-    a=p.parse_args();print(make(a.output,a.profile))
+    p.add_argument('--material-cache',type=Path,help='verified offline Poly Haven floor review cache')
+    a=p.parse_args();print(make(a.output,a.profile,a.material_cache))
