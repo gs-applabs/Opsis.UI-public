@@ -32,7 +32,7 @@ jobs:
       - run: python -m pip install numpy==2.2.6 opencv-python-headless==4.12.0.88 pillow==13.0.0 scipy==1.18.1
       - name: Verification, bootstrap, host-contract and photographic motion tests
         working-directory: tools/cinematic-engine
-        run: python -m unittest -v test_r134_temporal test_r134_qa test_r134_motion_period test_r30_host test_r131_motion_fields test_r132_motion_layer test_r132_plate_motion test_r159_production_snapshot test_r160_drift_lift test_production_temporal test_temporal_closure test_lounge_source test_r12 test_review_contact_sheet test_polyhaven_review
+        run: python -m unittest -v test_r134_temporal test_r134_qa test_r134_motion_period test_r30_host test_r131_motion_fields test_r132_motion_layer test_r132_plate_motion test_r159_production_snapshot test_r160_drift_lift test_production_temporal test_temporal_closure test_lounge_source test_r12 test_review_contact_sheet test_polyhaven_review test_living_worlds_sources
   current-host-contract:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -167,5 +167,60 @@ jobs:
         with:
           name: cinematic-15-polyhaven-wood-floor-review
           path: tools/cinematic-engine/material-review/
+          if-no-files-found: warn
+          retention-days: 30
+
+  living-worlds-review:
+    # Three distinct existing-proposal feasibility pilots in the same renderer.
+    if: github.ref == 'refs/heads/chatgpt/cinematic-code-first-r135'
+    strategy:
+      fail-fast: false
+      matrix:
+        scene: [rain-on-glass, alpine-meadow, winter-snow]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      OPSIS_CPU_ONLY: '1'
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: python -m pip install numpy==2.2.6 opencv-python-headless==4.12.0.88 pillow==13.0.0 scipy==1.18.1 trimesh
+      - name: Acquire selected source once; author FHD and UHD review plates
+        working-directory: tools/cinematic-engine
+        run: |
+          mkdir -p world-review
+          python living_worlds_sources.py --scene ${{ matrix.scene }} --cache world-review/cache --acquire --profile fhd --output world-review/source-fhd
+          python living_worlds_sources.py --scene ${{ matrix.scene }} --cache world-review/cache --profile uhd --output world-review/source-uhd
+      - name: Render and screen FHD60 using existing renderer
+        working-directory: tools/cinematic-engine
+        run: |
+          python batch.py --recipe world-review/source-fhd/${{ matrix.scene }}-review.json --output world-review/video-fhd --width 1920 --height 1080 --fps 60 --duration 30
+          python temporal_verify.py verify world-review/video-fhd/OPSIS-Cinematic-${{ matrix.scene }}-review.webm --width 1920 --height 1080 --fps 60 --seconds 30 --report world-review/temporal-fhd.json
+      - name: FHD shot review
+        if: ${{ always() && hashFiles('tools/cinematic-engine/world-review/temporal-fhd.json') != '' }}
+        working-directory: tools/cinematic-engine
+        run: python review_contact_sheet.py --media world-review/video-fhd/OPSIS-Cinematic-${{ matrix.scene }}-review.webm --report world-review/temporal-fhd.json --output world-review/shot-fhd.png
+      - name: Render and screen UHD60 using existing renderer
+        if: success()
+        working-directory: tools/cinematic-engine
+        run: |
+          python batch.py --recipe world-review/source-uhd/${{ matrix.scene }}-review.json --output world-review/video-uhd --width 3840 --height 2160 --fps 60 --duration 30
+          python temporal_verify.py verify world-review/video-uhd/OPSIS-Cinematic-${{ matrix.scene }}-review.webm --width 3840 --height 2160 --fps 60 --seconds 30 --report world-review/temporal-uhd.json
+      - name: UHD shot review
+        if: ${{ always() && hashFiles('tools/cinematic-engine/world-review/temporal-uhd.json') != '' }}
+        working-directory: tools/cinematic-engine
+        run: python review_contact_sheet.py --media world-review/video-uhd/OPSIS-Cinematic-${{ matrix.scene }}-review.webm --report world-review/temporal-uhd.json --output world-review/shot-uhd.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: living-worlds-${{ matrix.scene }}-review-only
+          path: tools/cinematic-engine/world-review/
           if-no-files-found: warn
           retention-days: 30
