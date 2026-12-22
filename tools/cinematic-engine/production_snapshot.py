@@ -6,6 +6,8 @@ Held/rejected scenes cannot enter production. Never grants media approval.
 from contextlib import contextmanager
 import hashlib
 import json
+import math
+import os
 from pathlib import Path, PurePosixPath
 import re
 import shutil
@@ -24,10 +26,34 @@ def digest(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
-def read_json(path):
+@contextmanager
+def open_regular(path, limit, expected_size=None):
+    """Check the opened object, not just its name, before consuming bytes."""
     path=plain(path)
-    if not stat.S_ISREG(path.stat().st_mode):raise ValueError('regular JSON required')
-    with path.open('rb') as f:raw=f.read(MAX_JSON+1)
+    prior=path.stat()
+    if not stat.S_ISREG(prior.st_mode) or not 0<prior.st_size<=limit:
+        raise ValueError('regular input required within byte budget')
+    # Nonblocking/no-follow are available on POSIX; on Windows retain the
+    # reparse checks and verify the actual handle identity.
+    flags=os.O_RDONLY | getattr(os,'O_BINARY',0) | getattr(os,'O_NONBLOCK',0) | getattr(os,'O_NOFOLLOW',0)
+    fd=os.open(path,flags)
+    with os.fdopen(fd,'rb') as f:
+        opened=os.fstat(f.fileno())
+        current=plain(path).stat()
+        if (not stat.S_ISREG(opened.st_mode) or not 0<opened.st_size<=limit or
+                not os.path.samestat(prior,opened) or not os.path.samestat(current,opened) or
+                opened.st_size!=prior.st_size or (expected_size is not None and opened.st_size!=expected_size)):
+            raise ValueError('input changed before snapshot')
+        yield f,opened.st_size
+        final=os.fstat(f.fileno())
+        if final.st_size!=opened.st_size or final.st_mtime_ns!=opened.st_mtime_ns:
+            raise ValueError('input changed during snapshot')
+
+
+def read_json(path):
+    with open_regular(path,MAX_JSON) as (f,size):
+        raw=f.read(size+1)
+        if len(raw)!=size:raise ValueError('JSON input changed during read')
     if len(raw)>MAX_JSON:raise ValueError('JSON input budget')
     def unique(pairs):
         result={}
@@ -36,7 +62,11 @@ def read_json(path):
             result[k]=v
         return result
     def invalid(value):raise ValueError('nonfinite JSON value')
-    return raw,json.loads(raw,object_pairs_hook=unique,parse_constant=invalid)
+    def finite_float(value):
+        number=float(value)
+        if not math.isfinite(number):raise ValueError('nonfinite JSON value')
+        return number
+    return raw,json.loads(raw,object_pairs_hook=unique,parse_constant=invalid,parse_float=finite_float)
 
 
 def asset_path(value):
@@ -46,7 +76,11 @@ def asset_path(value):
     if p.is_absolute() or p.as_posix()!=value or '..' in p.parts or p.suffix.lower() not in SUFFIXES:
         raise ValueError('asset must be canonical single-file relative path')
     for part in p.parts:
-        if part.endswith(('.', ' ')) or any(c in part for c in '<>"|?*') or re.fullmatch(r'(?i:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])',part.split('.')[0]):
+        # Windows reserves devices even with extensions and recognizes the
+        # superscript digit aliases. Reject short-name-like components rather
+        # than let the staging filesystem reinterpret an authored identity.
+        stem=part.split('.')[0].rstrip(' ')
+        if part.endswith(('.', ' ')) or any(c in part for c in '<>"|?*~') or re.fullmatch(r'(?i:CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|COM[1-9¹²³]|LPT[1-9¹²³])',stem):
             raise ValueError('unsafe Windows asset path')
     return p.as_posix()
 
@@ -63,16 +97,24 @@ def objects(doc):
 
 
 def referenced_assets(spec):
-    result={};aliases={}
+    result={};aliases={};files=set();directories=set()
     for node in objects(spec):
         if 'path' not in node or 'sha256' not in node:continue
         rel=asset_path(node['path'])
         ref={k:node.get(k) for k in ('sha256','license','provenance')}
         if not isinstance(ref['sha256'],str) or not SHA.fullmatch(ref['sha256']) or any(not isinstance(ref[k],str) or not ref[k].strip() for k in ('license','provenance')):
             raise ValueError('invalid recipe asset identity')
-        alias=rel.casefold()
-        if alias in aliases and aliases[alias]!=rel:raise ValueError('case-colliding asset paths')
-        aliases[alias]=rel
+        parts=PurePosixPath(rel).parts
+        for i in range(1,len(parts)+1):
+            prefix='/'.join(parts[:i]);alias=prefix.casefold()
+            if alias in aliases and aliases[alias]!=prefix:raise ValueError('case-colliding asset paths')
+            aliases[alias]=prefix
+            if i==len(parts):
+                if alias in directories:raise ValueError('asset file/directory collision')
+                files.add(alias)
+            else:
+                if alias in files:raise ValueError('asset file/directory collision')
+                directories.add(alias)
         if rel in result and result[rel]!=ref:raise ValueError('conflicting recipe asset references')
         result[rel]=ref
         if len(result)>256:raise ValueError('asset count budget')
@@ -90,7 +132,7 @@ def snapshot(recipe, manifest, manifest_sha256, output_root):
     scene=doc['sceneId']
     if not isinstance(scene,str) or not re.fullmatch(r'cinematic-[0-9]{2}',scene):
         raise ValueError('invalid production scene identity')
-    _,q=read_json(Path(__file__).with_name('production-queue.json'))
+    queue_raw,q=read_json(Path(__file__).with_name('production-queue.json'))
     matches=[s for s in q['scenes'] if s['id']==scene]
     if len(matches)!=1:raise ValueError('unknown scene')
     entry=matches[0];state=entry['state']
@@ -121,7 +163,7 @@ def snapshot(recipe, manifest, manifest_sha256, output_root):
         for rel,ref in refs.items():
             src=plain(recipe.parent/rel);dst=assets/rel;dst.parent.mkdir(parents=True,exist_ok=True)
             h=hashlib.sha256();count=0
-            with src.open('rb') as f,dst.open('xb') as out:
+            with open_regular(src,MAX_ASSET,sizes[rel]) as (f,_),dst.open('xb') as out:
                 while True:
                     data=f.read(1024**2)
                     if not data:break
@@ -136,7 +178,7 @@ def snapshot(recipe, manifest, manifest_sha256, output_root):
                 if any('uri' in node for node in objects(gltf)):
                     raise ValueError('external or URI-backed GLB resources not admitted')
         yield path,{'sceneId':scene,'sourceManifestSHA256':manifest_sha256,
-                    'recipeSHA256':doc['recipeSHA256'],'sourceAssets':declared,
+                    'recipeSHA256':doc['recipeSHA256'],'productionQueueSHA256':digest(queue_raw),'sourceAssets':declared,
                     'sourceBytes':total,'sourceSnapshotVerified':True,
                     'approved':False,'installerEligible':False,'productionEligible':False,
                     'manualVisualReviewRequired':True}
