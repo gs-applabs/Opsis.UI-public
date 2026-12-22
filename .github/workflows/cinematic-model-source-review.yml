@@ -1,0 +1,39 @@
+name: Cinematic pinned RIFE model source review
+on:
+  push:
+    branches: [chatgpt/cinematic-code-first-r135]
+    paths:
+      - 'tools/cinematic-engine/reviewed_rife_model.py'
+      - 'tools/cinematic-engine/rife-v46-source-review.json'
+      - 'tools/cinematic-engine/test_reviewed_rife_model.py'
+      - '.github/workflows/cinematic-model-source-review.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  model-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Model-only verification regression
+        working-directory: tools/cinematic-engine
+        run: python -m unittest -v test_reviewed_rife_model
+      - name: Acquire exact reviewed model and notices
+        working-directory: tools/cinematic-engine
+        run: |
+          mkdir -p model-review
+          python reviewed_rife_model.py --root model-review/rife-v4.6 --acquire > model-review/acquisition.json
+          python reviewed_rife_model.py --root model-review/rife-v4.6 > model-review/offline-verification.json
+          cmp model-review/acquisition.json model-review/offline-verification.json
+          cat model-review/offline-verification.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rife-v4.6-reviewed-model-source-only
+          path: tools/cinematic-engine/model-review/
+          retention-days: 30

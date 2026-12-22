@@ -3,11 +3,11 @@
   "scope": "Cinematic Engine only, not whole Opsis.UI or OPSIS Desktop",
   "method": "15 equal-weight workstreams, 5 binary milestone slots each; counts implemented milestones and verified existing deliverables; pending implementation verification explicitly marked. Planning metric, not measured effort or blanket certification.",
   "sourceRevision": "575315ac9598458075a88b76e0a3a993e1b70580",
-  "previousCompleted": 54,
-  "implemented": 55,
+  "previousCompleted": 55,
+  "implemented": 56,
   "total": 75,
-  "percent": 73.33,
-  "previousPercent": 72,
+  "percent": 74.67,
+  "previousPercent": 73.33,
   "workstreams": [
     {
       "id": "CE00",
@@ -244,13 +244,13 @@
     {
       "id": "CE08",
       "name": "AI interpolation",
-      "done": 3,
+      "done": 4,
       "total": 5,
-      "percent": 60,
+      "percent": 80,
       "milestones": [
         {
           "name": "reviewed model",
-          "status": "open"
+          "status": "reviewed-exact-upstream-rife-v4.6-model-bytes-and-MIT-model-specific-license; runtime-bundle-inference-and-physical-quality-separate"
         },
         {
           "name": "offline adapter",
@@ -5680,5 +5680,58 @@
     "newCertificationCredit": 0,
     "sourceClosure": false,
     "remaining": "No new authored skeletal assets, root extraction/foot IK, physical cloth/vegetation dynamics, local point-light/GI, native CPU/GPU parity certification, full 3D fluid/rigid coupling, residual glTF semantics, production assets or installer closure."
+  },
+  "r5_rife_source_review": {
+    "date": "2026-12-22",
+    "sourceHead": "f1fd07b33f4d4b0c98963810bd6aa7288087b37d",
+    "closedMilestone": "CE08 reviewed model (model-only source and license review)",
+    "actualSourceBytesRead": true,
+    "sourceMethod": "GitHub connector base64 retrieval of all six exact files; decoded actual bytes and computed SHA256 (known abc self-test); repository Git object IDs and byte lengths cross-checked; model-specific MIT license text and v4.6 mapping inspected.",
+    "modelBytes": 10630852,
+    "pinManifest": "tools/cinematic-engine/rife-v46-source-review.json",
+    "upstreamModelRevision": "a7532fc3f9f8f008cd6eecd6f2ffe2a9698e0cf7",
+    "upstreamLicenseRevision": "f6b5132517695127bdb5d5a8c3727e719f0fda22",
+    "modelSourcePersistedAsPinnedManifest": true,
+    "directBinaryVendoring": false,
+    "localAcquisitionWorkflowPending": true,
+    "actualRuntimeInference": false,
+    "physicalQualityCertified": false,
+    "productionEligible": false
+  },
+  "r5_alpine_review": {
+    "sourceHead": "f1fd07b33f4d4b0c98963810bd6aa7288087b37d",
+    "runId": 50986147591,
+    "jobId": 157405507739,
+    "artifactId": 17517341948,
+    "panorama": [
+      8192,
+      4096
+    ],
+    "sourceSHA256": "bb653d6abf959bd0248853f59a146c9719c039307f8379f7a41ae428ac33b80c",
+    "profiles": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "fps": 60,
+        "seconds": 30,
+        "decoded": 1800,
+        "distinct": 1795,
+        "sha256": "2084fa170074625e8fc430609a0a7d7e2d36b311266e7940eebb804eb369e03a",
+        "temporal": "PASS"
+      },
+      {
+        "width": 3840,
+        "height": 2160,
+        "fps": 60,
+        "seconds": 30,
+        "decoded": 1800,
+        "distinct": 1798,
+        "sha256": "bf09732a4881906265edcc9a3e7bd10bf3a9262c7ce20037fd24eadf28714056",
+        "temporal": "PASS"
+      }
+    ],
+    "visualReview": "Nine UHD frames inspected from downloaded actual artifact: photographic valley composition, foreground motion visually subtle at sampled scale; no final artistic approval. Projection not native 4K capture detail.",
+    "packApproved": false,
+    "installerEligible": false
   }
 }
