@@ -21,6 +21,9 @@ internal static class Program
             try{
                 await web.EnsureCoreWebView2Async().WaitAsync(TimeSpan.FromSeconds(45));
                 var core=web.CoreWebView2;
+                // Hosted Windows may default to reduced motion. Exercise both
+                // explicit accessibility states, not bypass the shipping guard.
+                await core.CallDevToolsProtocolMethodAsync("Emulation.setEmulatedMedia","{\"features\":[{\"name\":\"prefers-reduced-motion\",\"value\":\"no-preference\"}]}");
                 core.SetVirtualHostNameToFolderMapping("glass.test",root,CoreWebView2HostResourceAccessKind.DenyCors);
                 var loaded=new TaskCompletionSource<bool>();
                 core.NavigationCompleted+=(_,e)=>loaded.TrySetResult(e.IsSuccess);
@@ -29,7 +32,7 @@ internal static class Program
                 async Task Send(string json){await core.ExecuteScriptAsync("send("+json+")");await Task.Delay(150);}
                 async Task<string> Capture(string name,double time){
                     var t=JsonSerializer.Serialize(time);
-                    var doc=await core.ExecuteScriptAsync("(()=>{for(let i=0;i<20;i++)api().renderAt("+t+");return api().status()})()");
+                    var doc=await core.ExecuteScriptAsync("(()=>{for(let i=0;i<120;i++)api().renderAt("+t+");return api().status()})()");
                     await Task.Delay(150);
                     using(var file=File.Create(Path.Combine(output,name+".png")))await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,file);
                     return doc;
@@ -37,6 +40,8 @@ internal static class Program
                 bool ready=false;
                 for(int i=0;i<80&&!ready;i++){await Task.Delay(250);ready=await core.ExecuteScriptAsync("api()?.status().ready===true")=="true";}
                 if(!ready)throw new Exception("Actual WebGL2 scene not ready");
+                var initial=await core.ExecuteScriptAsync("api().status()");Console.WriteLine("Initial: "+initial);
+                if(await core.ExecuteScriptAsync("api().status().active")!="true")throw new Exception("Live scene inactive: "+initial);
                 await Send("{\"type\":\"hello\",\"version\":1}");
                 await Send("{\"type\":\"pointer\",\"x\":0,\"y\":0,\"overDesktop\":false}");var neutral=await Capture("neutral",5.25);
                 await Send("{\"type\":\"pointer\",\"x\":0.25,\"y\":0.35,\"overDesktop\":true}");var left=await Capture("left",5.25);
@@ -44,6 +49,12 @@ internal static class Program
                 await Send("{\"type\":\"pointer\",\"x\":0,\"y\":0,\"overDesktop\":false}");await Capture("center",5.25);
                 await Send("{\"type\":\"props\",\"props\":{\"pointerStrength\":0}}");await Capture("disabled",5.25);
                 await Capture("time",11.8);await Capture("loop",35.25);
+                await core.CallDevToolsProtocolMethodAsync("Emulation.setEmulatedMedia","{\"features\":[{\"name\":\"prefers-reduced-motion\",\"value\":\"reduce\"}]}");
+                await Task.Delay(300);
+                var reduced=await core.ExecuteScriptAsync("api().status().reducedMotion&&!api().status().active&&!api().status().rendering");
+                await core.CallDevToolsProtocolMethodAsync("Emulation.setEmulatedMedia","{\"features\":[{\"name\":\"prefers-reduced-motion\",\"value\":\"no-preference\"}]}");
+                await Task.Delay(300);
+                var restored=await core.ExecuteScriptAsync("api().status().active&&!api().status().reducedMotion");
                 await Send("{\"type\":\"props\",\"props\":{\"staticView\":true}}");
                 var stopped=await core.ExecuteScriptAsync("!api().status().active&&!api().status().rendering&&!api().status().subscribed");
                 var subscriptions=await core.ExecuteScriptAsync("requests.includes(true)&&requests.at(-1)===false");
@@ -53,8 +64,8 @@ internal static class Program
                     int n=0;for(int j=0;j<x.Height;j++)for(int i=0;i<x.Width;i++)if(x.GetPixel(i,j)!=y.GetPixel(i,j))n++;return n;
                 }
                 var ln=Diff("left","neutral");var lr=Diff("left","right");var cn=Diff("center","neutral");var dn=Diff("disabled","neutral");var tn=Diff("time","neutral");var loop=Diff("loop","neutral");
-                bool pass=ln>100&&lr>100&&cn==0&&dn==0&&tn>100&&loop==0&&stopped=="true"&&subscriptions=="true";
-                File.WriteAllText(Path.Combine(output,"interaction.json"),JsonSerializer.Serialize(new{scope="WebView2 software GPU, synthetic parent v1 messages; not installed host",neutral,left,right,ln,lr,cn,dn,tn,loop,stopped,subscriptions,pass},new JsonSerializerOptions{WriteIndented=true}));
+                bool pass=ln>100&&lr>100&&cn==0&&dn==0&&tn>100&&loop==0&&stopped=="true"&&subscriptions=="true"&&reduced=="true"&&restored=="true";
+                File.WriteAllText(Path.Combine(output,"interaction.json"),JsonSerializer.Serialize(new{scope="WebView2 software GPU, synthetic parent v1 messages; not installed host",neutral,left,right,ln,lr,cn,dn,tn,loop,stopped,subscriptions,reduced,restored,initial,pass},new JsonSerializerOptions{WriteIndented=true}));
                 if(!pass)throw new Exception("Fixed-time pixel comparison failed");
                 status=0;
             }catch(Exception e){Console.Error.WriteLine(e);}finally{form.Close();}
