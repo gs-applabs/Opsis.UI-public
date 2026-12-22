@@ -4,13 +4,15 @@ from pathlib import Path
 from safe_runner import bounded,require_new_paths,publish_outputs
 from offline_ai import digest
 from liquid_flow_contract import validate_box,validate_liquid_flow,verify_liquid_flow_evidence
+from liquid_surface_audit import verify_surface_audit
 
 def validate_fluid(doc):
     required={"kind","frames","resolution","source","obstacle"}
-    if not isinstance(doc,dict) or not required<=set(doc)<=required|{"liquid_flow"}:raise ValueError("invalid fluid fields")
+    if not isinstance(doc,dict) or not required<=set(doc)<=required|{"liquid_flow","surface_audit"}:raise ValueError("invalid fluid fields")
     if doc["kind"] not in ("liquid","smoke","fire"):raise ValueError("invalid fluid kind")
     if type(doc["frames"]) is not int or not 4<=doc["frames"]<=120 or type(doc["resolution"]) is not int or not 16<=doc["resolution"]<=64:raise ValueError("fluid budget")
     if doc["frames"]*doc["resolution"]**3>16000000:raise ValueError("fluid voxel budget")
+    if "surface_audit" in doc and (type(doc["surface_audit"]) is not bool or (doc["surface_audit"] and doc["kind"]!="liquid")):raise ValueError("invalid liquid surface audit option")
     validate_box(doc["source"])
     if doc["obstacle"] is not None:validate_box(doc["obstacle"])
     validate_liquid_flow(doc)
@@ -41,6 +43,7 @@ def bake(spec,output,executable=None,timeout=900):
         info=json.loads(reportfile.read_text(encoding="utf-8"))
         if info.get("kind")!=doc["kind"] or info.get("frames")!=doc["frames"] or info.get("resolution")!=doc["resolution"] or info.get("bakeFinished") is not True:raise ValueError("fluid evidence mismatch")
         verify_liquid_flow_evidence(doc,info)
+        verify_surface_audit(doc,info)
         paths=sorted(x for x in cache.rglob("*") if x.is_file())
         if not paths or any(x.is_symlink() for x in cache.rglob("*")):raise ValueError("missing or unsafe cache")
         data=[x for x in paths if x.relative_to(cache).parts[0]=="data" and x.stat().st_size>0]

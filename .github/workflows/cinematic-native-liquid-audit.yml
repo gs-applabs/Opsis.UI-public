@@ -1,0 +1,45 @@
+name: Cinematic CPU native liquid surface geometry review
+on:
+  push:
+    branches: [chatgpt/cinematic-code-first-r135]
+    paths:
+      - 'tools/cinematic-engine/liquid_surface_audit.py'
+      - 'tools/cinematic-engine/test_liquid_surface_audit.py'
+      - 'tools/cinematic-engine/review_native_liquid_surface.py'
+      - 'tools/cinematic-engine/mantaflow_worker.py'
+      - 'tools/cinematic-engine/mantaflow_backend.py'
+      - 'tools/cinematic-engine/fluid_video.py'
+      - '.github/workflows/cinematic-native-liquid-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  actual-cpu-bake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      OPSIS_CPU_ONLY: '1'
+      OPENBLAS_NUM_THREADS: '2'
+      OMP_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y blender ffmpeg
+      - run: python -m pip install numpy==2.2.6 pillow==13.0.0
+      - name: Geometric and existing fluid contract regressions
+        working-directory: tools/cinematic-engine
+        run: python -m unittest -v test_liquid_surface_audit test_r27_fluid test_r28_fluid_video test_r141_liquid_flow
+      - name: Actual native liquid simulation and CPU Cycles render
+        working-directory: tools/cinematic-engine
+        run: python review_native_liquid_surface.py --out ../../liquid-surface-review
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-liquid-surface-audit-review-only
+          path: liquid-surface-review/
+          if-no-files-found: warn
+          retention-days: 30

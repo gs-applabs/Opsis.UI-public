@@ -64,6 +64,24 @@ if continuous is not None:
     info["liquidFlow"]={"behavior":flow.flow_behavior,"useInitialVelocity":bool(flow.use_initial_velocity),
                         "sourceEnabled":bool(flow.use_inflow),"velocity":list(flow.velocity_coord),
                         "drains":[{"behavior":ds.flow_behavior,"enabled":bool(ds.use_inflow)} for ds in drain_settings]}
+if doc.get("surface_audit",False):
+    if doc["kind"]!="liquid":raise ValueError("surface audit is liquid-only")
+    import numpy as np
+    sys.path.insert(0,str(Path(__file__).resolve().parent))
+    from liquid_surface_audit import audit_mesh,sample_frames
+    samples=[]
+    for k in sample_frames(doc["frames"]):
+        scene.frame_set(k);bpy.context.view_layer.update()
+        evaluated=domain.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        mesh=evaluated.to_mesh()
+        try:
+            mesh.calc_loop_triangles()
+            if len(mesh.vertices)>150000 or len(mesh.loop_triangles)>300000:raise ValueError("surface audit mesh budget")
+            vertices=np.array([tuple(evaluated.matrix_world @ v.co) for v in mesh.vertices],dtype=np.float64).reshape(-1,3)
+            faces=np.array([tuple(t.vertices) for t in mesh.loop_triangles],dtype=np.int64).reshape(-1,3)
+            samples.append(dict(audit_mesh(vertices,faces),frame=k))
+        finally:evaluated.to_mesh_clear()
+    info["surfaceAudit"]={"scope":"baked mesh geometry only","volumeDefinition":"sum of absolute signed component volumes; cavities/overlaps not physical water volume","rayDirection":"world Z","samples":samples,"physicalValidation":False,"overturningCertified":False}
 if render_args:
     frames,width,height,samples=render_args
     scene.render.engine="CYCLES";scene.cycles.device="CPU";scene.cycles.samples=int(samples);scene.cycles.seed=0

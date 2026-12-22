@@ -6340,5 +6340,24 @@
     "overturning": false,
     "optionalBoreIntegrationPendingCI": true,
     "newMilestoneCredit": 0
+  },
+  "r5_native_liquid_surface_audit": {
+    "scope": "synthetic mesh unit fixtures and optional native baked-mesh integration, actual bake pending",
+    "localExactTestedBlobs": {
+      "tools/cinematic-engine/liquid_surface_audit.py": "66abb43c1a7b567a2df3fcd4d8a7c51f3a674cdf",
+      "tools/cinematic-engine/test_liquid_surface_audit.py": "e49d3fdb1d524ef30b255d0f5c376965ffbd7731"
+    },
+    "localTestsPassed": 5,
+    "localTestsTotal": 5,
+    "fixtureReportSHA256": "7ae7b8d2e621b58ef9205ada8352e97e5a344485c92f69e59c4c4dac928e7930",
+    "cubeVolume": 0.9999999999999999,
+    "stackedCubesMultiIntervalRays": 225,
+    "stackedCubesSameComponentMultiIntervalRays": 0,
+    "connectedTorusMultiIntervalRays": 138,
+    "connectedTorusVolume": 2.8784258397072615,
+    "nativeBakePending": true,
+    "physicalValidation": false,
+    "overturningCertified": false,
+    "newMilestoneCredit": 0
   }
 }
