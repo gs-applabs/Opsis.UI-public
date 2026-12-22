@@ -262,7 +262,7 @@
         },
         {
           "name": "inference tests",
-          "status": "implemented-verified-actual-original-CPU-symmetric-motion-gated-midpoint-inference; same-scene holdout and sampled 4K export; RIFE and physical quality remain open"
+          "status": "implemented-verified-actual-original-CPU-midpoint-and-pinned-source-built-RIFE-v4.6-CPU-inference; four native-reference samples incl FHD; physical quality and full-duration sequence remain open"
         },
         {
           "name": "physical quality certification",
@@ -5749,6 +5749,96 @@
       }
     ],
     "visualReview": "Nine UHD frames inspected from downloaded actual artifact: photographic valley composition, foreground motion visually subtle at sampled scale; no final artistic approval. Projection not native 4K capture detail.",
+    "packApproved": false,
+    "installerEligible": false
+  },
+  "r5_rife_source_cpu_inference": {
+    "date": "2026-12-22",
+    "revision": "3c1637c9caefba0a0928812233b4906a23af8876",
+    "runId": 50992730234,
+    "jobId": 157426866395,
+    "conclusion": "success",
+    "sourceBuilt": true,
+    "binarySHA256": "0029fb40d636c835827b69317106941963cc98a3ceb622b8dbf118ed781f2bcf",
+    "actualInference": true,
+    "cpuId": -1,
+    "nativeSourceFrames": 12,
+    "interpolatedFrames": 4,
+    "improvedCases": 4,
+    "qualityComparison": "same original MechanicalR2 scene, withheld native 60 FPS reference, 30 FPS endpoints; limited sample scope",
+    "cases": [
+      {
+        "width": 640,
+        "height": 360,
+        "secondsElapsed": 0.566342723000048,
+        "linearMAE": 0.7616261839866638,
+        "rifeMAE": 0.6770370602607727
+      },
+      {
+        "width": 640,
+        "height": 360,
+        "secondsElapsed": 0.5458525120000104,
+        "linearMAE": 0.7481278777122498,
+        "rifeMAE": 0.6662760376930237
+      },
+      {
+        "width": 640,
+        "height": 360,
+        "secondsElapsed": 0.5474530370000252,
+        "linearMAE": 0.7381973266601562,
+        "rifeMAE": 0.6615972518920898
+      },
+      {
+        "width": 1920,
+        "height": 1080,
+        "secondsElapsed": 4.037050262000037,
+        "linearMAE": 0.8948575854301453,
+        "rifeMAE": 0.3312607705593109
+      }
+    ],
+    "artifactId": 17519910929,
+    "artifactBytes": 13900227,
+    "downloadedArchiveSHA256": "3176071902a9ca1851f4727219ca3ac25068d1c8f16673bd01dc808f2f94ef0d",
+    "contactSheetSHA256": "9fcf834b9e20260f7d5fdc087db27dcb3d52dc7275e22976648249d05c098a91",
+    "actualContactSheetInspected": true,
+    "physicalGPUCertified": false,
+    "physicalQualityCertified": false,
+    "installerEligible": false,
+    "newMilestoneCredit": 0
+  },
+  "r5_living_worlds_fhd_additional": {
+    "sourceHead": "f1fd07b33f4d4b0c98963810bd6aa7288087b37d",
+    "runId": 50986147591,
+    "scenes": [
+      {
+        "scene": "rain-on-glass",
+        "jobId": 157405507685,
+        "artifactId": 17519995599,
+        "decodedFrames": 1800,
+        "distinctFrames": 1800,
+        "width": 1920,
+        "height": 1080,
+        "fps": 60,
+        "uniqueSeconds": 30,
+        "mediaSHA256": "262f1ce2292b761b06cd51dcb3670d6e64a3763967750233bc62d31860ec3e02",
+        "fhdTemporal": "PASS",
+        "uhdJob": "cancelled"
+      },
+      {
+        "scene": "winter-snow",
+        "jobId": 157405507636,
+        "artifactId": 17519991000,
+        "decodedFrames": 1800,
+        "distinctFrames": 1800,
+        "width": 1920,
+        "height": 1080,
+        "fps": 60,
+        "uniqueSeconds": 30,
+        "mediaSHA256": "bf51ffcc3e6e5e46f551f36669ce4cbf157854ab13ed56fce3a7eebf63cd38d9",
+        "fhdTemporal": "PASS",
+        "uhdJob": "cancelled"
+      }
+    ],
     "packApproved": false,
     "installerEligible": false
   }
