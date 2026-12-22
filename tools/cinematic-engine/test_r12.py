@@ -15,9 +15,33 @@ class R12Test(unittest.TestCase):
         self.save()
     def save(self):self.queue.write_text(json.dumps({"scenes":[self.scene]}))
     def gate(self):return g.certify(self.queue,"scene",self.media,self.approval)
+    def temporal(self, **overrides):
+        report={"technicalVerdict":"PASS","failures":[],"metrics":{"uniqueSeconds":30},"mediaSHA256":self.sha}
+        report.update(overrides)
+        return report
     def test_pinned(self):
-        with patch.object(g,"stream_profile",return_value=(1920,1080,60,30)),patch.object(g,"technical_report",return_value={"sha256":self.sha}):
+        with patch.object(g,"stream_profile",return_value=(1920,1080,60,30)),patch.object(g,"technical_report",return_value={"sha256":self.sha}),patch("production_temporal.analyze",return_value=self.temporal()) as verify:
             r=self.gate();self.assertTrue(r["technicalPass"]);self.assertFalse(r["nativeInstallerCertified"])
+            self.assertEqual(r["temporalScreening"]["mediaSHA256"],self.sha)
+            verify.assert_called_once_with(self.media,1920,1080,60,30)
+    def test_temporal_repetition_blocks_release(self):
+        with patch.object(g,"stream_profile",return_value=(1920,1080,60,30)),patch.object(g,"technical_report",return_value={"sha256":self.sha}),patch("production_temporal.analyze",return_value=self.temporal(technicalVerdict="FAIL",failures=["REPEATED_SEGMENT"])):
+            with self.assertRaisesRegex(ValueError,"REPEATED_SEGMENT"):self.gate()
+    def test_temporal_digest_mismatch_blocks_release(self):
+        with patch.object(g,"stream_profile",return_value=(1920,1080,60,30)),patch.object(g,"technical_report",return_value={"sha256":self.sha}),patch("production_temporal.analyze",return_value=self.temporal(mediaSHA256="0"*64)):
+            with self.assertRaisesRegex(ValueError,"changed"):self.gate()
+    def test_queue_revoked_during_decode(self):
+        def revoke(*args):
+            self.scene["finalApproved"]=False;self.save()
+            return self.temporal()
+        with patch.object(g,"stream_profile",return_value=(1920,1080,60,30)),patch.object(g,"technical_report",return_value={"sha256":self.sha}),patch("production_temporal.analyze",side_effect=revoke):
+            with self.assertRaisesRegex(ValueError,"not approved"):self.gate()
+    def test_bytes_changed_during_decode(self):
+        def replace(*args):
+            self.media.write_bytes(b"changed")
+            return self.temporal()
+        with patch.object(g,"stream_profile",return_value=(1920,1080,60,30)),patch.object(g,"technical_report",return_value={"sha256":self.sha}),patch("production_temporal.analyze",side_effect=replace):
+            with self.assertRaisesRegex(ValueError,"digest mismatch"):self.gate()
     def test_replacement_approval(self):
         self.media.write_bytes(b"replacement");self.approval["mediaSHA256"]=digest(self.media)
         with self.assertRaisesRegex(ValueError,"canonical"):self.gate()

@@ -32,7 +32,7 @@ class ProductionTemporalTests(unittest.TestCase):
 
     @patch('production_temporal.analyze')
     def test_temporal_failure_prevents_publication(self, analyze):
-        for verdict, failures, unique in (('FAIL', ['LOOP_SEAM'], 30), ('PASS', ['REPEATED_SEGMENT'], 15), ('PASS', [], 15)):
+        for verdict, failures, unique in (('FAIL', ['LOOP_SEAM'], 30), ('PASS', ['REPEATED_SEGMENT'], 15), ('PASS', [], 15), ('PASS', [], float('nan')), ('PASS', [], float('inf')), ('PASS', [], 31), ('PASS', [], True)):
             with self.subTest(verdict=verdict, failures=failures, unique=unique):
                 analyze.return_value = {'technicalVerdict': verdict, 'failures': failures, 'metrics': {'uniqueSeconds': unique}}
                 with self.assertRaises(ValueError):

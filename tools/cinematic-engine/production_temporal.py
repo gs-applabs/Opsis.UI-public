@@ -2,6 +2,7 @@
 
 This is screening, never rights clearance, visual approval or installation.
 """
+import math
 from temporal_verify import analyze, motion_field_period
 
 
@@ -20,8 +21,9 @@ def screen_candidate(media, width, height, fps, seconds, period):
     report = analyze(media, width, height, fps, seconds)
     if report['technicalVerdict'] != 'PASS' or report['failures'] != []:
         raise ValueError('production temporal screening failed: ' + ', '.join(report['failures']))
-    if report['metrics']['uniqueSeconds'] < seconds - 1e-6:
-        raise ValueError('production temporal screening found a shorter unique duration')
+    unique = report['metrics']['uniqueSeconds']
+    if type(unique) not in (int, float) or not math.isfinite(unique) or abs(unique - seconds) > 1e-6:
+        raise ValueError('production temporal screening found invalid or shorter unique duration')
     return {'temporalScreening': report, 'analyticMotionPeriod': period,
             'approved': False, 'installerEligible': False, 'productionEligible': False,
             'manualVisualReviewRequired': True}

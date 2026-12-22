@@ -3,6 +3,7 @@ import argparse, hashlib, json, math, subprocess
 from pathlib import Path
 from asset_registry import admit_approved_media, SHA256
 from quality import technical_report
+from production_temporal import screen_candidate
 
 def pinned_scene(queue, scene_id):
     scenes=json.loads(Path(queue).read_text(encoding="utf-8"))["scenes"]
@@ -49,10 +50,17 @@ def certify(queue,scene_id,media,approval):
     report=technical_report(media,w,h,fps,duration)
     if report.get("sha256")!=expected or admitted["sha256"]!=expected:
         raise ValueError("media changed during certification")
+    temporal=screen_candidate(media,w,h,fps,duration,None)["temporalScreening"]
+    if temporal.get("mediaSHA256")!=expected:
+        raise ValueError("media changed during temporal certification")
+    # Re-check the current canonical queue and the actual bytes after the
+    # expensive full decode. A concurrent revocation must fail closed.
+    if admit_approved_media(queue,scene_id,media,approval)["sha256"]!=expected:
+        raise ValueError("media changed after temporal certification")
     return {"schema":1,"sceneId":scene_id,"canonicalSHA256":expected,
             "approvalVerified":True,"technicalPass":True,
             "width":w,"height":h,"fps":fps,"durationSeconds":duration,
-            "report":report,"manualVisualReviewRequired":True,
+            "report":report,"temporalScreening":temporal,"manualVisualReviewRequired":True,
             "nativeInstallerCertified":False,"nativePlaybackCertified":False}
 
 def write_new_json(path,doc):
