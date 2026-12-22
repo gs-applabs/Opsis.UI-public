@@ -5693,10 +5693,28 @@
     "upstreamLicenseRevision": "f6b5132517695127bdb5d5a8c3727e719f0fda22",
     "modelSourcePersistedAsPinnedManifest": true,
     "directBinaryVendoring": false,
-    "localAcquisitionWorkflowPending": true,
+    "localAcquisitionWorkflowPending": false,
     "actualRuntimeInference": false,
     "physicalQualityCertified": false,
-    "productionEligible": false
+    "productionEligible": false,
+    "acquisitionCI": {
+      "revision": "65fb9cff89754f9824ee0a00d9f323cf53be1062",
+      "runId": 50989689014,
+      "jobId": 157417027493,
+      "conclusion": "success",
+      "testsPassed": 3,
+      "testsTotal": 3,
+      "exactFilesVerified": 6,
+      "offlineReportMatchesAcquisition": true,
+      "graphLayers": 215,
+      "graphBlobs": 276,
+      "artifactId": 17518511772,
+      "artifactBytes": 9885915,
+      "artifactSHA256": "a146675d2290ae141cd9adc29353633917c34b1a2d9a62ad4d6658601eb05941",
+      "independentDownloadedZipFileSHA256Checks": 6
+    },
+    "modelSourceAcquiredAndOfflineVerified": true,
+    "modelSourceAvailableAsReviewArtifact": true
   },
   "r5_alpine_review": {
     "sourceHead": "f1fd07b33f4d4b0c98963810bd6aa7288087b37d",
