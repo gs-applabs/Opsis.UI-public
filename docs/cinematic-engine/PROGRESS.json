@@ -262,7 +262,7 @@
         },
         {
           "name": "inference tests",
-          "status": "implemented-verified-actual-original-CPU-midpoint-and-pinned-source-built-RIFE-v4.6-CPU-inference; four native-reference samples incl FHD; physical quality and full-duration sequence remain open"
+          "status": "implemented-verified-actual-CPU-midpoints-and-full-source-built-RIFE-4.6-30-second-900-midpoint-sequence-with-native-preflight-and-independent-temporal-PASS; diagnostic-640x360; physical-quality-open"
         },
         {
           "name": "physical quality certification",
@@ -6157,5 +6157,44 @@
       "approved": false,
       "installerEligible": false
     }
+  },
+  "r5_rife_rain_glass_full_sequence": {
+    "sourceHead": "1740442ebc5bd6333fee029e5ab7cadc7a849dfa",
+    "runId": 51006392740,
+    "jobId": 157471565893,
+    "conclusion": "success",
+    "actualInference": true,
+    "device": "hosted Linux CPU",
+    "width": 640,
+    "height": 360,
+    "durationSeconds": 30,
+    "fps": 60,
+    "nativeInputFrames": 900,
+    "interpolatedFrames": 900,
+    "decodedFrames": 1800,
+    "nativeBaselineSHA256": "cc381d90808a73c0446d8eb35ffabe780ead7c1c349a1297100f3a15e19522a5",
+    "nativeBaselineTemporalVerdict": "PASS",
+    "temporalVerdict": "PASS",
+    "temporalFailures": [],
+    "lastPair": [
+      899,
+      0
+    ],
+    "elapsedSeconds": 788.981329695,
+    "mediaSHA256": "c7baa4d3080d14c2a255f42d7ecbc8dfe8807511bf45e8d42c530429884f4af1",
+    "provenanceReceiptSHA256": "92efbe30f3ccfe34a1c3f8e2fe4bf91503f143f1a92fb4b42ff9a1b8a466b3ba",
+    "artifactId": 17525732759,
+    "artifactBytes": 16323612,
+    "archiveSHA256": "948432cc9ae64755b85e190256510cf3d2b3a9728f3aa8c9a21c1735f3c0fd8f",
+    "shotSHA256": "73ecade48e3c2a0384e58f2356aace1f1475672230defbc1d44e8f0aae55b082",
+    "shotInspected": true,
+    "qualitySampleScope": "decoded VP9 RIFE vs unencoded linear baseline; not codec-matched",
+    "meanDecodedRifeMAE": 1.3967236240704854,
+    "meanUnencodedLinearMAE": 0.14635074386994043,
+    "physicalGPUCertified": false,
+    "physicalQualityCertified": false,
+    "approved": false,
+    "installerEligible": false,
+    "newMilestoneCredit": 0
   }
 }
