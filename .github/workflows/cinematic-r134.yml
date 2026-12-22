@@ -1,7 +1,7 @@
 name: Cinematic R134 verification and QA bootstrap
 on:
   push:
-    branches: [feat/cinematic-claude-r134, integration/r3-one-public-ui]
+    branches: [candidate/ui-0.7.0, main, feat/cinematic-claude-r134, integration/r3-one-public-ui, chatgpt/cinematic-code-first-r135]
   workflow_dispatch:
 permissions:
   contents: read
@@ -29,10 +29,10 @@ jobs:
       - name: FFmpeg (Linux)
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
-      - run: python -m pip install numpy==2.2.6 opencv-python-headless==4.12.0.88
+      - run: python -m pip install numpy==2.2.6 opencv-python-headless==4.12.0.88 pillow==13.0.0
       - name: Verification, bootstrap, host-contract and photographic motion tests
         working-directory: tools/cinematic-engine
-        run: python -m unittest -v test_r134_temporal test_r134_qa test_r134_motion_period test_r30_host test_r131_motion_fields test_r132_motion_layer test_r132_plate_motion
+        run: python -m unittest -v test_r134_temporal test_r134_qa test_r134_motion_period test_r30_host test_r131_motion_fields test_r132_motion_layer test_r132_plate_motion test_r159_production_snapshot test_r160_drift_lift test_production_temporal test_temporal_closure
   current-host-contract:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -76,7 +76,44 @@ jobs:
       - name: FFmpeg (Linux)
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
-      - run: python -m pip install numpy==2.2.6 opencv-python-headless==4.12.0.88 scipy pillow trimesh wgpu==0.33.0
+      - run: python -m pip install numpy==2.2.6 opencv-python-headless==4.12.0.88 scipy pillow==13.0.0 trimesh wgpu==0.33.0
       - name: Discover all tests
         working-directory: tools/cinematic-engine
         run: python -m unittest discover -p "test_*.py"
+  lounge-review:
+    # Existing R194 artwork + renderer only. Review artifacts, never production admission.
+    if: github.ref == 'refs/heads/chatgpt/cinematic-code-first-r135'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      OPSIS_CPU_ONLY: '1'
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: python -m pip install numpy==2.2.6 opencv-python-headless==4.12.0.88 pillow==13.0.0 scipy trimesh
+      - name: Generate original native FHD and UHD review source plates
+        working-directory: tools/cinematic-engine
+        run: |
+          mkdir -p review-output
+          python make_lounge_source.py --profile fhd --output review-output/source-fhd
+          python make_lounge_source.py --profile uhd --output review-output/source-uhd
+      - name: Actual renderer FHD 30-second 60fps review candidate
+        working-directory: tools/cinematic-engine
+        run: python batch.py --recipe review-output/source-fhd/lounge-review.json --output review-output/video --width 1920 --height 1080 --fps 60 --duration 30
+      - name: Independently screen every decoded frame
+        working-directory: tools/cinematic-engine
+        run: python temporal_verify.py verify review-output/video/OPSIS-Cinematic-lounge-review.webm --width 1920 --height 1080 --fps 60 --seconds 30 --report review-output/temporal-review.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cinematic-15-r194-review-only
+          path: tools/cinematic-engine/review-output/
+          if-no-files-found: warn
+          retention-days: 7
