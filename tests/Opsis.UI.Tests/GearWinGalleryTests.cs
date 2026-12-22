@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace Opsis.UI.Tests;
 
@@ -57,9 +57,9 @@ public class GearWinGalleryTests
                 var row = new FlowLayoutPanel { Location = new Point(P(8), P(130)), Size = new Size(P(560), P(44)), BackColor = panel.BackColor };
                 row.Controls.AddRange(new Control[] { b1, b2, b3, b4 });
 
-                var tabs = new Nav { S = s, Location = new Point(P(8), P(184)), Width = P(420), Style = PillStyle.Tab }; tabs.SetItems(new[] { "General", "Bars", "Look" }, 1);
+                var tabs = new Nav { S = s, Font = new Font("Segoe UI", OpsisTokens.FontBody * 0.75f * s, FontStyle.Bold), Location = new Point(P(8), P(184)), Width = P(420), Style = PillStyle.Tab }; tabs.SetItems(new[] { "General", "Bars", "Look" }, 1);
                 var chips = new Nav { S = s, Location = new Point(P(8), P(232)), Width = P(420), Style = PillStyle.Chip, Font = new Font("Segoe UI", 9f * s, FontStyle.Bold) }; chips.SetItems(new[] { "Overview", "Details", "History" }, 0);
-                var rail = new Nav { S = s, Location = new Point(P(640), P(130)), Size = new Size(P(220), P(150)), Style = PillStyle.Rail }; rail.SetItems(new[] { "Home", "System", "Network" }, 1);
+                var rail = new Nav { S = s, Font = new Font("Segoe UI", OpsisTokens.FontBody * 0.75f * s, FontStyle.Bold), Location = new Point(P(640), P(130)), Size = new Size(P(220), P(150)), Style = PillStyle.Rail }; rail.SetItems(new[] { "Home", "System", "Network" }, 1);
 
                 var badges = new FlowLayoutPanel { Location = new Point(P(8), P(280)), Size = new Size(P(560), P(36)), BackColor = panel.BackColor, WrapContents = false };
                 foreach (var (text, kind, active) in new[] { ("Idle", BadgeKind.Neutral, false), ("Scanning", BadgeKind.Accent, true), ("OK", BadgeKind.Success, false), ("Restart needed", BadgeKind.Warning, false), ("Failed", BadgeKind.Danger, true) })
