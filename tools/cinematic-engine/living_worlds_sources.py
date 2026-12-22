@@ -149,13 +149,20 @@ def layer_masks(rgb,kind):
              'phenomenon':{'cycles':4,'seed':4722,'count':300,'wind':.08,'opacity':.42}})]
 
 
-def make(scene,cache,output,profile):
+def make(scene,cache,output,profile,variant='original'):
     if scene not in SOURCES or profile not in PROFILES:raise ValueError('unknown source or profile')
     output=plain(output);require_new_paths((output,))
     if not output.parent.is_dir():raise ValueError('existing output parent required')
+    if variant not in ('original','gust-v2') or (variant=='gust-v2' and scene!='alpine-meadow'):
+        raise ValueError('unsupported scene variant')
     pano,source=load(scene,cache);w,h=PROFILES[profile]
     _,_,yaw,pitch,kind=SOURCES[scene]
-    rgb=project(pano,w,h,yaw,pitch)
+    hfov=100.
+    if variant=='gust-v2':
+        from alpine_gust import CAMERA,gust_layers
+        yaw,pitch,hfov=CAMERA
+    rgb=project(pano,w,h,yaw,pitch,hfov)
+    authored_layers=gust_layers(rgb) if variant=='gust-v2' else layer_masks(rgb,kind)
     # First camera is review-only; preserve actual source identity in every plate.
     with TemporaryDirectory(prefix='.opsis-world-plate-',dir=output.parent) as tmp:
         stage=Path(tmp)/'source';stage.mkdir()
@@ -164,13 +171,14 @@ def make(scene,cache,output,profile):
             return {'path':name,'sha256':sha(p.read_bytes()),'provenance':provenance,'license':license}
         plate=save('plate.png',rgb,source['source']+'; '+source['author']+'; '+source['sha256'],'CC0-1.0 source; project perspective composition; review pending')
         layers=[]
-        for name,mask,settings in layer_masks(rgb,kind):
+        for name,mask,settings in authored_layers:
             layers.append({**settings,'mask':save(name+'.png',mask,'GS App Labs authored review mask','Project source terms; review pending')})
         recipe={'plate':plate,'renderer_backend':'cpu','layers':layers,'approved':False,'installerEligible':False}
         rp=stage/(scene+'-review.json');rp.write_text(json.dumps(recipe,indent=2)+'\n',encoding='utf-8')
         doc={'schema':1,'sceneId':scene,'profile':profile,'width':w,'height':h,
              'source':source,'panoramaWidth':pano.width,'panoramaHeight':pano.height,
-             'horizontalFOVDegrees':100,'yawDegrees':yaw,'pitchDegrees':pitch,
+             'horizontalFOVDegrees':hfov,'yawDegrees':yaw,'pitchDegrees':pitch,
+             **({'variant':variant,'motionDesign':'three disjoint independently phased foreground gust zones'} if variant!='original' else {}),
              'projectedSourceDetailNotNative4K':True,'motionKind':kind,'recipeSHA256':sha(rp.read_bytes()),
              'approved':False,'installerEligible':False,'productionEligible':False,'interactiveCertified':False}
         (stage/'source-review.json').write_text(json.dumps(doc,indent=2)+'\n',encoding='utf-8')
@@ -184,7 +192,8 @@ if __name__=='__main__':
     p.add_argument('--cache',type=Path,required=True)
     p.add_argument('--output',type=Path,required=True)
     p.add_argument('--profile',choices=PROFILES,required=True)
+    p.add_argument('--variant',choices=('original','gust-v2'),default='original')
     p.add_argument('--acquire',action='store_true',help='allow one selected source download if cache absent')
     a=p.parse_args()
     if a.acquire and not a.cache.exists():acquire(a.scene,a.cache)
-    print(make(a.scene,a.cache,a.output,a.profile))
+    print(make(a.scene,a.cache,a.output,a.profile,a.variant))

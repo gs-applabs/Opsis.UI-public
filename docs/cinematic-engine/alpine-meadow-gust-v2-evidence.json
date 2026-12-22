@@ -1,0 +1,65 @@
+{
+  "scope": "Exact existing MotionLayer and MotionField sampled at FHD; not full encode or artistic approval",
+  "sourceSHA256": "bb653d6abf959bd0248853f59a146c9719c039307f8379f7a41ae428ac33b80c",
+  "originalArtifactId": 17517341948,
+  "sourceRun": 50986147591,
+  "camera": {
+    "before": [
+      110,
+      -6,
+      100
+    ],
+    "after": [
+      105,
+      2,
+      70
+    ]
+  },
+  "maskCoverage": [
+    0.13043595679012346,
+    0.12448640046296296,
+    0.12385271990740741
+  ],
+  "sampleTimes": [
+    1.25,
+    4,
+    7.25,
+    12.5,
+    17,
+    22,
+    27
+  ],
+  "oldMeanAbsoluteDifferences": [
+    0.19725549221038818,
+    0.37414899468421936,
+    0.3770444393157959,
+    0.3207354247570038,
+    0.20519322156906128,
+    0.3654518723487854,
+    0.28323817253112793
+  ],
+  "newMeanAbsoluteDifferences": [
+    0.4472436010837555,
+    0.38663291931152344,
+    0.36649787425994873,
+    0.4403451383113861,
+    0.43539464473724365,
+    0.41412070393562317,
+    0.3509329855442047
+  ],
+  "disjointMasks": true,
+  "fixedAnchorsExact": true,
+  "loopEndpointExact": true,
+  "localGitBlobs": {
+    "alpine_gust.py": "d88416421f630cf06313c68d6e51d7bac17a0caf",
+    "motion_layer.py": "98cf42ef957cec6d47af70b7a625f889b1c0d20d",
+    "motion_fields.py": "11970840054bce845443f85e55eed8afba0b704b"
+  },
+  "localOutputsSHA256": {
+    "camera-compositions.jpg": "05b001538f1f83beb191ca5d2dd3e0a11264fb0fddc192f699365778b1242249",
+    "comparison.jpg": "6ceaefc5cc82a6d0fb6a30a85f7e51f97629d95199eecff9195e01802774fb6f",
+    "static-fhd.png": "13c53d335fb1054ba542c73d28d804854e94d5415462bd84aca5c096282c51b3"
+  },
+  "qualityApproval": false,
+  "installerEligible": false
+}
