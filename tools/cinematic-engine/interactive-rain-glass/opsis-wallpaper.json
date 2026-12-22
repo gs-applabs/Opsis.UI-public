@@ -1,0 +1,41 @@
+{
+  "WallpaperId": "opsis-rain-glass-lenses-review",
+  "Name": "Rain Glass Lenses (Review)",
+  "NameEl": "Διαθλάσεις βροχής (Δοκιμή)",
+  "Author": "GS App Labs",
+  "Category": "Abstract",
+  "Collection": "OPSIS 100 3D Wallpapers",
+  "Description": "Original interactive optical scene, local review only.",
+  "DescriptionEl": "Πρωτότυπη διαδραστική οπτική σκηνή, δοκιμαστική έκδοση.",
+  "Properties": [
+    {
+      "Key": "quality",
+      "Type": "combo",
+      "Label": "Quality",
+      "LabelEl": "Ποιότητα",
+      "Default": "Balanced",
+      "Options": [
+        "Eco",
+        "Balanced",
+        "High"
+      ]
+    },
+    {
+      "Key": "pointerStrength",
+      "Type": "slider",
+      "Label": "Pointer response",
+      "LabelEl": "Απόκριση ποντικιού",
+      "Min": 0,
+      "Max": 1,
+      "Step": 0.05,
+      "Default": 0.65
+    },
+    {
+      "Key": "staticView",
+      "Type": "checkbox",
+      "Label": "Static view",
+      "LabelEl": "Στατική προβολή",
+      "Default": false
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+name: Cinematic Rain Glass interactive package WebView2 review
+on:
+  push:
+    branches: [chatgpt/cinematic-code-first-r135]
+    paths:
+      - 'tools/cinematic-engine/interactive-rain-glass/**'
+      - '.github/workflows/cinematic-rain-glass-interactive.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 opencv-python-headless==4.12.0.88 pillow==13.0.0
+      - uses: actions/download-artifact@v4
+        with:
+          name: original-rain-glass-lenses-uhd-review-only
+          run-id: 51005826901
+          github-token: ${{ github.token }}
+          path: original
+      - name: Build exact local package
+        run: |
+          node --check tools/cinematic-engine/interactive-rain-glass/rain-glass.js
+          python tools/cinematic-engine/interactive-rain-glass/build.py --source original --out candidate --archive RainGlass-REVIEW.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rain-glass-interactive-review-only
+          path: RainGlass-REVIEW.zip
+          retention-days: 30
+  webview:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: gs-applabs/Opsis
+          ref: 2ffc5c41b5030aae08e0586611a85b4d627d0edd
+          path: pinned-host
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+      - uses: actions/download-artifact@v4
+        with:
+          name: rain-glass-interactive-review-only
+      - name: Test actual package in existing WebView2 runtime
+        shell: pwsh
+        run: |
+          Expand-Archive RainGlass-REVIEW.zip candidate
+          dotnet run --project tools/cinematic-engine/interactive-rain-glass/qa/GlassSmoke.csproj -c Release -p:HostRoot="$env:GITHUB_WORKSPACE/pinned-host" -- candidate captures
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rain-glass-interactive-${{ matrix.os }}-evidence
+          path: captures/
+          if-no-files-found: warn
+          retention-days: 30

@@ -6139,6 +6139,22 @@
       "technicalVerdict": "PASS",
       "focusedTests": 6,
       "approved": false,
+      "installerEligible": false,
+      "archiveSHA256": "c0975e0bf2b51ea0a9067d6c757366b57377e5c87e855d7158abdbf28fd479be",
+      "actualShotInspected": true
+    },
+    "interactiveCandidate": {
+      "scope": "local package using existing v1 host contract, exact authored 4K light field and poster, independent live WebGL2 lens quads; no video playback",
+      "hostSourceCommit": "2ffc5c41b5030aae08e0586611a85b4d627d0edd",
+      "sourceBlob": "77e2a4eea398eec48de458ac4b315f9365b6c8b2",
+      "pointerBlob": "b7295dd3ddd50643f9e2ab392b9d820b67de8b8e",
+      "localPackageSHA256": "b189165db551bf4051bdc2a34e690d26e3af1643c5f91a4dd36328b9fa13f04a",
+      "localPackageBytes": 1402352,
+      "localNodeSyntax": "PASS",
+      "localBrowser": "BLOCKED by administrator policy for localhost and file URLs",
+      "nativeWebView2": "pending",
+      "physicalGPUCertified": false,
+      "approved": false,
       "installerEligible": false
     }
   }
