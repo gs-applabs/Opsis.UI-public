@@ -1,0 +1,81 @@
+{
+  "scope": "Local single-pass compositing microbenchmark, real cached UHD plate/mask ROIs with deterministic synthetic particle-shaped density fixture, not full scene speedup or actual authored phases",
+  "sourceRun": 50986147591,
+  "artifactIds": [
+    17519995599,
+    17519991000
+  ],
+  "localHelperGitBlob": "67da5c5ea09fe8495e2f87ed4dd72be8b455416a",
+  "localVersions": {
+    "numpy": "2.3.5",
+    "opencv": "4.13.0"
+  },
+  "cases": [
+    {
+      "scene": "rain-on-glass",
+      "layer": "a",
+      "roi": [
+        2453,
+        2158
+      ],
+      "denseSeconds": 0.9513429140006338,
+      "sparseSeconds": 0.06339423899953545,
+      "speedup": 15.006772366296648,
+      "pixelSHA256": "45ca1f32e400c65c8b3861d9b6d1a6ac33b8dd90c63ed0a16fafe27f564a2927"
+    },
+    {
+      "scene": "rain-on-glass",
+      "layer": "b",
+      "roi": [
+        2453,
+        2158
+      ],
+      "denseSeconds": 0.9056722129998889,
+      "sparseSeconds": 0.08688342799996462,
+      "speedup": 10.42399262837854,
+      "pixelSHA256": "acb021742764efa66f30cf0ce76012674432d2b2c7a0ea4bc1dea7163246d95a"
+    },
+    {
+      "scene": "winter-snow",
+      "layer": "a",
+      "roi": [
+        2453,
+        2158
+      ],
+      "denseSeconds": 0.7542243540001436,
+      "sparseSeconds": 0.06813956800033338,
+      "speedup": 11.068816197902128,
+      "pixelSHA256": "9d49b2941f73a045a299f96215fc3558e2527b94a4a45097ff2f5b8d288d3e1e"
+    },
+    {
+      "scene": "winter-snow",
+      "layer": "b",
+      "roi": [
+        2453,
+        2158
+      ],
+      "denseSeconds": 0.817630523999469,
+      "sparseSeconds": 0.071401574000447,
+      "speedup": 11.451155460443356,
+      "pixelSHA256": "bdf1dfd8ef2d8ed37f28fd9bd331ef2c805d79f31be5eff8715694c82410351b"
+    }
+  ],
+  "allFourExact": true,
+  "randomFixtureComparisons": 20,
+  "zeroDensityAllChannelValues": true,
+  "limitations": "Exact transfer functions extracted from current pbr_scene.py for local helper test, not full checkout; hosted exact authored-particle regression and UHD render pending. No scene appearance change claimed.",
+  "reviewedFHDShots": [
+    {
+      "scene": "rain-on-glass",
+      "sha256": "71a37183212e9245375cce721fb87bbccd140f6cee4d168716f5dbde69770b21",
+      "finding": "Bright office exterior, very subtle rain; fails intended close-up glass aesthetic, needs distinct authored revision."
+    },
+    {
+      "scene": "winter-snow",
+      "sha256": "045c97cf2710fad99335e6b65d3084d80c3294323535e4172521935b0881cd9c",
+      "finding": "Photographic snowy field and visible flakes; particles uniform and daylight/sun visible, not final visual approval."
+    }
+  ],
+  "approved": false,
+  "installerEligible": false
+}
