@@ -1,0 +1,33 @@
+name: Cinematic official Real-ESRGAN model source review
+on:
+  push:
+    branches: [chatgpt/cinematic-code-first-r135]
+    paths:
+      - 'tools/cinematic-engine/reviewed_esrgan_model.py'
+      - 'tools/cinematic-engine/test_reviewed_esrgan_model.py'
+      - '.github/workflows/cinematic-esrgan-source-review.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Review extraction contract
+        working-directory: tools/cinematic-engine
+        run: python -m unittest -v test_reviewed_esrgan_model
+      - name: Acquire model-only bytes from two official platform archives
+        working-directory: tools/cinematic-engine
+        run: python reviewed_esrgan_model.py --output esrgan-model-review
+      - uses: actions/upload-artifact@v4
+        with:
+          name: realesr-animevideov3-source-review-only
+          path: tools/cinematic-engine/esrgan-model-review/
+          retention-days: 30
