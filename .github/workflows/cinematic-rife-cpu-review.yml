@@ -1,0 +1,79 @@
+name: Cinematic actual RIFE CPU source-build review
+on:
+  push:
+    branches: [chatgpt/cinematic-code-first-r135]
+    paths:
+      - 'tools/cinematic-engine/verify_rife_cpu_source.py'
+      - '.github/workflows/cinematic-rife-cpu-review.yml'
+      - 'tools/cinematic-engine/rife-v46-source-review.json'
+      - 'tools/cinematic-engine/reviewed_rife_model.py'
+      - 'tools/cinematic-engine/ncnn_backend.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  source-build-review:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 50
+    env:
+      OPSIS_CPU_ONLY: '1'
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: nihui/rife-ncnn-vulkan
+          ref: a7532fc3f9f8f008cd6eecd6f2ffe2a9698e0cf7
+          path: upstream-rife
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install bounded local build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build g++ libvulkan-dev
+          python -m pip install numpy==2.2.6 opencv-python-headless==4.12.0.88 pillow==13.0.0 scipy==1.18.1
+      - name: Validate exact source and license notices before compilation
+        working-directory: tools/cinematic-engine
+        run: python -c "from verify_rife_cpu_source import check_checkout; print(check_checkout('../../upstream-rife'))"
+      - name: Compile pinned RIFE and NCNN sources (no prebuilt executable)
+        run: |
+          mkdir -p rife-build-evidence
+          cmake -S upstream-rife/src -B "$RUNNER_TEMP/rife-build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DNCNN_BUILD_PYTHON=OFF -DNCNN_BUILD_TOOLS=OFF -DNCNN_BUILD_TESTS=OFF -DNCNN_BUILD_EXAMPLES=OFF 2>&1 | tee rife-build-evidence/configure.log
+          cmake --build "$RUNNER_TEMP/rife-build" --target rife-ncnn-vulkan --parallel 2 2>&1 | tee rife-build-evidence/build.log
+          test -x "$RUNNER_TEMP/rife-build/rife-ncnn-vulkan"
+          sha256sum "$RUNNER_TEMP/rife-build/rife-ncnn-vulkan" > rife-build-evidence/executable.sha256
+          ldd "$RUNNER_TEMP/rife-build/rife-ncnn-vulkan" > rife-build-evidence/linkage.txt
+          git -C upstream-rife submodule status --recursive > rife-build-evidence/submodules.txt
+      - name: Reuse the previously verified model artifact
+        id: model-cache
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: rife-v4.6-reviewed-model-source-only
+          run-id: 50989689014
+          github-token: ${{ github.token }}
+          path: model-cache
+      - name: Verify the exact offline model or obtain pinned files if absent
+        working-directory: tools/cinematic-engine
+        run: |
+          mkdir -p ../../model-cache
+          python reviewed_rife_model.py --root ../../model-cache/rife-v4.6 --acquire
+      - name: Actual CPU inference and native-reference visual comparison
+        working-directory: tools/cinematic-engine
+        run: python verify_rife_cpu_source.py --source ../../upstream-rife --executable "$RUNNER_TEMP/rife-build/rife-ncnn-vulkan" --model ../../model-cache/rife-v4.6 --output ../../rife-inference-review
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rife-v4.6-source-built-cpu-review-only
+          path: |
+            rife-build-evidence/
+            rife-inference-review/
+          if-no-files-found: warn
+          retention-days: 30
