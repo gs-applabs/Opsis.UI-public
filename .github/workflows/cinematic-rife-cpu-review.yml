@@ -15,7 +15,7 @@ permissions:
 jobs:
   source-build-review:
     runs-on: ubuntu-22.04
-    timeout-minutes: 50
+    timeout-minutes: 75
     env:
       OPSIS_CPU_ONLY: '1'
       OMP_NUM_THREADS: '2'
@@ -37,7 +37,7 @@ jobs:
       - name: Install bounded local build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake ninja-build g++ libvulkan-dev
+          sudo apt-get install -y cmake ninja-build g++ libvulkan-dev ffmpeg
           python -m pip install numpy==2.2.6 opencv-python-headless==4.12.0.88 pillow==13.0.0 scipy==1.18.1
       - name: Validate exact source and license notices before compilation
         working-directory: tools/cinematic-engine
@@ -67,7 +67,7 @@ jobs:
           python reviewed_rife_model.py --root ../../model-cache/rife-v4.6 --acquire
       - name: Actual CPU inference and native-reference visual comparison
         working-directory: tools/cinematic-engine
-        run: python verify_rife_cpu_source.py --source ../../upstream-rife --executable "$RUNNER_TEMP/rife-build/rife-ncnn-vulkan" --model ../../model-cache/rife-v4.6 --output ../../rife-inference-review
+        run: python verify_rife_cpu_source.py --source ../../upstream-rife --executable "$RUNNER_TEMP/rife-build/rife-ncnn-vulkan" --model ../../model-cache/rife-v4.6 --output ../../rife-inference-review --sequence
       - uses: actions/upload-artifact@v4
         if: always()
         with:

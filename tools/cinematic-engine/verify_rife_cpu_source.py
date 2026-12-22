@@ -68,7 +68,81 @@ def digest(path):
     with Path(path).open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
 
 
-def run(source,executable,model,output):
+
+def sequence_review(bundle,manifest,output):
+    """Actual 30-second cyclic sequence, through the existing sequence adapter."""
+    from ncnn_sequence import process_sequence
+    from temporal_verify import analyze
+    from review_contact_sheet import build as shot_review
+    import math
+    fps=30;seconds=30;w,h=640,360;count=fps*seconds
+    scene=MechanicalR2(w,h,seconds)
+    output.mkdir()
+    with TemporaryDirectory(prefix='.opsis-rife-sequence-input-',dir=output) as temp:
+        frames=Path(temp)/'frames';frames.mkdir()
+        for i in range(count):
+            rgb=cv.cvtColor(scene.frame(i/fps),cv.COLOR_BGR2RGB)
+            Image.fromarray(rgb).save(frames/f'{i:08d}.png',compress_level=1)
+        media=output/'rife-sequence.webm'
+        started=time.monotonic()
+        report=process_sequence('rife',bundle,manifest,frames,media,fps,-1,end='loop',
+                                deadline=1800,manifest_sha256=digest(manifest))
+        elapsed=time.monotonic()-started
+        entries=report['frameProvenance']
+        if (len(entries)!=2*count or report['outputFps']!=60 or report['endpoint']!='loop'
+                or report['sha256']!=digest(media) or report['gpuId']!=-1):
+            raise ValueError('sequence receipt mismatch')
+        for k,entry in enumerate(entries):
+            i=k//2
+            expected=[i,(i+1)%count] if k%2 else [i]
+            provenance='AI-interpolated-midpoint' if k%2 else 'source-frame'
+            if (entry['index']!=k or entry['sourceIndices']!=expected
+                    or entry['provenance']!=provenance
+                    or entry['sourceSHA256']!=[report['sourceSHA256'][q] for q in expected]):
+                raise ValueError('sequence provenance mismatch')
+        temporal=analyze(media,w,h,60,seconds)
+        tp=output/'temporal.json'
+        tp.write_text(json.dumps(temporal,indent=2)+'\n',encoding='utf-8')
+        if temporal['mediaSHA256']!=report['sha256'] or temporal['metrics']['decodedFrames']!=2*count:
+            raise ValueError('independent full decode mismatch')
+        shot_review(media,tp,output/'shot-review.png')
+        # Compare actual encoded AI frames against native truth at 30
+        # distributed midpoint samples, including the cyclic closing pair.
+        # Linear baseline is deliberately unencoded, so this is not a
+        # codec-matched model-only quality comparison.
+        picks=[round((count-1)*k/29) for k in range(30)]
+        expr='+'.join(f'eq(n\\,{2*i+1})' for i in picks)
+        raw=subprocess.check_output(['ffmpeg','-v','error','-xerror','-nostdin',
+             '-threads','2','-i',str(media),'-vf','select='+expr,
+             '-fps_mode','passthrough','-pix_fmt','rgb24','-threads','1',
+             '-f','rawvideo','pipe:1'],timeout=180)
+        stride=w*h*3
+        if len(raw)!=len(picks)*stride:raise ValueError('sample decode mismatch')
+        rows=[]
+        for k,i in enumerate(picks):
+            actual=np.frombuffer(raw[k*stride:(k+1)*stride],np.uint8).reshape(h,w,3)
+            a=cv.cvtColor(scene.frame(i/fps),cv.COLOR_BGR2RGB)
+            b=cv.cvtColor(scene.frame(((i+1)%count)/fps),cv.COLOR_BGR2RGB)
+            truth=cv.cvtColor(scene.frame((i+.5)/fps),cv.COLOR_BGR2RGB)
+            linear=np.asarray(Image.blend(Image.fromarray(a),Image.fromarray(b),.5))
+            rows.append({'sourceIndex':i,'outputIndex':2*i+1,'seconds':(i+.5)/fps,
+                         'decodedRifeMAE':mae(actual,truth),'unencodedLinearMAE':mae(linear,truth)})
+        result={'schema':1,'scope':'hosted CPU diagnostic; 640x360, not production FHD/UHD',
+                'actualInference':True,'nativeInputFrames':count,'interpolatedFrames':count,
+                'decodedFrames':temporal['metrics']['decodedFrames'],'outputFps':60,
+                'durationSeconds':seconds,'elapsedSeconds':elapsed,'mediaSHA256':digest(media),
+                'provenanceReceiptSHA256':digest(media.with_suffix('.json')),
+                'temporalVerdict':temporal['technicalVerdict'],'temporalFailures':temporal['failures'],
+                'lastPairSourceIndices':entries[-1]['sourceIndices'],
+                'sampleScope':'decoded VP9 RIFE vs unencoded linear baseline, not codec matched',
+                'samples':rows,'meanDecodedRifeMAE':sum(x['decodedRifeMAE'] for x in rows)/len(rows),
+                'meanUnencodedLinearMAE':sum(x['unencodedLinearMAE'] for x in rows)/len(rows),
+                'physicalGPUCertified':False,'physicalQualityCertified':False,
+                'approved':False,'installerEligible':False}
+        (output/'sequence-review.json').write_text(json.dumps(result,indent=2)+'\n',encoding='utf-8')
+    return result
+
+def run(source,executable,model,output,sequence=False):
     if os.environ.get('OPSIS_CPU_ONLY')!='1':
         raise ValueError('explicit CPU-only diagnostic required')
     source,exe,model,output=map(plain,(source,executable,model,output))
@@ -142,6 +216,7 @@ def run(source,executable,model,output):
             draw.text((12,y),f'{w} x {h} | {t:g} s | linear MAE {baseline:.4f} | RIFE MAE {neural:.4f}',fill='white')
             for col,img in enumerate((a,blend,actual,truth,b)):
                 sheet.paste(img.resize((tile_w,tile_h),Image.Resampling.LANCZOS),(12+col*(tile_w+12),y+18))
+        sequence_result=sequence_review(bundle,mp,output/'sequence') if sequence else None
         verify_bundle(bundle,mp,'rife')
         check_checkout(source);verify_model(model)
     sheet_path=output/'midpoint-comparison.png';sheet.save(sheet_path)
@@ -151,7 +226,8 @@ def run(source,executable,model,output):
          'actualInference':True,'explicitCPUId':-1,'nativeSourceFrames':len(rows)*3,
          'interpolatedFrames':len(rows),'improvedCases':sum(x['improvedOverLinear'] for x in rows),
          'cases':rows,'contactSheetSHA256':digest(sheet_path),'physicalGPUCertified':False,
-         'physicalQualityCertified':False,'approved':False,'installerEligible':False}
+         'physicalQualityCertified':False,'approved':False,'installerEligible':False,
+         'sequenceReview':sequence_result}
     (output/'inference-review.json').write_text(json.dumps(doc,indent=2)+'\n',encoding='utf-8')
     return doc
 
@@ -159,4 +235,5 @@ def run(source,executable,model,output):
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     for key in ('source','executable','model','output'):p.add_argument('--'+key,type=Path,required=True)
-    a=p.parse_args();print(json.dumps(run(a.source,a.executable,a.model,a.output),indent=2))
+    p.add_argument('--sequence',action='store_true',help='also execute actual bounded 30-second CPU loop')
+    a=p.parse_args();print(json.dumps(run(a.source,a.executable,a.model,a.output,a.sequence),indent=2))
