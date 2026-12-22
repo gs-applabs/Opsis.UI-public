@@ -7,6 +7,7 @@
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Remove="package/**" />
     <Reference Include="$(HostRoot)/lib/Microsoft.Web.WebView2.Core.dll;$(HostRoot)/lib/Microsoft.Web.WebView2.WinForms.dll" />
     <None Include="$(HostRoot)/lib/WebView2Loader.dll" Link="WebView2Loader.dll" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
