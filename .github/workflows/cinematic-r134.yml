@@ -6,6 +6,36 @@ on:
 permissions:
   contents: read
 jobs:
+  review-plan:
+    if: github.ref == 'refs/heads/chatgpt/cinematic-code-first-r135'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      render: ${{ steps.plan.outputs.render }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - id: plan
+        name: Determine whether native review renders need repeating
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+        run: |
+          python tools/cinematic-engine/review_plan.py --root . --before "$BEFORE" --after "$AFTER" --event "$EVENT" --ref "$REF" > review-plan.json
+          cat review-plan.json
+          python -c "import json; print('render='+str(json.load(open('review-plan.json'))['render']).lower())" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cinematic-render-dispatch-evidence
+          path: review-plan.json
+          retention-days: 30
   engine:
     strategy:
       fail-fast: false
@@ -32,7 +62,7 @@ jobs:
       - run: python -m pip install numpy==2.2.6 opencv-python-headless==4.12.0.88 pillow==13.0.0 scipy==1.18.1
       - name: Verification, bootstrap, host-contract and photographic motion tests
         working-directory: tools/cinematic-engine
-        run: python -m unittest -v test_r134_temporal test_r134_qa test_r134_motion_period test_r30_host test_r131_motion_fields test_r132_motion_layer test_r132_plate_motion test_r159_production_snapshot test_r160_drift_lift test_production_temporal test_temporal_closure test_lounge_source test_r12 test_review_contact_sheet test_polyhaven_review test_living_worlds_sources
+        run: python -m unittest -v test_r134_temporal test_r134_qa test_r134_motion_period test_r30_host test_r131_motion_fields test_r132_motion_layer test_r132_plate_motion test_r159_production_snapshot test_r160_drift_lift test_production_temporal test_temporal_closure test_lounge_source test_r12 test_review_contact_sheet test_polyhaven_review test_living_worlds_sources test_review_plan
   current-host-contract:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -82,7 +112,8 @@ jobs:
         run: python -m unittest discover -p "test_*.py"
   lounge-review:
     # Existing R194 artwork + renderer only. Review artifacts, never production admission.
-    if: github.ref == 'refs/heads/chatgpt/cinematic-code-first-r135'
+    needs: review-plan
+    if: ${{ always() && !cancelled() && github.ref == 'refs/heads/chatgpt/cinematic-code-first-r135' && (needs.review-plan.result != 'success' || needs.review-plan.outputs.render != 'false') }}
     strategy:
       fail-fast: false
       matrix:
@@ -129,7 +160,8 @@ jobs:
 
   polyhaven-material-review:
     # Bounded WRI-01 feasibility pilot; original review baseline is unchanged.
-    if: github.ref == 'refs/heads/chatgpt/cinematic-code-first-r135'
+    needs: review-plan
+    if: ${{ always() && !cancelled() && github.ref == 'refs/heads/chatgpt/cinematic-code-first-r135' && (needs.review-plan.result != 'success' || needs.review-plan.outputs.render != 'false') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
@@ -172,7 +204,8 @@ jobs:
 
   living-worlds-review:
     # Three distinct existing-proposal feasibility pilots in the same renderer.
-    if: github.ref == 'refs/heads/chatgpt/cinematic-code-first-r135'
+    needs: review-plan
+    if: ${{ always() && !cancelled() && github.ref == 'refs/heads/chatgpt/cinematic-code-first-r135' && (needs.review-plan.result != 'success' || needs.review-plan.outputs.render != 'false') }}
     strategy:
       fail-fast: false
       matrix:
