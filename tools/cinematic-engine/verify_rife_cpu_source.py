@@ -69,20 +69,41 @@ def digest(path):
 
 
 
-def sequence_review(bundle,manifest,output):
+def sequence_review(bundle,manifest,output,source_kind='mechanical'):
     """Actual 30-second cyclic sequence, through the existing sequence adapter."""
     from ncnn_sequence import process_sequence
     from temporal_verify import analyze
     from review_contact_sheet import build as shot_review
     import math
     fps=30;seconds=30;w,h=640,360;count=fps*seconds
-    scene=MechanicalR2(w,h,seconds)
     output.mkdir()
+    if source_kind=='mechanical':
+        scene=MechanicalR2(w,h,seconds)
+    elif source_kind=='rain-glass':
+        from make_rain_glass_source import make
+        from plate import PlateScene
+        recipe=make(output/'native-source','diagnostic')
+        scene=PlateScene(recipe,w,h,seconds)
+    else:
+        raise ValueError('unknown diagnostic source')
+    if not np.array_equal(scene.frame(0),scene.frame(seconds)):
+        raise ValueError('native source endpoint mismatch')
     with TemporaryDirectory(prefix='.opsis-rife-sequence-input-',dir=output) as temp:
         frames=Path(temp)/'frames';frames.mkdir()
         for i in range(count):
             rgb=cv.cvtColor(scene.frame(i/fps),cv.COLOR_BGR2RGB)
             Image.fromarray(rgb).save(frames/f'{i:08d}.png',compress_level=1)
+        # Screen the native 30 FPS source BEFORE spending compute on 900 AI
+        # calls. Preserve the native baseline even on rejection. No gate changed.
+        baseline=output/'native-baseline.webm'
+        subprocess.run(['ffmpeg','-v','error','-xerror','-nostdin','-n',
+            '-framerate',str(fps),'-start_number','0','-i',str(frames/'%08d.png'),
+            '-frames:v',str(count),'-an','-c:v','libvpx-vp9','-pix_fmt','yuv420p',
+            '-crf','23','-b:v','0','-threads','2',str(baseline)],check=True,timeout=600)
+        native_report=analyze(baseline,w,h,fps,seconds)
+        (output/'native-temporal.json').write_text(json.dumps(native_report,indent=2)+'\n',encoding='utf-8')
+        if native_report['technicalVerdict']!='PASS':
+            raise ValueError('native source rejected before neural inference: '+str(native_report['failures']))
         media=output/'rife-sequence.webm'
         started=time.monotonic()
         report=process_sequence('rife',bundle,manifest,frames,media,fps,-1,end='loop',
@@ -128,7 +149,8 @@ def sequence_review(bundle,manifest,output):
             rows.append({'sourceIndex':i,'outputIndex':2*i+1,'seconds':(i+.5)/fps,
                          'decodedRifeMAE':mae(actual,truth),'unencodedLinearMAE':mae(linear,truth)})
         result={'schema':1,'scope':'hosted CPU diagnostic; 640x360, not production FHD/UHD',
-                'actualInference':True,'nativeInputFrames':count,'interpolatedFrames':count,
+                'actualInference':True,'sourceKind':source_kind,'nativeBaselineSHA256':digest(baseline),
+                'nativeBaselineTemporalVerdict':native_report['technicalVerdict'],'nativeInputFrames':count,'interpolatedFrames':count,
                 'decodedFrames':temporal['metrics']['decodedFrames'],'outputFps':60,
                 'durationSeconds':seconds,'elapsedSeconds':elapsed,'mediaSHA256':digest(media),
                 'provenanceReceiptSHA256':digest(media.with_suffix('.json')),
@@ -142,7 +164,7 @@ def sequence_review(bundle,manifest,output):
         (output/'sequence-review.json').write_text(json.dumps(result,indent=2)+'\n',encoding='utf-8')
     return result
 
-def run(source,executable,model,output,sequence=False):
+def run(source,executable,model,output,sequence=False,sequence_source='mechanical'):
     if os.environ.get('OPSIS_CPU_ONLY')!='1':
         raise ValueError('explicit CPU-only diagnostic required')
     source,exe,model,output=map(plain,(source,executable,model,output))
@@ -216,7 +238,7 @@ def run(source,executable,model,output,sequence=False):
             draw.text((12,y),f'{w} x {h} | {t:g} s | linear MAE {baseline:.4f} | RIFE MAE {neural:.4f}',fill='white')
             for col,img in enumerate((a,blend,actual,truth,b)):
                 sheet.paste(img.resize((tile_w,tile_h),Image.Resampling.LANCZOS),(12+col*(tile_w+12),y+18))
-        sequence_result=sequence_review(bundle,mp,output/'sequence') if sequence else None
+        sequence_result=sequence_review(bundle,mp,output/'sequence',sequence_source) if sequence else None
         verify_bundle(bundle,mp,'rife')
         check_checkout(source);verify_model(model)
     sheet_path=output/'midpoint-comparison.png';sheet.save(sheet_path)
@@ -236,4 +258,5 @@ if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     for key in ('source','executable','model','output'):p.add_argument('--'+key,type=Path,required=True)
     p.add_argument('--sequence',action='store_true',help='also execute actual bounded 30-second CPU loop')
-    a=p.parse_args();print(json.dumps(run(a.source,a.executable,a.model,a.output,a.sequence),indent=2))
+    p.add_argument('--sequence-source',choices=('mechanical','rain-glass'),default='mechanical')
+    a=p.parse_args();print(json.dumps(run(a.source,a.executable,a.model,a.output,a.sequence,a.sequence_source),indent=2))

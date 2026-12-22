@@ -67,7 +67,7 @@ jobs:
           python reviewed_rife_model.py --root ../../model-cache/rife-v4.6 --acquire
       - name: Actual CPU inference and native-reference visual comparison
         working-directory: tools/cinematic-engine
-        run: python verify_rife_cpu_source.py --source ../../upstream-rife --executable "$RUNNER_TEMP/rife-build/rife-ncnn-vulkan" --model ../../model-cache/rife-v4.6 --output ../../rife-inference-review --sequence
+        run: python verify_rife_cpu_source.py --source ../../upstream-rife --executable "$RUNNER_TEMP/rife-build/rife-ncnn-vulkan" --model ../../model-cache/rife-v4.6 --output ../../rife-inference-review --sequence --sequence-source rain-glass
       - uses: actions/upload-artifact@v4
         if: always()
         with:

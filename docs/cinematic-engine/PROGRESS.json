@@ -233,7 +233,7 @@
         },
         {
           "name": "inference tests",
-          "status": "implemented-verified-actual-original-bounded-CPU-neural-SR2-prototype-inference; Real-ESRGAN and full-resolution physical quality remain open"
+          "status": "implemented-verified-actual-original-bounded-CPU-neural-SR2-prototype-and-official-source-built-Real-ESRGAN-AnimeVideo-v3-software-Vulkan-inference-x2-x3-x4-including-FHD; native-reference-quality-regressed-in-four-mechanical-cases; physical-quality-open"
         },
         {
           "name": "physical quality certification",
@@ -6035,6 +6035,94 @@
       "jobId": 157455737299,
       "conclusion": "success"
     },
-    "offlineVerifierCIPending": true
+    "offlineVerifierCIPending": false,
+    "offlineVerifierCI": {
+      "runId": 51002005116,
+      "jobId": 157457100866,
+      "artifactId": 17522632832,
+      "exactFilesVerified": 11,
+      "conclusion": "success"
+    }
+  },
+  "r5_esrgan_actual_inference": {
+    "sourceHead": "0b9141e196fe3ba0ea575fa07c3d8b70016715b2",
+    "runId": 51004085424,
+    "jobId": 157463935476,
+    "conclusion": "success",
+    "actualInference": true,
+    "device": "Mesa llvmpipe LLVM 15.0.7 CPU-backed Vulkan",
+    "deviceIndex": 0,
+    "sourceBuilt": true,
+    "binarySHA256": "0d0dd18714f11cd6f8f59ece8d739a3454781bc6205f01532f64b2ac98951a31",
+    "cases": [
+      {
+        "scale": 2,
+        "output": [
+          320,
+          180
+        ],
+        "bicubicMAE": 4.6706366539001465,
+        "neuralMAE": 5.36449670791626,
+        "elapsed": 3.923839096999984
+      },
+      {
+        "scale": 3,
+        "output": [
+          480,
+          270
+        ],
+        "bicubicMAE": 5.59375524520874,
+        "neuralMAE": 5.961370944976807,
+        "elapsed": 2.462251282000011
+      },
+      {
+        "scale": 4,
+        "output": [
+          640,
+          360
+        ],
+        "bicubicMAE": 5.984699249267578,
+        "neuralMAE": 6.123324871063232,
+        "elapsed": 2.432861042000013
+      },
+      {
+        "scale": 4,
+        "output": [
+          1920,
+          1080
+        ],
+        "bicubicMAE": 3.728325843811035,
+        "neuralMAE": 4.483559608459473,
+        "elapsed": 17.93383189399998
+      }
+    ],
+    "improvedCases": 0,
+    "actualOutputDigestsVerified": 4,
+    "artifactId": 17524500695,
+    "artifactBytes": 7803764,
+    "archiveSHA256": "387e026b95ce01cc5bcc1e04547727b69910267ff5975af22bb74ed6559f7fe1",
+    "contactSheetSHA256": "4afe86f3d0b68752992cb737baa1ed5f5798d07e798828f8462f54882d07f196",
+    "contactSheetInspected": true,
+    "visualFinding": "Anime model suppresses native brushed-metal texture and introduces colored fine-edge artifacts in these mechanical samples; native reference preferred, no default promotion.",
+    "physicalGPUCertified": false,
+    "physicalQualityCertified": false,
+    "distributionRightsReviewed": false,
+    "approved": false,
+    "installerEligible": false,
+    "newMilestoneCredit": 0
+  },
+  "r5_rain_glass_lenses": {
+    "sourceHead": "7cf78995094b1744dde1df64899f505eb0338776",
+    "actualLocalFHDFrameSamples": 5,
+    "exactEndpoint": true,
+    "maskAnchorsExact": true,
+    "originalProceduralArtwork": true,
+    "photographicInput": false,
+    "evidence": "docs/cinematic-engine/rain-glass-lenses-evidence.json",
+    "fullRenderRunId": 51005826901,
+    "fullRenderStatus": "pending-at-record",
+    "interactiveHostCertified": false,
+    "approved": false,
+    "installerEligible": false
   }
 }
