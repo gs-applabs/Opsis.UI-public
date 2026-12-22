@@ -52,8 +52,26 @@ def read_remote(url, limit):
 
 
 def pick(doc):
-    item = doc['diff']['2k']['jpg']
-    url, size, md5 = item['url'], item['size'], item['md5']
+    # Provider uses named map labels (not the filename suffix). The v2
+    # endpoint also wraps the same map tree in a data envelope.
+    if not isinstance(doc, dict):
+        raise ValueError('invalid provider metadata')
+    if 'data' in doc:
+        if doc.get('message') != 'OK' or not isinstance(doc['data'], dict):
+            raise ValueError('invalid provider response envelope')
+        doc = doc['data']
+    names = [k for k in doc if isinstance(k,str) and k.casefold() in ('diff','diffuse')]
+    if len(names) != 1:
+        raise ValueError('missing or ambiguous diffuse map; available keys: '+', '.join(sorted(doc)[:20]))
+    try:
+        formats = doc[names[0]]['2k']
+        jpg = [k for k in formats if isinstance(k,str) and k.casefold() == 'jpg']
+        if len(jpg) != 1:
+            raise ValueError('missing or ambiguous 2K JPEG')
+        item = formats[jpg[0]]
+        url, size, md5 = item['url'], item['size'], item['md5']
+    except (KeyError, TypeError) as exc:
+        raise ValueError('missing 2K diffuse file metadata') from exc
     checked_url(url)
     if urlsplit(url).hostname == 'api.polyhaven.com' or type(size) is not int or not 0 < size <= MAX:
         raise ValueError('invalid asset download metadata')

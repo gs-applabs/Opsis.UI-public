@@ -20,7 +20,7 @@ class PolyHavenReviewTests(unittest.TestCase):
         self.item={'url':'https://dl.polyhaven.org/file/wood_floor_diff_2k.jpg',
                    'size':len(self.data),'md5':hashlib.md5(self.data,usedforsecurity=False).hexdigest()}
     def metadata(self):
-        return json.dumps({'diff':{'2k':{'jpg':self.item}}}).encode()
+        return json.dumps({'Diffuse':{'2k':{'jpg':self.item}}}).encode()
     def reader(self,url,limit):
         return self.metadata() if url==API else self.data
     def test_acquire_and_offline_load(self):
@@ -30,6 +30,16 @@ class PolyHavenReviewTests(unittest.TestCase):
         self.assertEqual(image.size,(2048,2048));self.assertEqual(receipt,doc)
         self.assertFalse(doc['approved']);self.assertFalse(doc['installerEligible'])
         with self.assertRaises(FileExistsError):acquire(path,self.reader)
+    def test_legacy_and_wrapped_map_names(self):
+        for label in ('diff','Diffuse','diffuse'):
+            tree={label:{'2k':{'JPG':self.item}}}
+            for doc in (tree,{'message':'OK','data':tree}):
+                with self.subTest(label=label,doc=doc):
+                    self.assertEqual(pick(doc)[0],self.item['url'])
+    def test_missing_or_ambiguous_diffuse_map(self):
+        for doc in ({'Rough':{}},{'diff':{},'Diffuse':{}},{'message':'error','data':{}},{'Diffuse':{'2k':{'png':self.item}}}):
+            with self.subTest(doc=doc):
+                with self.assertRaises(ValueError):pick(doc)
     def test_provider_mismatch(self):
         self.item['md5']='0'*32
         with self.assertRaisesRegex(ValueError,'checksum'):acquire(self.root/'cache',self.reader)
