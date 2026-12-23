@@ -84,13 +84,16 @@ def validate_scene(doc):
     if not isinstance(objs,list) or not 1<=len(objs)<=32 or not isinstance(lights,list) or not 1<=len(lights)<=8:raise ValueError("scene budget")
     total=0
     for o in objs:
-        if not isinstance(o,dict) or set(o) not in ({"vertices","faces","position","color","ior","glass"},{"vertices","faces","position","color","ior","glass","pbr"}):raise ValueError("invalid mesh fields")
+        if not isinstance(o,dict) or set(o) not in ({"vertices","faces","position","color","ior","glass"},{"vertices","faces","position","color","ior","glass","pbr"},{"vertices","faces","position","color","ior","glass","emission"}):raise ValueError("invalid mesh fields")
         v,f=o["vertices"],o["faces"]
         if not isinstance(v,list) or not 3<=len(v)<=20000 or not all(vec(x,3) for x in v):raise ValueError("invalid mesh vertices")
         if not isinstance(f,list) or not 1<=len(f)<=40000 or any(not isinstance(x,list) or len(x)!=3 or len(set(x))!=3 or any(type(i) is not int or not 0<=i<len(v) for i in x) for x in f):raise ValueError("invalid mesh triangles")
         if "pbr" in o:
             if o["glass"] is not False:raise ValueError("scanned PBR and legacy glass are separate material modes")
             validate_pbr(o["pbr"],v)
+        if "emission" in o:
+            if o["glass"] is not False or type(o["emission"]) not in (float,int) or not 0<o["emission"]<=30:
+                raise ValueError("invalid emissive mesh")
         total+=len(v)+len(f)
         if total>100000:raise ValueError("total mesh budget")
         if not vec(o["position"],3) or not vec(o["color"],3,1) or min(o["color"])<0 or type(o["glass"]) is not bool or type(o["ior"]) not in (int,float) or not 1<=o["ior"]<=2.5:raise ValueError("invalid material")
@@ -123,6 +126,7 @@ def render(spec,output,executable=None,device="CPU",width=1280,height=720,sample
         info=json.loads(evidence.read_text(encoding="utf-8"))
         if info.get("device")!=device or info.get("engine")!="CYCLES" or info.get("glassObjects")!=sum(o["glass"] for o in doc["objects"]):raise ValueError("Cycles backend evidence mismatch")
         if info.get("scannedPBRObjects",0)!=sum("pbr" in o for o in doc["objects"]):raise ValueError("Cycles PBR evidence mismatch")
+        if info.get("emissiveObjects",0)!=sum("emission" in o for o in doc["objects"]):raise ValueError("Cycles emission evidence mismatch")
         if device=="HIP" and not info.get("selectedHIPDevices"):raise ValueError("HIP not selected")
         out=stage/"frame.webp"
         with Image.open(png) as im:

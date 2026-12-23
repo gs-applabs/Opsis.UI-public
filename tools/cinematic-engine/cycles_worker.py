@@ -63,6 +63,10 @@ for i,o in enumerate(doc["objects"]):
                 normal=nodes.new("ShaderNodeNormalMap");normal.space="TANGENT"
                 links.new(tex.outputs["Color"],normal.inputs["Color"])
                 links.new(normal.outputs["Normal"],bsdf.inputs["Normal"])
+    elif "emission" in o:
+        bsdf=nodes.new("ShaderNodeEmission")
+        bsdf.inputs["Color"].default_value=(*o["color"],1)
+        bsdf.inputs["Strength"].default_value=o["emission"]
     else:
         bsdf=nodes.new("ShaderNodeBsdfGlass" if o["glass"] else "ShaderNodeBsdfDiffuse")
         bsdf.inputs["Color"].default_value=(*o["color"],1)
@@ -86,6 +90,9 @@ else:
             i=track["object"];angle=2*math.pi*track["cycles"]*k/rendered
             mesh_objects[i].location=base[i]+Vector(track["translation"])*math.sin(angle)
             mesh_objects[i].rotation_euler=tuple(x*angle for x in track["rotationAxes"])
+            if "orbit" in track:
+                q=track["orbit"];theta=angle+q["phase"];rx,ry,rz=q["radius"]
+                mesh_objects[i].location=base[i]+Vector((rx*math.cos(theta),ry*math.sin(theta),rz*math.sin(2*theta+.6)))
             if "surfaceWave" in track:
                 w=track["surfaceWave"];direction=Vector(w["direction"]).normalized()
                 mesh=mesh_objects[i].data
@@ -97,4 +104,4 @@ else:
                 mesh.update()
         scene.render.filepath=str(Path(png)/f"{k:08d}.png")
         bpy.ops.render.render(write_still=True)
-Path(evidence).write_text(json.dumps({"engine":"CYCLES","device":device,"selectedHIPDevices":selected,"blenderVersion":bpy.app.version_string,"objects":len(doc["objects"]),"glassObjects":sum(o["glass"] for o in doc["objects"]),"scannedPBRObjects":sum("pbr" in o for o in doc["objects"]),"transmissionBounces":scene.cycles.transmission_bounces,"renderedFrames":rendered}),encoding="utf-8")
+Path(evidence).write_text(json.dumps({"engine":"CYCLES","device":device,"selectedHIPDevices":selected,"blenderVersion":bpy.app.version_string,"objects":len(doc["objects"]),"glassObjects":sum(o["glass"] for o in doc["objects"]),"scannedPBRObjects":sum("pbr" in o for o in doc["objects"]),"emissiveObjects":sum("emission" in o for o in doc["objects"]),"transmissionBounces":scene.cycles.transmission_bounces,"renderedFrames":rendered}),encoding="utf-8")

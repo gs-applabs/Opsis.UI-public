@@ -1,0 +1,45 @@
+name: Cinematic scanned woodland native review
+on:
+  push:
+    branches: [chatgpt/cinematic-code-first-r135]
+    paths:
+      - 'tools/cinematic-engine/firefly_scanned_scene.py'
+      - 'tools/cinematic-engine/test_firefly_scanned_scene.py'
+      - '.github/workflows/cinematic-scanned-forest-review.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      OPSIS_CPU_ONLY: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y blender ffmpeg
+      - run: python -m pip install numpy==2.2.6 opencv-python-headless==4.12.0.88 pillow==13.0.0
+      - name: Existing and woodland-specific regression tests
+        working-directory: tools/cinematic-engine
+        run: python -m unittest -v test_r26_cycles test_cycles_scanned_materials test_canyon_scanned_scene test_firefly_scanned_scene
+      - name: Acquire only selected six scanned maps
+        working-directory: tools/cinematic-engine
+        run: python firefly_scanned_scene.py --output firefly-review/source
+      - name: Render actual woodland review frame
+        working-directory: tools/cinematic-engine
+        run: python cycles_scene.py --scene firefly-review/source/firefly-scene.json --output firefly-review/firefly-review.webp --width 1280 --height 720 --samples 48
+      - name: Render native particle motion probe
+        working-directory: tools/cinematic-engine
+        run: python cycles_animation.py --scene firefly-review/source/firefly-motion.json --output firefly-review/firefly-motion.webm --width 640 --height 360 --samples 8
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scanned-woodland-review-not-approved
+          path: tools/cinematic-engine/firefly-review/
+          if-no-files-found: warn
+          retention-days: 30

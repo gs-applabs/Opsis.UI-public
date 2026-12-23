@@ -16,7 +16,7 @@ def validate_animation(doc):
     if not isinstance(tracks,list) or not 1<=len(tracks)<=len(doc["scene"]["objects"]):raise ValueError("invalid tracks")
     seen=set()
     for t in tracks:
-        if not isinstance(t,dict) or set(t) not in ({"object","cycles","translation","rotationAxes"},{"object","cycles","translation","rotationAxes","surfaceWave"}):raise ValueError("invalid track")
+        if not isinstance(t,dict) or set(t) not in ({"object","cycles","translation","rotationAxes"},{"object","cycles","translation","rotationAxes","surfaceWave"},{"object","cycles","translation","rotationAxes","orbit"}):raise ValueError("invalid track")
         i=t["object"]
         if type(i) is not int or i in seen or not 0<=i<len(doc["scene"]["objects"]):raise ValueError("invalid track index")
         seen.add(i)
@@ -27,6 +27,10 @@ def validate_animation(doc):
                 raise ValueError("invalid surface wave")
             if not o["glass"] or any(t["translation"]) or any(t["rotationAxes"]):
                 raise ValueError("surface wave requires stationary dielectric mesh")
+        if "orbit" in t:
+            orbit=t["orbit"]
+            if "emission" not in doc["scene"]["objects"][i] or not isinstance(orbit,dict) or set(orbit)!={"radius","phase"} or not isinstance(orbit["radius"],list) or len(orbit["radius"])!=3 or any(type(x) not in (int,float) or not math.isfinite(x) or not 0<=x<=2 for x in orbit["radius"]) or type(orbit["phase"]) not in (int,float) or not math.isfinite(orbit["phase"]) or abs(orbit["phase"])>2*math.pi:
+                raise ValueError("invalid emissive particle orbit")
         a=t["translation"];b=t["rotationAxes"]
         if not isinstance(a,list) or len(a)!=3 or any(type(x) not in (int,float) or not math.isfinite(x) or abs(x)>100 for x in a):raise ValueError("invalid translation")
         if not isinstance(b,list) or len(b)!=3 or any(type(x) is not int or abs(x)>1 for x in b):raise ValueError("invalid rotation")
@@ -63,6 +67,7 @@ def render_animation(spec,output,executable=None,device="CPU",width=1280,height=
         evidence=json.loads(info.read_text(encoding="utf-8"))
         if evidence.get("engine")!="CYCLES" or evidence.get("device")!=device or evidence.get("renderedFrames")!=n or (device=="HIP" and not evidence.get("selectedHIPDevices")):raise ValueError("render evidence mismatch")
         if evidence.get("scannedPBRObjects",0)!=sum("pbr" in o for o in doc["scene"]["objects"]):raise ValueError("Cycles PBR evidence mismatch")
+        if evidence.get("emissiveObjects",0)!=sum("emission" in o for o in doc["scene"]["objects"]):raise ValueError("Cycles emission evidence mismatch")
         paths=sorted(frames.iterdir())
         if len(paths)!=n or any(x.name!=f"{i:08d}.png" or x.is_symlink() for i,x in enumerate(paths)):raise ValueError("render frame inventory mismatch")
         hashes=[]

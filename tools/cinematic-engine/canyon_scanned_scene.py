@@ -29,14 +29,16 @@ def select_map(doc,slot):
             return ext,url,size,md5.lower()
     raise ValueError("no supported 2K map format")
 
-def acquire(root,reader=read_remote):
+def acquire(root,reader=read_remote,*,assets=ASSETS):
+    if tuple(assets) not in (ASSETS,('pine_bark','forrest_ground_01')):
+        raise ValueError('only explicitly reviewed source sets are allowed')
     root=Path(root);require_new_paths((root,))
     root.parent.mkdir(parents=True,exist_ok=True)
     if shutil.disk_usage(root.parent).free<512*1024**2:raise RuntimeError("insufficient asset staging disk")
     records={}
     with tempfile.TemporaryDirectory(prefix=".canyon-source-",dir=root.parent) as tmp:
         stage=Path(tmp)/"source";stage.mkdir()
-        for asset in ASSETS:
+        for asset in assets:
             raw=reader("https://api.polyhaven.com/files/"+asset,1024**2)
             doc=json.loads(raw);(stage/(asset+"-provider.json")).write_bytes(raw)
             maps={}
