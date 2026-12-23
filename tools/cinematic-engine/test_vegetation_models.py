@@ -1,0 +1,30 @@
+import hashlib,json,tempfile,unittest
+from pathlib import Path
+from vegetation_models import ASSETS,acquire,dependencies,validate,stage_models
+
+class VegetationTests(unittest.TestCase):
+    def fixture(self):
+        blob=b"test-model-buffer"
+        gltf=json.dumps({"asset":{"version":"2.0"},"meshes":[{}],"buffers":[{"uri":"model.bin","byteLength":len(blob)}]}).encode()
+        def info(raw,name):
+            return {"url":"https://dl.polyhaven.org/"+name,"size":len(raw),"md5":hashlib.md5(raw,usedforsecurity=False).hexdigest()}
+        metadata=json.dumps({"gltf":{"1k":{"gltf":{**info(gltf,"model.gltf"),"include":{"model.bin":info(blob,"model.bin")}}}}}).encode()
+        return lambda url,limit:metadata if "api.polyhaven.com" in url else gltf if url.endswith(".gltf") else blob
+    def test_acquire_and_stage(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);models=acquire(root/"vegetation",self.fixture())
+            for m in models:m["placements"]=[[0,0,0,2,0]]
+            validate(models);stage_models(models,root,root/"stage")
+            self.assertEqual((root/"stage/vegetation/pine_tree_01/model.bin").read_bytes(),b"test-model-buffer")
+    def test_tampering_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);models=acquire(root/"vegetation",self.fixture())
+            for m in models:m["placements"]=[[0,0,0,2,0]]
+            (root/"vegetation/fern_02/model.bin").write_bytes(b"tampered")
+            with self.assertRaises(ValueError):stage_models(models,root,root/"stage")
+    def test_uri_escape_refused(self):
+        for path in ("../secret.bin","https://example.com/a.bin","/root.bin","%2e%2e/a.bin","data:bad"):
+            raw=json.dumps({"asset":{"version":"2.0"},"meshes":[{}],"buffers":[{"uri":path}]}).encode()
+            with self.assertRaises(ValueError):dependencies(raw)
+    def test_animated_model_refused(self):
+        with self.assertRaises(ValueError):dependencies(b'{"asset":{"version":"2.0"},"meshes":[{}],"animations":[{}]}')

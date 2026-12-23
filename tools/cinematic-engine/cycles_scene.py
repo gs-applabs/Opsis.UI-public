@@ -68,16 +68,22 @@ def stage_scanned_materials(doc,source_dir,stage):
                     with target.open("xb") as f:f.write(raw)
                 cached[key]=name;total+=size
             item["path"]=cached[key]
+    if "vegetation" in staged:
+        from vegetation_models import stage_models
+        stage_models(staged["vegetation"],source_dir,stage)
     return staged
 
 def validate_scene(doc):
     def vec(x,n,limit=1000):
         return isinstance(x,list) and len(x)==n and all(type(v) in (float,int) and math.isfinite(v) and abs(v)<=limit for v in x)
-    if not isinstance(doc,dict) or set(doc) not in ({"camera","objects","lights"},{"camera","objects","lights","environment"}):raise ValueError("invalid scene fields")
+    if not isinstance(doc,dict) or set(doc) not in ({"camera","objects","lights"},{"camera","objects","lights","environment"},{"camera","objects","lights","environment","vegetation"}):raise ValueError("invalid scene fields")
     if "environment" in doc:
         e=doc["environment"]
         if not isinstance(e,dict) or set(e)!={"color","strength","sunDirection","sunEnergy","sunColor"} or not vec(e["color"],3,1) or min(e["color"])<0 or not vec(e["sunColor"],3,1) or min(e["sunColor"])<0 or not vec(e["sunDirection"],3,1) or sum(v*v for v in e["sunDirection"])<.01 or type(e["strength"]) not in (int,float) or not 0<=e["strength"]<=3 or type(e["sunEnergy"]) not in (int,float) or not 0<=e["sunEnergy"]<=10:
             raise ValueError("invalid environment lighting")
+    if "vegetation" in doc:
+        from vegetation_models import validate
+        validate(doc["vegetation"])
     c=doc["camera"]
     if not isinstance(c,dict) or set(c)!={"position","target"} or not vec(c["position"],3) or not vec(c["target"],3) or c["position"]==c["target"]:raise ValueError("invalid camera")
     objs=doc["objects"];lights=doc["lights"]
@@ -127,6 +133,7 @@ def render(spec,output,executable=None,device="CPU",width=1280,height=720,sample
         if info.get("device")!=device or info.get("engine")!="CYCLES" or info.get("glassObjects")!=sum(o["glass"] for o in doc["objects"]):raise ValueError("Cycles backend evidence mismatch")
         if info.get("scannedPBRObjects",0)!=sum("pbr" in o for o in doc["objects"]):raise ValueError("Cycles PBR evidence mismatch")
         if info.get("emissiveObjects",0)!=sum("emission" in o for o in doc["objects"]):raise ValueError("Cycles emission evidence mismatch")
+        if "vegetation" in doc and info.get("vegetationInstances")!=sum(len(m["placements"]) for m in doc["vegetation"]):raise ValueError("vegetation evidence mismatch")
         if device=="HIP" and not info.get("selectedHIPDevices"):raise ValueError("HIP not selected")
         out=stage/"frame.webp"
         with Image.open(png) as im:

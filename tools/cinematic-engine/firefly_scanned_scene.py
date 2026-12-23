@@ -70,7 +70,7 @@ def firefly(radius,pos,brightness):
     d=obj(mesh);d["position"]=list(pos);d["color"]=[.82,1.,.28];d["emission"]=brightness
     return d
 
-def build(root,frames=12,fps=12):
+def build(root,frames=12,fps=12,vegetation=False):
     root=Path(root)
     def floor(u,v):
         x=-10+20*u;y=-6+34*v
@@ -86,14 +86,36 @@ def build(root,frames=12,fps=12):
     scene={"camera":{"position":[-.25,-4.8,1.65],"target":[.25,12,2.0]},"objects":objects,
            "lights":[{"position":[-3,3,5],"power":65},{"position":[2,9,3.8],"power":28}],
            "environment":{"color":[.17,.25,.43],"strength":.20,"sunDirection":[-.32,.38,.84],"sunEnergy":.24,"sunColor":[.53,.68,1.]}}
+    if vegetation:
+        # Keep particle indices stable; replace procedural trunks with real instanced trees.
+        objects.pop(1)
+        for track in tracks:track["object"]-=1
+        models=json.loads((root/"vegetation"/"receipt.json").read_text())["models"]
+        rng=random.Random(761)
+        trees=[];ferns=[]
+        for row in range(9):
+            for side in (-1,1):
+                for col in range(2):
+                    y=1+row*3.0+rng.uniform(-.75,.75);x=side*(2.8+col*3.5+rng.uniform(-.8,.8))
+                    trees.append([x,y,ground(x,y)-.06,rng.uniform(7,13),rng.uniform(0,TAU)])
+        for i in range(46):
+            y=rng.uniform(-2,24);x=rng.choice((-1,1))*rng.uniform(1.7,7.8)
+            ferns.append([x,y,ground(x,y)-.025,rng.uniform(.25,.68),rng.uniform(0,TAU)])
+        models[0]["placements"]=trees;models[1]["placements"]=ferns
+        scene["vegetation"]=models
+        scene["camera"]={"position":[-.25,-4.8,1.35],"target":[.25,12,1.9]}
     return validate_animation({"scene":scene,"frames":frames,"fps":fps,"tracks":tracks})
 
-def write_recipes(root):
-    root=Path(root);a=build(root)
+def write_recipes(root,vegetation=False):
+    root=Path(root);a=build(root,vegetation=vegetation)
     for name,doc in (("firefly-scene.json",a["scene"]),("firefly-motion.json",a)):
         with (root/name).open("x",encoding="utf-8") as f:json.dump(doc,f,separators=(",",":"))
     return a
 
 if __name__=="__main__":
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--output",required=True,type=Path);a=p.parse_args()
-    acquire(a.output,assets=ASSETS);write_recipes(a.output)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--output",required=True,type=Path);p.add_argument("--vegetation",action="store_true");a=p.parse_args()
+    acquire(a.output,assets=ASSETS)
+    if a.vegetation:
+        from vegetation_models import acquire as acquire_models
+        acquire_models(a.output/"vegetation")
+    write_recipes(a.output,a.vegetation)

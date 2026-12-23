@@ -75,6 +75,11 @@ for i,o in enumerate(doc["objects"]):
 for i,l in enumerate(doc["lights"]):
     light=bpy.data.lights.new("light-"+str(i),"POINT");light.energy=l["power"];light.shadow_soft_size=.5
     obj=bpy.data.objects.new("light-"+str(i),light);scene.collection.objects.link(obj);obj.location=l["position"]
+vegetation_evidence={}
+if "vegetation" in doc:
+    sys.path.insert(0,str(Path(__file__).parent))
+    from cycles_vegetation_worker import install
+    vegetation_evidence=install(scene,doc["vegetation"],Path(job).parent)
 if animation is None:
     bpy.ops.render.render(write_still=True)
     rendered=1
@@ -104,4 +109,4 @@ else:
                 mesh.update()
         scene.render.filepath=str(Path(png)/f"{k:08d}.png")
         bpy.ops.render.render(write_still=True)
-Path(evidence).write_text(json.dumps({"engine":"CYCLES","device":device,"selectedHIPDevices":selected,"blenderVersion":bpy.app.version_string,"objects":len(doc["objects"]),"glassObjects":sum(o["glass"] for o in doc["objects"]),"scannedPBRObjects":sum("pbr" in o for o in doc["objects"]),"emissiveObjects":sum("emission" in o for o in doc["objects"]),"transmissionBounces":scene.cycles.transmission_bounces,"renderedFrames":rendered}),encoding="utf-8")
+Path(evidence).write_text(json.dumps({"engine":"CYCLES","device":device,"selectedHIPDevices":selected,"blenderVersion":bpy.app.version_string,"objects":len(doc["objects"]),"glassObjects":sum(o["glass"] for o in doc["objects"]),"scannedPBRObjects":sum("pbr" in o for o in doc["objects"]),"emissiveObjects":sum("emission" in o for o in doc["objects"]),"transmissionBounces":scene.cycles.transmission_bounces,"renderedFrames":rendered,**vegetation_evidence}),encoding="utf-8")

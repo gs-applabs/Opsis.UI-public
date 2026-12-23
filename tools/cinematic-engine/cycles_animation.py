@@ -68,6 +68,7 @@ def render_animation(spec,output,executable=None,device="CPU",width=1280,height=
         if evidence.get("engine")!="CYCLES" or evidence.get("device")!=device or evidence.get("renderedFrames")!=n or (device=="HIP" and not evidence.get("selectedHIPDevices")):raise ValueError("render evidence mismatch")
         if evidence.get("scannedPBRObjects",0)!=sum("pbr" in o for o in doc["scene"]["objects"]):raise ValueError("Cycles PBR evidence mismatch")
         if evidence.get("emissiveObjects",0)!=sum("emission" in o for o in doc["scene"]["objects"]):raise ValueError("Cycles emission evidence mismatch")
+        if "vegetation" in doc["scene"] and evidence.get("vegetationInstances")!=sum(len(m["placements"]) for m in doc["scene"]["vegetation"]):raise ValueError("vegetation evidence mismatch")
         paths=sorted(frames.iterdir())
         if len(paths)!=n or any(x.name!=f"{i:08d}.png" or x.is_symlink() for i,x in enumerate(paths)):raise ValueError("render frame inventory mismatch")
         hashes=[]
