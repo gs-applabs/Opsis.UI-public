@@ -176,7 +176,7 @@ public class FlatComboBox : Panel, IScaledControl
         var t = OpsisTheme.Current;
         var g = e.Graphics;
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        g.Clear(FlatDraw.Backdrop(this));
+        FlatDraw.ClearBackdrop(g, this);
         var rtl = RightToLeft == RightToLeft.Yes;
         var scale = ScaleFactor;
         var radius = FlatDraw.Radius((int)Math.Round(7 * scale), scale);

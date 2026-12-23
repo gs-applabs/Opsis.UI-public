@@ -232,7 +232,7 @@ public class FlatSlider : Control, IScaledControl
         var t = OpsisTheme.Current;
         var g = e.Graphics;
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        g.Clear(FlatDraw.Backdrop(this));
+        FlatDraw.ClearBackdrop(g, this);
 
         if (Width <= 0 || Height <= 0) return;
         bool contrast = OpsisTokens.HighContrast;

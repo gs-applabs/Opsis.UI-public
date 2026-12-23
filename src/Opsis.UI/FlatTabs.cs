@@ -119,7 +119,7 @@ public class FlatTabs : Control, IScaledControl
     {
         var t = OpsisTheme.Current;
         var g = e.Graphics;
-        g.Clear(FlatDraw.Backdrop(this));
+        FlatDraw.ClearBackdrop(g, this);
         var bounds = HeaderBounds();
         var rtl = RightToLeft == RightToLeft.Yes;
         var line = Math.Max(2, (int)Math.Round(2 * ScaleFactor));
