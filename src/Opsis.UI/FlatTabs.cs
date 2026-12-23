@@ -26,6 +26,10 @@ public class FlatTabs : Control, IScaledControl
 
     public IReadOnlyList<string> Tabs => tabs;
 
+    protected override AccessibleObject CreateAccessibilityInstance() => new Accessibility.ItemsObject(this, AccessibleRole.PageTabList, AccessibleRole.PageTab,
+        () => tabs, () => selected, i => SelectedIndex = i,
+        i => HeaderBounds() is var headers && i < headers.Count ? headers[i] : Rectangle.Empty);
+
     public int SelectedIndex
     {
         get => selected;
@@ -35,6 +39,7 @@ public class FlatTabs : Control, IScaledControl
             if (v == selected) return;
             selected = v;
             Invalidate();
+            AccessibilityNotifyClients(AccessibleEvents.Selection, v);
             SelectedIndexChanged?.Invoke(this, EventArgs.Empty);
         }
     }

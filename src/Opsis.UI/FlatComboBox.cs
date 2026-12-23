@@ -33,6 +33,9 @@ public class FlatComboBox : Panel, IScaledControl
 
     public virtual float ScaleFactor => DeviceDpi / 96f;
 
+    protected override AccessibleObject CreateAccessibilityInstance() => new Accessibility.ValueObject(this, AccessibleRole.ComboBox,
+        () => SelectedItem ?? "", text => SelectedItem = text);
+
     public int Count => items.Count;
     public IReadOnlyList<string> Items => items;
 
@@ -54,6 +57,7 @@ public class FlatComboBox : Panel, IScaledControl
             if (next == selected) return;
             selected = next;
             Invalidate();
+            AccessibilityNotifyClients(AccessibleEvents.ValueChange, -1);
             SelectedIndexChanged?.Invoke(this, EventArgs.Empty);
         }
     }
@@ -94,6 +98,15 @@ public class FlatComboBox : Panel, IScaledControl
     {
         selected = index >= 0 && index < items.Count ? index : -1;
         Invalidate();
+    }
+
+    protected override void WndProc(ref Message m)
+    {
+        // A Panel's own UI Automation provider offers no value for a combo box. Leaving the UIA root request (-25) to
+        // Windows makes it read the accessible object above through MSAA, which carries role and value.
+        const int WmGetObject = 0x003D, UiaRootObjectId = -25;
+        if (m.Msg == WmGetObject && unchecked((int)(long)m.LParam) == UiaRootObjectId) { DefWndProc(ref m); return; }
+        base.WndProc(ref m);
     }
 
     protected override bool IsInputKey(Keys keyData) =>

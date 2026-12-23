@@ -79,9 +79,14 @@ public class FlatSlider : Control, IScaledControl
             if (clamped == this.value) return;
             this.value = clamped;
             Invalidate();
+            AccessibilityNotifyClients(AccessibleEvents.ValueChange, -1);
             ValueChanged?.Invoke(this, EventArgs.Empty);
         }
     }
+
+    protected override AccessibleObject CreateAccessibilityInstance() => new Accessibility.ValueObject(this, AccessibleRole.Slider,
+        () => Value.ToString(System.Globalization.CultureInfo.CurrentCulture),
+        text => { if (int.TryParse(text, out var v)) Value = v; });
 
     /// <summary>The x position of the thumb centre.</summary>
     public float ThumbX
