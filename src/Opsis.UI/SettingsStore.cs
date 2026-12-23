@@ -6,6 +6,7 @@ namespace Opsis.UI;
 /// <summary>
 /// The shared settings file of the Opsis family: JSON with a <c>schemaVersion</c> number, step-by-step migrations and an atomic write
 /// (temp file + replace, one <c>.bak</c> of the last good file). A damaged file never throws: it is moved to <c>.corrupt</c> and defaults are used.
+/// A file that only cannot be opened right now is not damaged: it stays where it is.
 /// Toolkit independent. An existing flat settings file without <c>schemaVersion</c> is read as version 0 and migrated.
 /// </summary>
 public sealed class SettingsStore<T> where T : class, new()
@@ -33,16 +34,16 @@ public sealed class SettingsStore<T> where T : class, new()
         return this;
     }
 
-    /// <summary>Loads and migrates. Missing or damaged file -> a new default object. A file written by a NEWER version is read as it is (unknown fields are kept out, nothing is downgraded until <see cref="Save"/>).</summary>
+    /// <summary>Loads and migrates. Missing, unreadable or damaged file -> a new default object. A file written by a NEWER version is read as it is (unknown fields are kept out, nothing is downgraded until <see cref="Save"/>).</summary>
     public T Load()
     {
         lock (gate)
         {
-            if (!File.Exists(Path)) return new T();
+            if (!File.Exists(Path) || ReadText() is not { } text) return new T();
             try
             {
-                var node = JsonNode.Parse(File.ReadAllText(Path)) as JsonObject ?? throw new JsonException("not an object");
-                var version = node["schemaVersion"]?.GetValue<int>() ?? 0;
+                var node = JsonNode.Parse(text) as JsonObject ?? throw new JsonException("not an object");
+                var version = Math.Max(0, node["schemaVersion"]?.GetValue<int>() ?? 0);
                 var migrated = false;
                 while (version < CurrentVersion)
                 {
@@ -52,10 +53,11 @@ public sealed class SettingsStore<T> where T : class, new()
                 }
                 node["schemaVersion"] = Math.Max(version, node["schemaVersion"]?.GetValue<int>() ?? 0);
                 var value = node.Deserialize<T>(Options) ?? new T();
-                if (migrated) WriteNode(node); // keep the file in the new shape
+                if (migrated) TryWrite(node); // keep the file in the new shape
                 return value;
             }
-            catch (Exception ex) when (ex is JsonException or IOException or InvalidOperationException or FormatException or UnauthorizedAccessException)
+            // ArgumentException: JsonObject reports a duplicated property name with it.
+            catch (Exception ex) when (ex is JsonException or InvalidOperationException or FormatException or ArgumentException)
             {
                 Quarantine();
                 return new T();
@@ -83,6 +85,23 @@ public sealed class SettingsStore<T> where T : class, new()
 
     /// <summary>Calls <paramref name="onChanged"/> (once per burst of writes, on the UI thread when there is one) when ANOTHER app changes this file.</summary>
     public IDisposable Watch(Action onChanged) => SettingsWatcher.Watch(Path, onChanged);
+
+    /// <summary>The file's text, or null when it stays unreadable (held by another program, no permission).</summary>
+    private string? ReadText()
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try { return File.ReadAllText(Path); }
+            catch (IOException) when (attempt < 5) { Thread.Sleep(40); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+        }
+    }
+
+    private void TryWrite(JsonObject node)
+    {
+        try { WriteNode(node); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* the loaded value is still good; the next Save writes it */ }
+    }
 
     private void WriteNode(JsonObject node)
     {

@@ -14,8 +14,8 @@ public class GlassSettingsPage : SettingsPage
     private readonly FlatComboBox preset = new(), materialPreset = new();
     private readonly FlatSlider dispersion = new(), microtexture = new(), interactive = new();
     private readonly CheckBox adaptiveAccent = new() { AutoSize = true };
-    private readonly FlatButton importProfile = new() { Text = "Import", AutoSize = false },
-        exportProfile = new() { Text = "Export", AutoSize = false };
+    private readonly FlatButton importProfile = new() { Text = OpsisStrings.T("ui.material.import"), AutoSize = false },
+        exportProfile = new() { Text = OpsisStrings.T("ui.material.export"), AutoSize = false };
     private readonly GlassPanel materialSample = new() { Height = 68, Dock = DockStyle.Top };
     private readonly SettingsRow modeRow = new();
     private readonly string[] baseKeys = { "dark", "light", "midnight", "forest", "dawn", "contrast", "signatureglass" };
@@ -69,14 +69,14 @@ public class GlassSettingsPage : SettingsPage
         effects.Add(adv);
         AddPageCard(effects);
 
-        var materials = new SettingsCard { Title = "Signature material" };
-        materials.Add(new SettingsRow { Title = "Material preset", Editor = Sized(materialPreset) });
-        materials.Add(new SettingsRow { Title = "Chromatic rim", Editor = Range(dispersion, 0, 100) });
-        materials.Add(new SettingsRow { Title = "Microtexture", Editor = Range(microtexture, 0, 100) });
-        materials.Add(new SettingsRow { Title = "Interactive light", Editor = Range(interactive, 0, 100) });
-        materials.Add(new SettingsRow { Title = "Wallpaper accent", Editor = adaptiveAccent });
-        materials.Add(new SettingsRow { Title = "Profile JSON", Editor = Pair(importProfile, exportProfile) });
-        materials.Add(new SettingsRow { Title = "Surface preview", Editor = materialSample });
+        var materials = new SettingsCard { Title = OpsisStrings.T("ui.material.title") };
+        materials.Add(Row("ui.material.preset", Sized(materialPreset)));
+        materials.Add(Row("ui.material.rim", Range(dispersion, 0, 100)));
+        materials.Add(Row("ui.material.microtexture", Range(microtexture, 0, 100)));
+        materials.Add(Row("ui.material.light", Range(interactive, 0, 100)));
+        materials.Add(Row("ui.material.wallpaperAccent", adaptiveAccent));
+        materials.Add(Row("ui.material.profile", Pair(importProfile, exportProfile)));
+        materials.Add(Row("ui.material.preview", materialSample));
         AddPageCard(materials);
         materialPreset.SelectedIndexChanged += (_, _) =>
         {
@@ -127,7 +127,7 @@ public class GlassSettingsPage : SettingsPage
             }
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or System.Text.Json.JsonException)
-        { ThemedMessageBox.Show(ex.Message, "Material profile", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+        { ThemedMessageBox.Show(ex.Message, OpsisStrings.T("ui.material.profileError"), MessageBoxButtons.OK, MessageBoxIcon.Warning); }
     }
 
     private void AddPageCard(SettingsCard c) => AddCard(c);
@@ -179,6 +179,8 @@ public class GlassSettingsPage : SettingsPage
             tint.BackColor = GlassSettings.ParseColor(settings.TintColor, Color.Gray);
             accent.Text = settings.AccentColor ?? OpsisStrings.T("ui.auto");
             useThemeAccent.Text = OpsisStrings.T("ui.theme.useThemeAccent");
+            importProfile.Text = OpsisStrings.T("ui.material.import");
+            exportProfile.Text = OpsisStrings.T("ui.material.export");
             intensity.Value = Math.Clamp(settings.Intensity, 0, 100);
             blur.Value = Math.Clamp(settings.Blur, 0, 40);
             glossy.Value = Math.Clamp(settings.Glossy, 0, 100);
@@ -186,7 +188,7 @@ public class GlassSettingsPage : SettingsPage
             radius.Value = Math.Clamp(settings.CornerRadius, 0, 24);
             rim.Value = Math.Clamp(settings.RimLight, 0, 100);
             shadow.Value = Math.Clamp(settings.Shadow, 0, 100);
-            materialPreset.SetItems(new[] { "Custom" }.Concat(GlassMaterialProfiles.Names).ToArray(), 0);
+            materialPreset.SetItems(new[] { OpsisStrings.T("ui.material.custom") }.Concat(GlassMaterialProfiles.Names).ToArray(), 0);
             dispersion.Value = Math.Clamp(settings.Dispersion, 0, 100);
             microtexture.Value = Math.Clamp(settings.Microtexture, 0, 100);
             interactive.Value = Math.Clamp(settings.InteractiveLight, 0, 100);
