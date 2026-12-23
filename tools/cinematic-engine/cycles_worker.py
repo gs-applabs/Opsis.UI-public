@@ -93,11 +93,11 @@ for i,o in enumerate(doc["objects"]):
 for i,l in enumerate(doc["lights"]):
     light=bpy.data.lights.new("light-"+str(i),"POINT");light.energy=l["power"];light.shadow_soft_size=.5
     obj=bpy.data.objects.new("light-"+str(i),light);scene.collection.objects.link(obj);obj.location=l["position"]
-vegetation_evidence={}
+vegetation_evidence={};wind_keys=[]
 if "vegetation" in doc:
     sys.path.insert(0,str(Path(__file__).parent))
-    from cycles_vegetation_worker import install
-    vegetation_evidence=install(scene,doc["vegetation"],Path(job).parent)
+    from cycles_vegetation_worker import install,wind_frame
+    vegetation_evidence,wind_keys=install(scene,doc["vegetation"],Path(job).parent)
 if animation is None:
     bpy.ops.render.render(write_still=True)
     rendered=1
@@ -122,6 +122,7 @@ else:
     wave_base={t["object"]:[v.co.copy() for v in mesh_objects[t["object"]].data.vertices] for t in animation["tracks"] if "surfaceWave" in t}
     for k in range(rendered):
         scene.frame_set(k+1)
+        if wind_keys:wind_frame(wind_keys,k,rendered)
         for track in animation["tracks"]:
             i=track["object"];angle=2*math.pi*track["cycles"]*k/rendered
             mesh_objects[i].location=base[i]+Vector(track["translation"])*math.sin(angle)

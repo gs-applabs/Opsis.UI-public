@@ -71,6 +71,7 @@ def render_animation(spec,output,executable=None,device="CPU",width=1280,height=
         if evidence.get("emissiveObjects",0)!=sum("emission" in o for o in doc["scene"]["objects"]):raise ValueError("Cycles emission evidence mismatch")
         if "vegetation" in doc["scene"] and evidence.get("vegetationInstances")!=sum(len(m["placements"]) for m in doc["scene"]["vegetation"]):raise ValueError("vegetation evidence mismatch")
         if ("vegetation" in doc["scene"] or any("weights" in t.get("surfaceWave",{}) for t in doc["tracks"])) and evidence.get("staticIntegrityVerified") is not True:raise ValueError("missing static integrity evidence")
+        if any(m.get("wind",0)>0 for m in doc["scene"].get("vegetation",[])) and (evidence.get("rootedWindMeshes",0)<1 or evidence.get("fixedRootVertices",0)<1):raise ValueError("missing rooted wind evidence")
         paths=sorted(frames.iterdir())
         if len(paths)!=n or any(x.name!=f"{i:08d}.png" or x.is_symlink() for i,x in enumerate(paths)):raise ValueError("render frame inventory mismatch")
         hashes=[]

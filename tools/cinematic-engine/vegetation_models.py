@@ -74,7 +74,8 @@ def acquire(root,reader=read_remote,assets=ASSETS):
 def validate(models):
     if not isinstance(models,list) or tuple(m.get("asset") for m in models if isinstance(m,dict)) not in SETS or any(not isinstance(m,dict) for m in models):raise ValueError("unapproved vegetation model set")
     for m in models:
-        if set(m)!={"asset","files","source","license","placements"} or m["license"]!="CC0-1.0" or m["source"]!="https://polyhaven.com/a/"+m["asset"]:raise ValueError("invalid model receipt")
+        if set(m) not in ({"asset","files","source","license","placements"},{"asset","files","source","license","placements","wind"}) or m["license"]!="CC0-1.0" or m["source"]!="https://polyhaven.com/a/"+m["asset"]:raise ValueError("invalid model receipt")
+        if "wind" in m and (type(m["wind"]) not in (int,float) or not 0<=m["wind"]<=CATALOG[m["asset"]]["wind"]):raise ValueError("unapproved wind amplitude")
         f=m["files"]
         if not isinstance(f,dict) or not 2<=len(f)<=33 or "model.gltf" not in f:raise ValueError("model file inventory")
         for name,digest in f.items():

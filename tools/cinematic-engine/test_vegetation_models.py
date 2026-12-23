@@ -38,3 +38,17 @@ class VegetationTests(unittest.TestCase):
     def test_unknown_asset_set_refused(self):
         with tempfile.TemporaryDirectory() as d:
             with self.assertRaises(ValueError):acquire(Path(d)/"vegetation",self.fixture(),assets=("unknown",))
+
+    def test_rooted_wind_budget(self):
+        from nature_catalog import WOODLAND,wind_weight
+        with tempfile.TemporaryDirectory() as d:
+            models=acquire(Path(d)/"vegetation",self.fixture(),assets=WOODLAND)
+            for m in models:m["placements"]=[[0,0,0,.2,0]]
+            models[2]["wind"]=.13;validate(models)
+            models[0]["wind"]=.01
+            with self.assertRaises(ValueError):validate(models)
+            models[0]["wind"]=0;models[2]["wind"]=.14
+            with self.assertRaises(ValueError):validate(models)
+        self.assertEqual(wind_weight(.12),0)
+        self.assertEqual(wind_weight(1),1)
+        self.assertLess(wind_weight(.5),wind_weight(.8))

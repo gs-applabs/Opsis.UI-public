@@ -115,6 +115,7 @@ def build(root,frames=12,fps=12,vegetation=False):
             y=rng.uniform(-2,24);x=rng.choice((-1,1))*rng.uniform(1.7,7.8)
             ferns.append([x,y,ground(x,y)-.025,rng.uniform(.25,.68),rng.uniform(0,TAU)])
         models[0]["placements"]=trees;models[1]["placements"]=ferns
+        models[1]["wind"]=CATALOG["fern_02"]["wind"]
         if len(models)>2:
             for q in trees:q[3]=rng.uniform(*CATALOG["pine_sapling_small"]["height"])
             for m,amount in zip(models[2:],(112,38)):
@@ -122,7 +123,7 @@ def build(root,frames=12,fps=12,vegetation=False):
                 for i in range(amount):
                     y=rng.uniform(-3.2,20);x=rng.choice((-1,1))*rng.uniform(1.0,6.8)
                     placements.append([x,y,ground(x,y)-.015,rng.uniform(*spec["height"]),rng.uniform(0,TAU)])
-                m["placements"]=placements
+                m["placements"]=placements;m["wind"]=spec["wind"]
         scene["vegetation"]=models
         scene["camera"]={"position":[-.25,-4.8,1.35],"target":[.25,12,1.9]}
     return validate_animation({"scene":scene,"frames":frames,"fps":fps,"tracks":tracks})
