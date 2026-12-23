@@ -2,7 +2,7 @@
 import argparse,hashlib,json,math,os,shutil,tempfile,time
 from pathlib import Path
 from PIL import Image
-from cycles_scene import validate_scene
+from cycles_scene import validate_scene,stage_scanned_materials
 from offline_ai import digest
 from quality import cadence
 from safe_runner import bounded,require_new_paths,publish_outputs
@@ -46,7 +46,7 @@ def render_animation(spec,output,executable=None,device="CPU",width=1280,height=
     started=time.monotonic()
     with tempfile.TemporaryDirectory(prefix=".opsis-cycles-animation-",dir=output.parent) as tmp:
         stage=Path(tmp);frames=stage/"frames";frames.mkdir();job=stage/"scene.json";info=stage/"device.json";draft=stage/"draft.webm"
-        job.write_text(json.dumps({**doc["scene"],"animation":{k:doc[k] for k in ("frames","fps","tracks")}}),encoding="utf-8")
+        job.write_text(json.dumps({**stage_scanned_materials(doc["scene"],spec.parent,stage),"animation":{k:doc[k] for k in ("frames","fps","tracks")}}),encoding="utf-8")
         def run(name,cmd,cap,cpu=True):
             left=math.floor(deadline-(time.monotonic()-started))
             if left<1:raise TimeoutError("animation deadline")
@@ -56,6 +56,7 @@ def render_animation(spec,output,executable=None,device="CPU",width=1280,height=
         run("render",[str(exe),"--background","--factory-startup","--disable-autoexec","--python-exit-code","1","--threads","2","--python",str(Path(__file__).with_name("cycles_worker.py").resolve()),"--",str(job),str(frames),str(info),device,str(width),str(height),str(samples)],7200,device=="CPU")
         evidence=json.loads(info.read_text(encoding="utf-8"))
         if evidence.get("engine")!="CYCLES" or evidence.get("device")!=device or evidence.get("renderedFrames")!=n or (device=="HIP" and not evidence.get("selectedHIPDevices")):raise ValueError("render evidence mismatch")
+        if evidence.get("scannedPBRObjects",0)!=sum("pbr" in o for o in doc["scene"]["objects"]):raise ValueError("Cycles PBR evidence mismatch")
         paths=sorted(frames.iterdir())
         if len(paths)!=n or any(x.name!=f"{i:08d}.png" or x.is_symlink() for i,x in enumerate(paths)):raise ValueError("render frame inventory mismatch")
         hashes=[]

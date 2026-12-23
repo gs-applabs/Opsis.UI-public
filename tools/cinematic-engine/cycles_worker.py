@@ -30,10 +30,34 @@ for i,o in enumerate(doc["objects"]):
     mesh=bpy.data.meshes.new("mesh-"+str(i));mesh.from_pydata(o["vertices"],[],o["faces"]);mesh.update()
     obj=bpy.data.objects.new("object-"+str(i),mesh);scene.collection.objects.link(obj);obj.location=o["position"];mesh_objects.append(obj)
     mat=bpy.data.materials.new("mat-"+str(i));mat.use_nodes=True;nodes=mat.node_tree.nodes;nodes.clear()
-    out=nodes.new("ShaderNodeOutputMaterial");bsdf=nodes.new("ShaderNodeBsdfGlass" if o["glass"] else "ShaderNodeBsdfDiffuse")
-    bsdf.inputs["Color"].default_value=(*o["color"],1)
-    if o["glass"]:bsdf.inputs["IOR"].default_value=o["ior"];bsdf.inputs["Roughness"].default_value=.025
-    mat.node_tree.links.new(bsdf.outputs[0],out.inputs["Surface"]);obj.data.materials.append(mat)
+    out=nodes.new("ShaderNodeOutputMaterial");links=mat.node_tree.links
+    if "pbr" in o:
+        pbr=o["pbr"]
+        uv=mesh.uv_layers.new(name="Scanned material UV")
+        for polygon in mesh.polygons:
+            for index in polygon.loop_indices:
+                uv.data[index].uv=pbr["uv"][mesh.loops[index].vertex_index]
+        bsdf=nodes.new("ShaderNodeBsdfPrincipled")
+        bsdf.inputs["Base Color"].default_value=(*o["color"],1)
+        bsdf.inputs["Roughness"].default_value=pbr["roughness"]
+        bsdf.inputs["IOR"].default_value=o["ior"]
+        coordinates=nodes.new("ShaderNodeTexCoord")
+        for slot,item in pbr["textures"].items():
+            image=bpy.data.images.load(str(Path(job).parent/item["path"]),check_existing=False)
+            image.colorspace_settings.name="sRGB" if slot=="base_color" else "Non-Color"
+            tex=nodes.new("ShaderNodeTexImage");tex.image=image
+            links.new(coordinates.outputs["UV"],tex.inputs["Vector"])
+            if slot=="base_color":links.new(tex.outputs["Color"],bsdf.inputs["Base Color"])
+            elif slot=="roughness":links.new(tex.outputs["Color"],bsdf.inputs["Roughness"])
+            else:
+                normal=nodes.new("ShaderNodeNormalMap");normal.space="TANGENT"
+                links.new(tex.outputs["Color"],normal.inputs["Color"])
+                links.new(normal.outputs["Normal"],bsdf.inputs["Normal"])
+    else:
+        bsdf=nodes.new("ShaderNodeBsdfGlass" if o["glass"] else "ShaderNodeBsdfDiffuse")
+        bsdf.inputs["Color"].default_value=(*o["color"],1)
+        if o["glass"]:bsdf.inputs["IOR"].default_value=o["ior"];bsdf.inputs["Roughness"].default_value=.025
+    links.new(bsdf.outputs[0],out.inputs["Surface"]);obj.data.materials.append(mat)
 for i,l in enumerate(doc["lights"]):
     light=bpy.data.lights.new("light-"+str(i),"POINT");light.energy=l["power"];light.shadow_soft_size=.5
     obj=bpy.data.objects.new("light-"+str(i),light);scene.collection.objects.link(obj);obj.location=l["position"]
@@ -53,4 +77,4 @@ else:
             mesh_objects[i].rotation_euler=tuple(x*angle for x in track["rotationAxes"])
         scene.render.filepath=str(Path(png)/f"{k:08d}.png")
         bpy.ops.render.render(write_still=True)
-Path(evidence).write_text(json.dumps({"engine":"CYCLES","device":device,"selectedHIPDevices":selected,"blenderVersion":bpy.app.version_string,"objects":len(doc["objects"]),"glassObjects":sum(o["glass"] for o in doc["objects"]),"transmissionBounces":scene.cycles.transmission_bounces,"renderedFrames":rendered}),encoding="utf-8")
+Path(evidence).write_text(json.dumps({"engine":"CYCLES","device":device,"selectedHIPDevices":selected,"blenderVersion":bpy.app.version_string,"objects":len(doc["objects"]),"glassObjects":sum(o["glass"] for o in doc["objects"]),"scannedPBRObjects":sum("pbr" in o for o in doc["objects"]),"transmissionBounces":scene.cycles.transmission_bounces,"renderedFrames":rendered}),encoding="utf-8")
