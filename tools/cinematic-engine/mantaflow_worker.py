@@ -6,6 +6,15 @@ args=sys.argv[sys.argv.index("--")+1:]
 job,cache,evidence=args[:3]
 render_args=args[3:]
 doc=json.loads(Path(job).read_text(encoding="utf-8"))
+# Resolve audit prerequisites before allocating or baking a fluid domain.
+if doc.get("surface_audit",False):
+    if doc["kind"]!="liquid":raise ValueError("surface audit is liquid-only")
+    try:
+        import numpy as np
+        sys.path.insert(0,str(Path(__file__).resolve().parent))
+        from liquid_surface_audit import audit_mesh,sample_frames
+    except ImportError as exc:
+        raise RuntimeError("Liquid surface audit requires NumPy in Blender's own Python interpreter, not only the caller's Python") from exc
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene=bpy.context.scene
 scene.frame_start=1;scene.frame_end=doc["frames"];scene.render.fps=24
@@ -65,10 +74,6 @@ if continuous is not None:
                         "sourceEnabled":bool(flow.use_inflow),"velocity":list(flow.velocity_coord),
                         "drains":[{"behavior":ds.flow_behavior,"enabled":bool(ds.use_inflow)} for ds in drain_settings]}
 if doc.get("surface_audit",False):
-    if doc["kind"]!="liquid":raise ValueError("surface audit is liquid-only")
-    import numpy as np
-    sys.path.insert(0,str(Path(__file__).resolve().parent))
-    from liquid_surface_audit import audit_mesh,sample_frames
     samples=[]
     for k in sample_frames(doc["frames"]):
         scene.frame_set(k);bpy.context.view_layer.update()
