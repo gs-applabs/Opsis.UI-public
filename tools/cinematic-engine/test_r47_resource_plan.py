@@ -1,4 +1,6 @@
 import unittest
+import re
+from pathlib import Path
 from vulkan_resource_plan import plan,check_limits,MIB
 
 class R47ResourcePlan(unittest.TestCase):
@@ -31,3 +33,12 @@ class R47ResourcePlan(unittest.TestCase):
         for v in (None,True,1.5,'1000000000'):
             with self.assertRaisesRegex(RuntimeError,k):check_limits(q,{**q,k:v})
         with self.assertRaisesRegex(RuntimeError,k):check_limits(q,{x:v for x,v in q.items() if x!=k})
+
+class ShaderBindGroupTests(unittest.TestCase):
+    def test_every_plan_requests_the_groups_the_material_shader_declares(self):
+        source=(Path(__file__).with_name('vulkan_composite.py')).read_text(encoding='utf-8')
+        needed=1+max(int(x) for x in re.findall(r'@group\((\d+)\)',source))
+        for rows in (0,16):
+            req=plan(128,96,128,1024,1024,1024,128,1024,rows,4)['requirements']
+            self.assertEqual(req['max-bind-groups'],needed,rows)
+            self.assertGreater(req['max-bind-groups-plus-vertex-buffers'],needed,rows)
