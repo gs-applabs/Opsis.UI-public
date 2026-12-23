@@ -16,8 +16,8 @@ function Invoke-QACorePrepare([string]$Root,[string]$Out,[string[]]$Candidates) 
             return $LASTEXITCODE
         } finally { $ErrorActionPreference=$old }
     }
-    $probe='import sys,struct; assert sys.version_info[:2] in ((3,11),(3,12),(3,13)) and struct.calcsize("P")==8; print(sys.version)'
-    $coreProbe='import numpy,cv2,scipy,PIL,wgpu,trimesh; print("CORE_OK")'
+    $probe='import sys,struct; assert sys.version_info[:2] in ((3,11),(3,12),(3,13)) and struct.calcsize(''P'')==8; print(sys.version)'
+    $coreProbe='import numpy,cv2,scipy,PIL,wgpu,trimesh; print(''CORE_OK'')'
     $venv=Join-Path $store 'core-venv'
     $venvPy=Join-Path $venv 'Scripts\python.exe'
     if ((Test-Path -LiteralPath $venvPy) -and (RunQA $venvPy @('-I','-c',$coreProbe)) -eq 0) {
