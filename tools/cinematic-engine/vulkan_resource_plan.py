@@ -19,8 +19,8 @@ def plan(width,height,shadow,batch_bytes,vertex_max,storage_max,texture_max,envi
     if accounted>512*MIB:raise ValueError('logical GPU and readback budget exceeds 512 MiB')
     requirements={
         'max-texture-dimension-2d':max(width,height,shadow,texture_max),
-        'max-bind-groups':4 if rows else 3,
-        'max-bind-groups-plus-vertex-buffers':5 if rows else 4,
+        'max-bind-groups':4, # the material shader always declares @group(3)
+        'max-bind-groups-plus-vertex-buffers':5,
         'max-bindings-per-bind-group':18,
         'max-sampled-textures-per-shader-stage':10,
         'max-samplers-per-shader-stage':9,

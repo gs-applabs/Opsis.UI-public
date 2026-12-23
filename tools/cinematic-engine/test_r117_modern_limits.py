@@ -33,7 +33,7 @@ class ModernLimits(unittest.TestCase):
     def test_conflict_rejected(self):
         with self.assertRaises(RuntimeError):self.check(limits={**self.limits,COMBINED.replace('-','_'):8})
     def test_bad_plan_rejected(self):
-        for changes in ({COMBINED:5},{COMPONENTS:49},{VARIABLES:17},{'max-vertex-buffers':2}):
+        for changes in ({COMBINED:4},{COMPONENTS:49},{VARIABLES:17},{'max-vertex-buffers':2}):
             with self.subTest(changes=changes),self.assertRaises(RuntimeError):self.check(req={**self.req,**changes})
     def test_transparent_plan(self):
         req=plan(3840,2160,64,1024,576,48,2,192,rows=16)['requirements'];limits={**req,COMBINED:0};del limits[COMPONENTS]

@@ -44,7 +44,7 @@ class PinnedNativeLimits(unittest.TestCase):
 
     def test_bad_combined_plan(self):
         with self.assertRaises(RuntimeError):
-            check_native_limits({**self.req,'max-bind-groups-plus-vertex-buffers':5},self.limits,**self.identity)
+            check_native_limits({**self.req,'max-bind-groups-plus-vertex-buffers':4},self.limits,**self.identity)
 
     def test_transparent_plan(self):
         req=plan(3840,2160,64,1024,576,48,2,192,rows=16)['requirements']
