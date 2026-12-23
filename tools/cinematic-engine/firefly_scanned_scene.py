@@ -6,6 +6,7 @@ import argparse,json,math,random
 from pathlib import Path
 from canyon_scanned_scene import acquire,grid,material,obj
 from cycles_animation import validate_animation
+from nature_catalog import CATALOG,WOODLAND
 
 ASSETS=("pine_bark","forrest_ground_01")
 TAU=2*math.pi
@@ -114,6 +115,14 @@ def build(root,frames=12,fps=12,vegetation=False):
             y=rng.uniform(-2,24);x=rng.choice((-1,1))*rng.uniform(1.7,7.8)
             ferns.append([x,y,ground(x,y)-.025,rng.uniform(.25,.68),rng.uniform(0,TAU)])
         models[0]["placements"]=trees;models[1]["placements"]=ferns
+        if len(models)>2:
+            for q in trees:q[3]=rng.uniform(*CATALOG["pine_sapling_small"]["height"])
+            for m,amount in zip(models[2:],(112,38)):
+                spec=CATALOG[m["asset"]];placements=[]
+                for i in range(amount):
+                    y=rng.uniform(-3.2,20);x=rng.choice((-1,1))*rng.uniform(1.0,6.8)
+                    placements.append([x,y,ground(x,y)-.015,rng.uniform(*spec["height"]),rng.uniform(0,TAU)])
+                m["placements"]=placements
         scene["vegetation"]=models
         scene["camera"]={"position":[-.25,-4.8,1.35],"target":[.25,12,1.9]}
     return validate_animation({"scene":scene,"frames":frames,"fps":fps,"tracks":tracks})
@@ -125,9 +134,10 @@ def write_recipes(root,vegetation=False):
     return a
 
 if __name__=="__main__":
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--output",required=True,type=Path);p.add_argument("--vegetation",action="store_true");a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--output",required=True,type=Path);p.add_argument("--vegetation",action="store_true");p.add_argument("--living-nature",action="store_true");a=p.parse_args()
     acquire(a.output,assets=ASSETS)
-    if a.vegetation:
+    if a.vegetation or a.living_nature:
         from vegetation_models import acquire as acquire_models
-        acquire_models(a.output/"vegetation")
-    write_recipes(a.output,a.vegetation)
+        from nature_catalog import BASE
+        acquire_models(a.output/"vegetation",assets=WOODLAND if a.living_nature else BASE)
+    write_recipes(a.output,a.vegetation or a.living_nature)

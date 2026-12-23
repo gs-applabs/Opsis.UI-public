@@ -1,5 +1,5 @@
 """Explicit CC0 glTF acquisition and offline staging for the existing Cycles worker.
-Only two selected models; no .blend, executable content or runtime downloads.
+Only explicitly curated sets; no .blend, executable content or runtime downloads.
 """
 import hashlib,json,math,re,shutil,tempfile
 from pathlib import Path
@@ -8,7 +8,7 @@ from PIL import Image
 from polyhaven_review import read_remote,checked_url
 from safe_runner import require_new_paths
 
-ASSETS=("pine_sapling_small","fern_02")
+from nature_catalog import BASE as ASSETS, SETS, CATALOG
 LIMIT=128*1024**2
 TOTAL=384*1024**2
 def relative(name):
@@ -41,13 +41,15 @@ def download(item,reader,remaining):
         raise ValueError("model provider checksum mismatch")
     return raw
 
-def acquire(root,reader=read_remote):
+def acquire(root,reader=read_remote,assets=ASSETS):
+    assets=tuple(assets)
+    if assets not in SETS:raise ValueError("unapproved acquisition set")
     root=Path(root);require_new_paths((root,));root.parent.mkdir(parents=True,exist_ok=True)
     if shutil.disk_usage(root.parent).free<TOTAL*2:raise RuntimeError("model staging disk")
     records=[];remaining=TOTAL
     with tempfile.TemporaryDirectory(dir=root.parent,prefix=".vegetation-") as tmp:
         stage=Path(tmp)/"models";stage.mkdir()
-        for asset in ASSETS:
+        for asset in assets:
             data=json.loads(reader("https://api.polyhaven.com/files/"+asset,1024**2))
             if "data" in data:
                 if data.get("message")!="OK":raise ValueError("provider envelope")
@@ -70,7 +72,7 @@ def acquire(root,reader=read_remote):
     return records
 
 def validate(models):
-    if not isinstance(models,list) or len(models)!=2 or [m.get("asset") for m in models if isinstance(m,dict)]!=list(ASSETS):raise ValueError("unapproved vegetation model set")
+    if not isinstance(models,list) or tuple(m.get("asset") for m in models if isinstance(m,dict)) not in SETS or any(not isinstance(m,dict) for m in models):raise ValueError("unapproved vegetation model set")
     for m in models:
         if set(m)!={"asset","files","source","license","placements"} or m["license"]!="CC0-1.0" or m["source"]!="https://polyhaven.com/a/"+m["asset"]:raise ValueError("invalid model receipt")
         f=m["files"]
@@ -79,7 +81,7 @@ def validate(models):
             relative(name)
             if not isinstance(digest,str) or not re.fullmatch("[a-f0-9]{64}",digest):raise ValueError("model digest")
         placements=m["placements"]
-        if not isinstance(placements,list) or not 1<=len(placements)<=64:raise ValueError("placement budget")
+        if not isinstance(placements,list) or not 1<=len(placements)<=128:raise ValueError("placement budget")
         for q in placements:
             if not isinstance(q,list) or len(q)!=5 or any(type(x) not in (float,int) or not math.isfinite(x) for x in q) or any(abs(x)>100 for x in q[:3]) or not .1<=q[3]<=18 or abs(q[4])>2*math.pi:raise ValueError("invalid model placement")
     return models

@@ -28,3 +28,13 @@ class VegetationTests(unittest.TestCase):
             with self.assertRaises(ValueError):dependencies(raw)
     def test_animated_model_refused(self):
         with self.assertRaises(ValueError):dependencies(b'{"asset":{"version":"2.0"},"meshes":[{}],"animations":[{}]}')
+
+    def test_curated_extended_set(self):
+        from nature_catalog import WOODLAND
+        with tempfile.TemporaryDirectory() as d:
+            models=acquire(Path(d)/"vegetation",self.fixture(),assets=WOODLAND)
+            for m in models:m["placements"]=[[0,0,0,.2,0]]
+            self.assertEqual(len(validate(models)),4)
+    def test_unknown_asset_set_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaises(ValueError):acquire(Path(d)/"vegetation",self.fixture(),assets=("unknown",))
