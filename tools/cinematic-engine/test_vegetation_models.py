@@ -78,3 +78,27 @@ class VegetationTests(unittest.TestCase):
         self.assertEqual({phase_group(i*.73,i*.31) for i in range(30)},{0,1,2})
         self.assertEqual(len({phase_angle(i) for i in range(3)}),3)
         with self.assertRaises(ValueError):phase_angle(3)
+
+    def test_mature_glb_converts_and_rejects_external_resources(self):
+        import struct
+        from mature_tree_models import convert
+        def pack(d):
+            j=json.dumps(d).encode();j+=b" "*(-len(j)%4)
+            buf=b"0000"
+            return struct.pack("<4sII",b"glTF",2,12+8+len(j)+8+len(buf))+struct.pack("<II",len(j),0x4e4f534a)+j+struct.pack("<II",len(buf),0x004e4942)+buf
+        d={"asset":{"version":"2.0"},"meshes":[{"primitives":[{"attributes":{"POSITION":0}}]}],"accessors":[{"count":3000}],"buffers":[{"byteLength":4}]}
+        files,info=convert(pack(d))
+        self.assertEqual(info["triangles"],1000)
+        self.assertEqual(dependencies(files["model.gltf"]),{"model.bin"})
+        d["buffers"][0]["uri"]="https://example.com/a.bin"
+        with self.assertRaises(ValueError):convert(pack(d))
+    def test_mature_set_keeps_tree_static(self):
+        from mature_tree_models import PAGE
+        from nature_catalog import MATURE_FOREST
+        with tempfile.TemporaryDirectory() as d:
+            models=acquire(Path(d)/"vegetation",self.fixture(),assets=MATURE_FOREST[:-1])
+            for m in models:m["placements"]=[[0,0,0,.2,0]]
+            models.append({"asset":"scots_pine_v1","source":PAGE,"license":"CC0-1.0","files":{"model.gltf":"a"*64,"model.bin":"b"*64},"placements":[[2,4,0,16,0]],"wind":0})
+            self.assertEqual(len(validate(models)),6)
+            models[-1]["wind"]=.01
+            with self.assertRaises(ValueError):validate(models)

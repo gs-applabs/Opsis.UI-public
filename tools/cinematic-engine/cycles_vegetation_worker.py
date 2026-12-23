@@ -10,6 +10,30 @@ def install(scene,models,root):
         before=set(bpy.data.objects)
         bpy.ops.import_scene.gltf(filepath=str(Path(root)/"vegetation"/m["asset"]/"model.gltf"))
         new=set(bpy.data.objects)-before
+        if m["asset"]=="scots_pine_v1":
+            meshes=[o for o in new if o.type=="MESH"]
+            if not meshes or any(o.type not in ("MESH","EMPTY") or (o.parent is not None and o.parent not in new) for o in new):raise RuntimeError("unexpected mature tree hierarchy")
+            faces+=sum(len(o.data.polygons) for o in meshes)
+            if faces>2500000:raise RuntimeError("model polygon budget")
+            bpy.context.view_layer.update()
+            points=[o.matrix_world@Vector(v) for o in meshes for v in o.bound_box]
+            lo=Vector(tuple(min(v[i] for v in points) for i in range(3)))
+            hi=Vector(tuple(max(v[i] for v in points) for i in range(3)))
+            height=hi.z-lo.z
+            if not math.isfinite(height) or height<.001:raise RuntimeError("invalid mature tree bounds")
+            collection=bpy.data.collections.new("Source mature Scots pine")
+            collection.instance_offset=((lo.x+hi.x)/2,(lo.y+hi.y)/2,lo.z)
+            for o in new:
+                if o.animation_data:o.animation_data_clear()
+                for old in list(o.users_collection):old.objects.unlink(o)
+                collection.objects.link(o)
+            for x,y,z,h,angle in m["placements"]:
+                inst=bpy.data.objects.new("mature Scots pine instance",None)
+                inst.instance_type="COLLECTION";inst.instance_collection=collection
+                inst.location=(x,y,z);inst.scale=(h/height,)*3;inst.rotation_euler.z=angle
+                scene.collection.objects.link(inst);count+=1
+            mesh_count+=len(meshes);variant_count+=1
+            continue
         if not new or any(o.type!="MESH" or o.parent is not None for o in new):
             raise RuntimeError("unexpected source plant hierarchy")
         by_name={o.name:o for o in new}

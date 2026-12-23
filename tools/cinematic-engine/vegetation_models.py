@@ -9,6 +9,7 @@ from polyhaven_review import read_remote,checked_url
 from safe_runner import require_new_paths
 
 from nature_catalog import BASE as ASSETS, SETS, CATALOG, PLACEMENT_LIMITS
+from mature_tree_models import ASSET as MATURE_ASSET, PAGE as MATURE_PAGE, fetch as fetch_mature, convert as convert_mature
 LIMIT=128*1024**2
 TOTAL=384*1024**2
 def relative(name):
@@ -41,7 +42,7 @@ def download(item,reader,remaining):
         raise ValueError("model provider checksum mismatch")
     return raw
 
-def acquire(root,reader=read_remote,assets=ASSETS):
+def acquire(root,reader=read_remote,assets=ASSETS,mature_reader=fetch_mature):
     assets=tuple(assets)
     if assets not in SETS:raise ValueError("unapproved acquisition set")
     root=Path(root);require_new_paths((root,));root.parent.mkdir(parents=True,exist_ok=True)
@@ -50,6 +51,17 @@ def acquire(root,reader=read_remote,assets=ASSETS):
     with tempfile.TemporaryDirectory(dir=root.parent,prefix=".vegetation-") as tmp:
         stage=Path(tmp)/"models";stage.mkdir()
         for asset in assets:
+            if asset==MATURE_ASSET:
+                converted,info=convert_mature(mature_reader())
+                size=sum(map(len,converted.values()))
+                if size>remaining:raise ValueError("mature tree staging budget")
+                remaining-=size;folder=stage/asset;folder.mkdir()
+                files={}
+                for name,raw in converted.items():
+                    (folder/name).write_bytes(raw);files[name]=hashlib.sha256(raw).hexdigest()
+                (folder/"source-receipt.json").write_text(json.dumps(info,indent=2))
+                records.append({"asset":asset,"files":files,"source":MATURE_PAGE,"license":"CC0-1.0"})
+                continue
             data=json.loads(reader("https://api.polyhaven.com/files/"+asset,1024**2))
             if "data" in data:
                 if data.get("message")!="OK":raise ValueError("provider envelope")
@@ -74,7 +86,7 @@ def acquire(root,reader=read_remote,assets=ASSETS):
 def validate(models):
     if not isinstance(models,list) or tuple(m.get("asset") for m in models if isinstance(m,dict)) not in SETS or any(not isinstance(m,dict) for m in models):raise ValueError("unapproved vegetation model set")
     for m in models:
-        if set(m) not in ({"asset","files","source","license","placements"},{"asset","files","source","license","placements","wind"}) or m["license"]!="CC0-1.0" or m["source"]!="https://polyhaven.com/a/"+m["asset"]:raise ValueError("invalid model receipt")
+        if set(m) not in ({"asset","files","source","license","placements"},{"asset","files","source","license","placements","wind"}) or m["license"]!="CC0-1.0" or m["source"]!=(MATURE_PAGE if m["asset"]==MATURE_ASSET else "https://polyhaven.com/a/"+m["asset"]):raise ValueError("invalid model receipt")
         if "wind" in m and (type(m["wind"]) not in (int,float) or not 0<=m["wind"]<=CATALOG[m["asset"]]["wind"]):raise ValueError("unapproved wind amplitude")
         f=m["files"]
         if not isinstance(f,dict) or not 2<=len(f)<=33 or "model.gltf" not in f:raise ValueError("model file inventory")

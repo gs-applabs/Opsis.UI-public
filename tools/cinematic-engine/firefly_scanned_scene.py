@@ -6,7 +6,7 @@ import argparse,json,math,random
 from pathlib import Path
 from canyon_scanned_scene import acquire,grid,material,obj
 from cycles_animation import validate_animation
-from nature_catalog import CATALOG,WOODLAND,FOREST
+from nature_catalog import CATALOG,WOODLAND,FOREST,MATURE_FOREST
 
 ASSETS=("pine_bark","forrest_ground_01")
 TAU=2*math.pi
@@ -91,7 +91,8 @@ def firefly(radius,pos,brightness):
 def build(root,frames=12,fps=12,vegetation=False):
     root=Path(root)
     models=json.loads((root/"vegetation"/"receipt.json").read_text())["models"] if vegetation else []
-    forest=len(models)==len(FOREST)
+    mature=tuple(m["asset"] for m in models)==MATURE_FOREST
+    forest=mature or len(models)==len(FOREST)
     terrain=forest_ground if forest else ground
     def floor(u,v):
         x=-14+28*u if forest else -10+20*u;y=-6+44*v if forest else -6+34*v
@@ -151,6 +152,11 @@ def build(root,frames=12,fps=12,vegetation=False):
             roots=scatter(14,1.45,7.5,-2,18,(.15,.35),.85,815)
             for m,positions in zip(models,(trees,ferns,grass,flowers,roots)):
                 m["placements"]=positions;m["wind"]=CATALOG[m["asset"]]["wind"]
+        if mature:
+            # Mature canopy and saplings coexist; no upscaling saplings into adult trees.
+            mature_trees=scatter(24,3.8,11.5,-1,35,(12.,18.),3.8,816)
+            models[-1]["placements"]=mature_trees;models[-1]["wind"]=0.
+            # Recompose the same trail under the taller canopy.
         scene["vegetation"]=models
         scene["camera"]={"position":[-.25,-3.8,1.05],"target":[.15,10,1.0]}
         scene["environment"]={"color":[.32,.42,.61],"strength":.42,"sunDirection":[-.32,.38,.84],"sunEnergy":.65,"sunColor":[.65,.78,1.]}
@@ -168,10 +174,10 @@ def write_recipes(root,vegetation=False):
     return a
 
 if __name__=="__main__":
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--output",required=True,type=Path);p.add_argument("--vegetation",action="store_true");p.add_argument("--living-nature",action="store_true");p.add_argument("--dense-forest",action="store_true");a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--output",required=True,type=Path);p.add_argument("--vegetation",action="store_true");p.add_argument("--living-nature",action="store_true");p.add_argument("--dense-forest",action="store_true");p.add_argument("--mature-forest",action="store_true");a=p.parse_args()
     acquire(a.output,assets=ASSETS)
-    if a.vegetation or a.living_nature or a.dense_forest:
+    if a.vegetation or a.living_nature or a.dense_forest or a.mature_forest:
         from vegetation_models import acquire as acquire_models
         from nature_catalog import BASE
-        acquire_models(a.output/"vegetation",assets=FOREST if a.dense_forest else WOODLAND if a.living_nature else BASE)
-    write_recipes(a.output,a.vegetation or a.living_nature or a.dense_forest)
+        acquire_models(a.output/"vegetation",assets=MATURE_FOREST if a.mature_forest else FOREST if a.dense_forest else WOODLAND if a.living_nature else BASE)
+    write_recipes(a.output,a.vegetation or a.living_nature or a.dense_forest or a.mature_forest)
