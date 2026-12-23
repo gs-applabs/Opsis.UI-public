@@ -4,6 +4,7 @@ on:
     branches: [chatgpt/cinematic-code-first-r135]
     paths:
       - 'tools/cinematic-engine/fauna_models.py'
+      - 'tools/cinematic-engine/fauna_catalog.py'
       - 'tools/cinematic-engine/cycles_fauna_worker.py'
       - 'tools/cinematic-engine/fauna_probe_scene.py'
       - 'tools/cinematic-engine/test_fauna_models.py'
@@ -14,6 +15,18 @@ permissions:
 jobs:
   review:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - {asset: barn-owl, clip: Fly}
+          - {asset: pigeon, clip: Fly}
+          - {asset: white-stork, clip: Glide}
+          - {asset: golden-eagle, clip: Glide}
+          - {asset: red-fox, clip: Walk}
+          - {asset: gray-wolf, clip: Trot}
+          - {asset: red-fox, clip: Run}
     timeout-minutes: 30
     env:
       OPSIS_CPU_ONLY: '1'
@@ -31,7 +44,7 @@ jobs:
         run: python -m unittest -v test_fauna_models test_r26_cycles test_cycles_scanned_materials test_firefly_scanned_scene test_vegetation_models
       - name: Acquire explicitly selected attributed source and write editable recipe
         working-directory: tools/cinematic-engine
-        run: python fauna_probe_scene.py --output fauna-review/source
+        run: python fauna_probe_scene.py --output fauna-review/source --asset ${{ matrix.asset }} --clip ${{ matrix.clip }}
       - name: Render actual skeletal model still
         working-directory: tools/cinematic-engine
         run: python cycles_scene.py --scene fauna-review/source/owl-scene.json --output fauna-review/owl-review.webp --width 1280 --height 720 --samples 48
@@ -41,7 +54,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: barn-owl-skeletal-review-not-approved
+          name: ${{ matrix.asset }}-${{ matrix.clip }}-skeletal-review-not-approved
           path: tools/cinematic-engine/fauna-review/
           if-no-files-found: warn
           retention-days: 30

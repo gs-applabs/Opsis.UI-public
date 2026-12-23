@@ -4,7 +4,7 @@ from pathlib import Path
 
 def install(scene,doc,root,frames):
     before=set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=str(Path(root)/"barn-owl.glb"))
+    bpy.ops.import_scene.gltf(filepath=str(Path(root)/(doc["asset"]+".glb")))
     objects=set(bpy.data.objects)-before
     rigs=[o for o in objects if o.type=="ARMATURE"]
     meshes=[o for o in objects if o.type=="MESH"]
@@ -39,7 +39,7 @@ def install(scene,doc,root,frames):
             selected.append(o)
         elif ad.action is not None:ad.action=None
     if rig not in selected:raise RuntimeError("no active skeletal flight action; found tracks: "+str([t.name for t in rig.animation_data.nla_tracks] if rig.animation_data else []))
-    return anchor,rig,{"faunaInstances":1,"faunaBones":len(rig.pose.bones),"faunaClip":doc["clip"],"faunaCredit":doc["credit"]}
+    return anchor,rig,{"faunaSpecies":doc["asset"],"faunaInstances":1,"faunaBones":len(rig.pose.bones),"faunaClip":doc["clip"],"faunaCredit":doc["credit"]}
 
 def place(anchor,doc,t):
     from fauna_models import position

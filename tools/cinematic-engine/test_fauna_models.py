@@ -25,3 +25,26 @@ class FaunaTests(unittest.TestCase):
         with self.assertRaises(ValueError):inspect(blob)
     def test_glb_parser_rejects_bad_header(self):
         with self.assertRaises(ValueError):inspect(b"x"*100)
+
+    def test_multi_species_admission_and_ground_height(self):
+        from fauna_catalog import CATALOG,spec
+        for asset in CATALOG:
+            s=spec(asset);d=self.model()
+            d.update({k:s[k] for k in ("asset","source","license","credit")});d["clip"]=s["default"]
+            if s["mode"]=="ground":
+                d["center"][2]=0;d["radius"][2]=0
+                validate(d)
+                self.assertTrue(all(position(d,i/100)[0][2]==0 for i in range(101)))
+                d["radius"][2]=.1
+                with self.assertRaises(ValueError):validate(d)
+            else:validate(d)
+    def test_ground_idle_keeps_root_fixed(self):
+        from fauna_catalog import spec
+        s=spec("red-fox");d=self.model()
+        d.update({k:s[k] for k in ("asset","source","license","credit")})
+        d.update(center=[0,0,0],radius=[1,1,0],clip="Idle")
+        validate(d)
+        self.assertEqual(position(d,0),position(d,.5))
+    def test_cross_species_source_refused(self):
+        d=self.model();d["asset"]="white-stork"
+        with self.assertRaises(ValueError):validate(d)
