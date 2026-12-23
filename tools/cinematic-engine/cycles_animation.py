@@ -13,7 +13,7 @@ def validate_animation(doc):
     n,fps=doc["frames"],doc["fps"]
     if type(n) is not int or type(fps) is not int or not 2<=n<=1800 or not 1<=fps<=60 or n/fps>30:raise ValueError("animation frame budget")
     tracks=doc["tracks"]
-    if not isinstance(tracks,list) or not 1<=len(tracks)<=len(doc["scene"]["objects"]):raise ValueError("invalid tracks")
+    if not isinstance(tracks,list) or not (0 if "fauna" in doc["scene"] else 1)<=len(tracks)<=len(doc["scene"]["objects"]):raise ValueError("invalid tracks")
     seen=set()
     for t in tracks:
         if not isinstance(t,dict) or set(t) not in ({"object","cycles","translation","rotationAxes"},{"object","cycles","translation","rotationAxes","surfaceWave"},{"object","cycles","translation","rotationAxes","orbit"}):raise ValueError("invalid track")
@@ -73,6 +73,7 @@ def render_animation(spec,output,executable=None,device="CPU",width=1280,height=
         if ("vegetation" in doc["scene"] or any("weights" in t.get("surfaceWave",{}) for t in doc["tracks"])) and evidence.get("staticIntegrityVerified") is not True:raise ValueError("missing static integrity evidence")
         if any(m.get("wind",0)>0 for m in doc["scene"].get("vegetation",[])) and (evidence.get("rootedWindMeshes",0)<1 or evidence.get("fixedRootVertices",0)<1):raise ValueError("missing rooted wind evidence")
         if any(m.get("wind",0)>0 and m["asset"]=="pine_sapling_small" for m in doc["scene"].get("vegetation",[])) and evidence.get("fixedWoodVertices",0)<1:raise ValueError("missing static bark mask evidence")
+        if "fauna" in doc["scene"] and (evidence.get("faunaInstances")!=1 or evidence.get("faunaBones",0)<8 or evidence.get("faunaClip")!=doc["scene"]["fauna"]["clip"] or evidence.get("faunaDistinctPoses",0)<2 or evidence.get("faunaCredit")!=doc["scene"]["fauna"]["credit"] or evidence.get("staticIntegrityVerified") is not True):raise ValueError("missing skeletal flight evidence")
         paths=sorted(frames.iterdir())
         if len(paths)!=n or any(x.name!=f"{i:08d}.png" or x.is_symlink() for i,x in enumerate(paths)):raise ValueError("render frame inventory mismatch")
         hashes=[]

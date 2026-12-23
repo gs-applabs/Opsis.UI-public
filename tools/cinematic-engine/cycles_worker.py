@@ -98,6 +98,14 @@ if "vegetation" in doc:
     sys.path.insert(0,str(Path(__file__).parent))
     from cycles_vegetation_worker import install,wind_frame
     vegetation_evidence,wind_keys=install(scene,doc["vegetation"],Path(job).parent)
+bird=None;bird_poses=set()
+if "fauna" in doc:
+    sys.path.insert(0,str(Path(__file__).parent))
+    from cycles_fauna_worker import install as install_bird,place as place_bird,pose_hash
+    if animation:scene.render.fps=animation["fps"]
+    bird,rig,bird_info=install_bird(scene,doc["fauna"],Path(job).parent,animation["frames"] if animation else 1)
+    vegetation_evidence.update(bird_info)
+    scene.frame_set(1);place_bird(bird,doc["fauna"],0.)
 if animation is None:
     bpy.ops.render.render(write_still=True)
     rendered=1
@@ -123,6 +131,9 @@ else:
     for k in range(rendered):
         scene.frame_set(k+1)
         if wind_keys:wind_frame(wind_keys,k,rendered)
+        if bird is not None:
+            place_bird(bird,doc["fauna"],k/rendered)
+            bird_poses.add(pose_hash(rig))
         for track in animation["tracks"]:
             i=track["object"];angle=2*math.pi*track["cycles"]*k/rendered
             mesh_objects[i].location=base[i]+Vector(track["translation"])*math.sin(angle)
@@ -143,6 +154,9 @@ else:
         if static_signature()!=static_before:raise RuntimeError("static geometry or camera changed during animation")
         scene.render.filepath=str(Path(png)/f"{k:08d}.png")
         bpy.ops.render.render(write_still=True)
+if bird is not None and animation is not None:
+    vegetation_evidence["faunaDistinctPoses"]=len(bird_poses)
+    if len(bird_poses)<2:raise RuntimeError("skeletal pose did not animate")
 if animation is not None:
     vegetation_evidence.update({"staticIntegrityVerified":True,"staticSignature":static_before,"staticMeshes":len(static_meshes),"staticInstances":len(static_instances)})
 Path(evidence).write_text(json.dumps({"engine":"CYCLES","device":device,"selectedHIPDevices":selected,"blenderVersion":bpy.app.version_string,"objects":len(doc["objects"]),"glassObjects":sum(o["glass"] for o in doc["objects"]),"scannedPBRObjects":sum("pbr" in o for o in doc["objects"]),"emissiveObjects":sum("emission" in o for o in doc["objects"]),"transmissionBounces":scene.cycles.transmission_bounces,"renderedFrames":rendered,**vegetation_evidence}),encoding="utf-8")
