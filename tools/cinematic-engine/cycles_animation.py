@@ -16,11 +16,17 @@ def validate_animation(doc):
     if not isinstance(tracks,list) or not 1<=len(tracks)<=len(doc["scene"]["objects"]):raise ValueError("invalid tracks")
     seen=set()
     for t in tracks:
-        if not isinstance(t,dict) or set(t)!={"object","cycles","translation","rotationAxes"}:raise ValueError("invalid track")
+        if not isinstance(t,dict) or set(t) not in ({"object","cycles","translation","rotationAxes"},{"object","cycles","translation","rotationAxes","surfaceWave"}):raise ValueError("invalid track")
         i=t["object"]
         if type(i) is not int or i in seen or not 0<=i<len(doc["scene"]["objects"]):raise ValueError("invalid track index")
         seen.add(i)
         if type(t["cycles"]) is not int or not 1<=t["cycles"]<=20:raise ValueError("invalid cycles")
+        if "surfaceWave" in t:
+            w=t["surfaceWave"];o=doc["scene"]["objects"][i]
+            if not isinstance(w,dict) or set(w)!={"amplitude","wavelength","direction"} or type(w["amplitude"]) not in (int,float) or not 0<w["amplitude"]<=.12 or type(w["wavelength"]) not in (int,float) or not .1<=w["wavelength"]<=20 or not isinstance(w["direction"],list) or len(w["direction"])!=2 or any(type(x) not in (float,int) or not math.isfinite(x) or abs(x)>1 for x in w["direction"]) or sum(x*x for x in w["direction"])<.01:
+                raise ValueError("invalid surface wave")
+            if not o["glass"] or any(t["translation"]) or any(t["rotationAxes"]):
+                raise ValueError("surface wave requires stationary dielectric mesh")
         a=t["translation"];b=t["rotationAxes"]
         if not isinstance(a,list) or len(a)!=3 or any(type(x) not in (int,float) or not math.isfinite(x) or abs(x)>100 for x in a):raise ValueError("invalid translation")
         if not isinstance(b,list) or len(b)!=3 or any(type(x) is not int or abs(x)>1 for x in b):raise ValueError("invalid rotation")

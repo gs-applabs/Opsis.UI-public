@@ -73,7 +73,11 @@ def stage_scanned_materials(doc,source_dir,stage):
 def validate_scene(doc):
     def vec(x,n,limit=1000):
         return isinstance(x,list) and len(x)==n and all(type(v) in (float,int) and math.isfinite(v) and abs(v)<=limit for v in x)
-    if not isinstance(doc,dict) or set(doc)!={"camera","objects","lights"}:raise ValueError("invalid scene fields")
+    if not isinstance(doc,dict) or set(doc) not in ({"camera","objects","lights"},{"camera","objects","lights","environment"}):raise ValueError("invalid scene fields")
+    if "environment" in doc:
+        e=doc["environment"]
+        if not isinstance(e,dict) or set(e)!={"color","strength","sunDirection","sunEnergy","sunColor"} or not vec(e["color"],3,1) or min(e["color"])<0 or not vec(e["sunColor"],3,1) or min(e["sunColor"])<0 or not vec(e["sunDirection"],3,1) or sum(v*v for v in e["sunDirection"])<.01 or type(e["strength"]) not in (int,float) or not 0<=e["strength"]<=3 or type(e["sunEnergy"]) not in (int,float) or not 0<=e["sunEnergy"]<=10:
+            raise ValueError("invalid environment lighting")
     c=doc["camera"]
     if not isinstance(c,dict) or set(c)!={"position","target"} or not vec(c["position"],3) or not vec(c["target"],3) or c["position"]==c["target"]:raise ValueError("invalid camera")
     objs=doc["objects"];lights=doc["lights"]

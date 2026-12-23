@@ -22,6 +22,16 @@ scene.render.threads_mode="FIXED";scene.render.threads=2
 scene.render.image_settings.file_format="PNG";scene.render.filepath=png
 scene.world=bpy.data.worlds.new("OPSIS world");scene.world.use_nodes=True
 scene.world.node_tree.nodes["Background"].inputs["Color"].default_value=(.2,.2,.2,1);scene.world.node_tree.nodes["Background"].inputs["Strength"].default_value=.4
+if "environment" in doc:
+    e=doc["environment"]
+    bg=scene.world.node_tree.nodes["Background"]
+    bg.inputs["Color"].default_value=(*e["color"],1)
+    bg.inputs["Strength"].default_value=e["strength"]
+    sun=bpy.data.lights.new("Directional daylight","SUN")
+    sun.energy=e["sunEnergy"];sun.color=e["sunColor"];sun.angle=math.radians(1.2)
+    sunobj=bpy.data.objects.new("Directional daylight",sun);scene.collection.objects.link(sunobj)
+    sunobj.rotation_euler=(-Vector(e["sunDirection"])).to_track_quat("-Z","Y").to_euler()
+    scene.cycles.use_denoising=True
 def point(obj,target):
     obj.rotation_euler=(Vector(target)-obj.location).to_track_quat("-Z","Y").to_euler()
 camera=bpy.data.cameras.new("camera");cam=bpy.data.objects.new("camera",camera);scene.collection.objects.link(cam);cam.location=doc["camera"]["position"];point(cam,doc["camera"]["target"]);camera.lens=45;scene.camera=cam
@@ -69,12 +79,22 @@ else:
     scene.render.fps=animation["fps"]
     scene.cycles.seed=0
     base=[o.location.copy() for o in mesh_objects]
+    wave_base={t["object"]:[v.co.copy() for v in mesh_objects[t["object"]].data.vertices] for t in animation["tracks"] if "surfaceWave" in t}
     for k in range(rendered):
         scene.frame_set(k+1)
         for track in animation["tracks"]:
             i=track["object"];angle=2*math.pi*track["cycles"]*k/rendered
             mesh_objects[i].location=base[i]+Vector(track["translation"])*math.sin(angle)
             mesh_objects[i].rotation_euler=tuple(x*angle for x in track["rotationAxes"])
+            if "surfaceWave" in track:
+                w=track["surfaceWave"];direction=Vector(w["direction"]).normalized()
+                mesh=mesh_objects[i].data
+                for v,co in zip(mesh.vertices,wave_base[i]):
+                    phase=2*math.pi*(co.x*direction.x+co.y*direction.y)/w["wavelength"]
+                    v.co=co
+                    v.co.z=co.z+w["amplitude"]*(.68*math.sin(phase-angle)+.32*math.sin(1.7*phase+2*angle))
+                for face in mesh.polygons:face.use_smooth=True
+                mesh.update()
         scene.render.filepath=str(Path(png)/f"{k:08d}.png")
         bpy.ops.render.render(write_still=True)
 Path(evidence).write_text(json.dumps({"engine":"CYCLES","device":device,"selectedHIPDevices":selected,"blenderVersion":bpy.app.version_string,"objects":len(doc["objects"]),"glassObjects":sum(o["glass"] for o in doc["objects"]),"scannedPBRObjects":sum("pbr" in o for o in doc["objects"]),"transmissionBounces":scene.cycles.transmission_bounces,"renderedFrames":rendered}),encoding="utf-8")
