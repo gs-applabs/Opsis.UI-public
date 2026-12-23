@@ -48,3 +48,14 @@ class FaunaTests(unittest.TestCase):
     def test_cross_species_source_refused(self):
         d=self.model();d["asset"]="white-stork"
         with self.assertRaises(ValueError):validate(d)
+
+    def test_exact_scene_attribution(self):
+        from scene_attribution import sources
+        bird=self.model()
+        tex={"source":"https://polyhaven.com/a/rock_2","sha256":"b"*64,"license":"CC0-1.0"}
+        d={"objects":[{"pbr":{"textures":{"base_color":tex}}},{"pbr":{"textures":{"base_color":tex}}}],"fauna":bird}
+        rows=sources(d)
+        self.assertEqual(len(rows),2)
+        self.assertEqual(len(rows[0]["uses"]),2)
+        self.assertEqual(rows[1]["credit"],CREDIT)
+        self.assertEqual(rows[1]["clip"],"Fly")

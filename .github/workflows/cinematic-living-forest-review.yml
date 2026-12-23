@@ -4,6 +4,7 @@ on:
     branches: [chatgpt/cinematic-code-first-r135]
     paths:
       - 'tools/cinematic-engine/living_forest_scene.py'
+      - 'tools/cinematic-engine/scene_attribution.py'
       - '.github/workflows/cinematic-living-forest-review.yml'
   workflow_dispatch:
 permissions:
@@ -34,7 +35,7 @@ jobs:
         run: python cycles_scene.py --scene living-forest-review/source/living-forest-scene.json --output living-forest-review/living-forest.webp --width 1280 --height 720 --samples 64
       - name: Render 72 native frames with wind and bird animation
         working-directory: tools/cinematic-engine
-        run: python cycles_animation.py --scene living-forest-review/source/living-forest-motion.json --output living-forest-review/living-forest.webm --width 640 --height 360 --samples 12
+        run: python cycles_animation.py --scene living-forest-review/source/living-forest-motion.json --output living-forest-review/living-forest-motion.webm --width 640 --height 360 --samples 12
       - uses: actions/upload-artifact@v4
         if: always()
         with:

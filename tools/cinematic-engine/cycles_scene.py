@@ -152,6 +152,8 @@ def render(spec,output,executable=None,device="CPU",width=1280,height=720,sample
             if rgb.getbbox() is None:raise ValueError("black render")
             rgb.save(out,"WEBP",lossless=True)
         report={"schema":1,"backend":"Blender Cycles","sceneSHA256":hashlib.sha256(raw).hexdigest(),"sha256":digest(out),"width":width,"height":height,"samples":samples,"deviceEvidence":info,"approved":False,"installerEligible":False,"manualVisualReviewRequired":True,"physicalGPUCertified":False}
+        from scene_attribution import sources
+        report["sourceAttribution"]=sources(doc)
         meta=stage/"frame.json";meta.write_text(json.dumps(report,indent=2),encoding="utf-8");publish_outputs(((out,output),(meta,side)))
     return report
 

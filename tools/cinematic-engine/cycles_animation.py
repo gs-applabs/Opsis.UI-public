@@ -90,6 +90,8 @@ def render_animation(spec,output,executable=None,device="CPU",width=1280,height=
         timing=cadence([float(x["best_effort_timestamp_time"]) for x in pts["frames"]],fps,n)
         run("decode",["ffmpeg","-v","error","-xerror","-threads","2","-i",str(draft),"-f","null","-"],600)
         report={"schema":1,"backend":"Blender Cycles","deviceEvidence":evidence,"sceneSHA256":hashlib.sha256(raw).hexdigest(),"sha256":digest(draft),"width":width,"height":height,"nativeFps":fps,"decodedFrames":n,"durationSeconds":n/fps,"cadence":timing,"nativeFrameSHA256":hashes,"interpolated":False,"approved":False,"installerEligible":False,"manualVisualReviewRequired":True,"seamlessLoopCertified":False,"physicalGPUCertified":False}
+        from scene_attribution import sources
+        report["sourceAttribution"]=sources(doc["scene"])
         meta=stage/"draft.json";meta.write_text(json.dumps(report,indent=2),encoding="utf-8")
         publish_outputs(((draft,output),(meta,side)))
     return report
