@@ -34,6 +34,20 @@ public class BackdropTests
     {
         if (!Application.RenderWithVisualStyles) Application.EnableVisualStyles();
         var pixel = Corner(new Red { Size = new Size(240, 60), BackColor = Color.White });
-        Assert.Equal((Application.RenderWithVisualStyles ? Color.Red : Color.White).ToArgb(), pixel.ToArgb());
+        Assert.Equal(Color.Red.ToArgb(), pixel.ToArgb());
+    });
+
+    [Fact]
+    public void TransparentParentShowsTheAncestorWithoutVisualStylesToo() => Sta.Run(() =>
+    {
+        var before = Application.VisualStyleState;
+        Application.VisualStyleState = System.Windows.Forms.VisualStyles.VisualStyleState.NoneEnabled;
+        try
+        {
+            Assert.False(Application.RenderWithVisualStyles);
+            var pixel = Corner(new Red { Size = new Size(240, 60), BackColor = Color.White });
+            Assert.Equal(Color.Red.ToArgb(), pixel.ToArgb());
+        }
+        finally { Application.VisualStyleState = before; }
     });
 }

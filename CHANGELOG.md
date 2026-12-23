@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.0 candidate — unreleased (R5)
+- Accessibility: slider, combo box, list, tabs, pill navigation, progress bar, scroll bar and settings search box tell screen readers their role, value, items or name.
+- Controls over a transparent parent no longer paint a black box behind themselves.
+- Cinematic engine: the Windows QA launcher keeps quoted arguments under PowerShell 5.1, and the Vulkan plan requests the four bind groups its material shader declares.
+
 ## 0.7.0 candidate — unreleased (R4 SYNC01, non-visual)
 - Composition lifecycle: after GPU device loss or renderer disposal every bound form is told to restore its opaque foreground (previously only the form that noticed did); recovery re-attaches the other bindings. No visual change, no public API change.
 - CI: two-clean-build byte checks for Opsis.UI.dll and the native renderer (`/Brepro`); GearWin 7.5 source added to the WPF consumer matrix.
