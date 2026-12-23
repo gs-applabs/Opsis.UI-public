@@ -45,10 +45,23 @@ class VegetationTests(unittest.TestCase):
             models=acquire(Path(d)/"vegetation",self.fixture(),assets=WOODLAND)
             for m in models:m["placements"]=[[0,0,0,.2,0]]
             models[2]["wind"]=.13;validate(models)
-            models[0]["wind"]=.01
+            models[0]["wind"]=.02
             with self.assertRaises(ValueError):validate(models)
             models[0]["wind"]=0;models[2]["wind"]=.14
             with self.assertRaises(ValueError):validate(models)
         self.assertEqual(wind_weight(.12),0)
         self.assertEqual(wind_weight(1),1)
         self.assertLess(wind_weight(.5),wind_weight(.8))
+
+    def test_variant_inventory_and_spatial_selection(self):
+        from nature_catalog import variant_names,variant_index
+        names=["pine_sapling_small_"+x for x in "cba"]
+        self.assertEqual(variant_names("pine_sapling_small",names),sorted(names))
+        with self.assertRaises(ValueError):variant_names("pine_sapling_small",names[:2])
+        values=[variant_index(i*.37,i*.21,i,17) for i in range(100)]
+        self.assertGreater(len(set(values)),12)
+        self.assertEqual(values,[variant_index(i*.37,i*.21,i,17) for i in range(100)])
+    def test_leaf_mask_never_moves_bark_or_shared_vertices(self):
+        from nature_catalog import foliage_vertices
+        self.assertEqual(foliage_vertices([("pine_sapling_small_bark",[0,1,2]),("pine_sapling_small_twig",[2,3,4])]),{3,4})
+        with self.assertRaises(ValueError):foliage_vertices([("unknown",[0,1])])

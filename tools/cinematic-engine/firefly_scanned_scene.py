@@ -93,7 +93,7 @@ def build(root,frames=12,fps=12,vegetation=False):
     tracks=[];rng=random.Random(20261223)
     for i in range(14):
         y=rng.uniform(-1,15);x=rng.uniform(-2.2,2.2);z=ground(x,y)+rng.uniform(.32,1.9)
-        objects.append(firefly(rng.uniform(.008,.022),(x,y,z),rng.uniform(4,12)))
+        objects.append(firefly(rng.uniform(.004,.012),(x,y,z),rng.uniform(2.5,6.5)))
         tracks.append({"object":len(objects)-1,"cycles":1+i%3,"translation":[0,0,0],"rotationAxes":[0,0,0],
                        "orbit":{"radius":[rng.uniform(.07,.24),rng.uniform(.12,.45),rng.uniform(.04,.13)],"phase":rng.uniform(0,TAU)}})
     scene={"camera":{"position":[-.25,-4.8,1.65],"target":[.25,12,2.0]},"objects":objects,
@@ -115,6 +115,7 @@ def build(root,frames=12,fps=12,vegetation=False):
             y=rng.uniform(-2,24);x=rng.choice((-1,1))*rng.uniform(1.7,7.8)
             ferns.append([x,y,ground(x,y)-.025,rng.uniform(.25,.68),rng.uniform(0,TAU)])
         models[0]["placements"]=trees;models[1]["placements"]=ferns
+        models[0]["wind"]=CATALOG["pine_sapling_small"]["wind"]
         models[1]["wind"]=CATALOG["fern_02"]["wind"]
         if len(models)>2:
             for q in trees:q[3]=rng.uniform(*CATALOG["pine_sapling_small"]["height"])
@@ -125,7 +126,9 @@ def build(root,frames=12,fps=12,vegetation=False):
                     placements.append([x,y,ground(x,y)-.015,rng.uniform(*spec["height"]),rng.uniform(0,TAU)])
                 m["placements"]=placements;m["wind"]=spec["wind"]
         scene["vegetation"]=models
-        scene["camera"]={"position":[-.25,-4.8,1.35],"target":[.25,12,1.9]}
+        scene["camera"]={"position":[-.25,-3.8,1.05],"target":[.15,10,1.0]}
+        scene["environment"]={"color":[.32,.42,.61],"strength":.42,"sunDirection":[-.32,.38,.84],"sunEnergy":.65,"sunColor":[.65,.78,1.]}
+        scene["lights"]=[{"position":[-3,3,5],"power":105},{"position":[2,9,3.8],"power":58},{"position":[-.8,-2,2.1],"power":18}]
     return validate_animation({"scene":scene,"frames":frames,"fps":fps,"tracks":tracks})
 
 def write_recipes(root,vegetation=False):

@@ -41,7 +41,7 @@ jobs:
         run: python firefly_scanned_scene.py --output firefly-review/source --living-nature
       - name: Render actual woodland review frame
         working-directory: tools/cinematic-engine
-        run: python cycles_scene.py --scene firefly-review/source/firefly-scene.json --output firefly-review/firefly-review.webp --width 1280 --height 720 --samples 48
+        run: python cycles_scene.py --scene firefly-review/source/firefly-scene.json --output firefly-review/firefly-review.webp --width 1280 --height 720 --samples 64
       - name: Render native particle motion probe
         working-directory: tools/cinematic-engine
         run: python cycles_animation.py --scene firefly-review/source/firefly-motion.json --output firefly-review/firefly-motion.webm --width 640 --height 360 --samples 8
