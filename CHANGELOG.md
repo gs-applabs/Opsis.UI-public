@@ -1,6 +1,8 @@
 # Changelog
 
 ## 0.7.0 candidate — unreleased (R5)
+- Settings page: the Signature material card is translated into all 14 languages (it was English only).
+- Settings store: a file another program is holding is no longer moved aside as damaged, and a file with a duplicated property no longer throws.
 - Accessibility: slider, combo box, list, tabs, pill navigation, progress bar, scroll bar and settings search box tell screen readers their role, value, items or name.
 - Controls over a transparent parent no longer paint a black box behind themselves.
 - Cinematic engine: the Windows QA launcher keeps quoted arguments under PowerShell 5.1, and the Vulkan plan requests the four bind groups its material shader declares.
