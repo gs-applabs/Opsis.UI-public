@@ -12,7 +12,7 @@ def run(out):
     doc={'kind':'liquid','frames':24,'resolution':32,'source':{'center':[-.65,0,.8],'size':[1.,1.45,1.15]},
          'obstacle':{'center':[.12,0,-.8],'size':[1.4,1.6,.4]},'surface_audit':True}
     validate_fluid(doc)
-    spec=out/'liquid-impact.json';spec.write_text(json.dumps(doc,indent=2)+'\n',encoding='utf-8')
+    spec=out/'liquid-impact-input.json';spec.write_text(json.dumps(doc,indent=2)+'\n',encoding='utf-8')
     result=render_fluid(spec,out/'liquid-impact.webm',width=480,height=270,samples=12,deadline=1200)
     verify_surface_audit(doc,result['simulationEvidence'])
     rows=result['simulationEvidence']['surfaceAudit']['samples']
