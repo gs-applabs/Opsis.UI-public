@@ -38,11 +38,15 @@ public class FlatScrollBar : Control, IScaledControl
         {
             var v = Math.Clamp(value, minimum, Math.Max(minimum, maximum - largeChange));
             if (v == this.value) return;
-            this.value = v; Invalidate(); ValueChanged?.Invoke(this, EventArgs.Empty);
+            this.value = v; Invalidate(); AccessibilityNotifyClients(AccessibleEvents.ValueChange, -1); ValueChanged?.Invoke(this, EventArgs.Empty);
         }
     }
 
     public bool CanScroll => maximum - minimum > largeChange;
+
+    protected override AccessibleObject CreateAccessibilityInstance() => new Accessibility.ValueObject(this, AccessibleRole.ScrollBar,
+        () => Value.ToString(System.Globalization.CultureInfo.CurrentCulture),
+        text => { if (int.TryParse(text, out var v)) Value = v; });
 
     /// <summary>The thumb rectangle inside a track of <paramref name="track"/> pixels (length along the bar), as (offset, length). Minimum length 24 px at 100 %.</summary>
     public static (int Offset, int Length) ThumbSpan(int track, int minimum, int maximum, int largeChange, int value, int minLength)
@@ -162,6 +166,7 @@ public class FlatList : Control, IScaledControl
             selected = v;
             EnsureVisible(v);
             Invalidate();
+            AccessibilityNotifyClients(AccessibleEvents.Selection, v);
             SelectedIndexChanged?.Invoke(this, EventArgs.Empty);
         }
     }
@@ -176,6 +181,10 @@ public class FlatList : Control, IScaledControl
     }
 
     public int VisibleRows => Math.Max(1, Height / RowHeight);
+
+    protected override AccessibleObject CreateAccessibilityInstance() => new Accessibility.ItemsObject(this, AccessibleRole.List, AccessibleRole.ListItem,
+        () => items, () => selected, i => SelectedIndex = i,
+        i => i >= top && i < top + VisibleRows ? new Rectangle(0, (i - top) * RowHeight, Width, RowHeight) : Rectangle.Empty);
 
     public bool NeedsScroll => items.Count > VisibleRows;
 

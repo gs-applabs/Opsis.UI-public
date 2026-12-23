@@ -136,7 +136,10 @@ public class FlatProgress : Control, IScaledControl
     public virtual float ScaleFactor => DeviceDpi / 96f;
 
     /// <summary>0..100.</summary>
-    public int Value { get => value; set { var v = Math.Clamp(value, 0, 100); if (v == this.value) return; this.value = v; Invalidate(); } }
+    public int Value { get => value; set { var v = Math.Clamp(value, 0, 100); if (v == this.value) return; this.value = v; Invalidate(); AccessibilityNotifyClients(AccessibleEvents.ValueChange, -1); } }
+
+    protected override AccessibleObject CreateAccessibilityInstance() => new Accessibility.ValueObject(this, AccessibleRole.ProgressBar,
+        () => Indeterminate ? "" : Value + "%");
 
     public bool Indeterminate
     {
@@ -229,6 +232,7 @@ public class PillNav : Control, IScaledControl
             if (v == selected) return;
             selected = v;
             Invalidate();
+            AccessibilityNotifyClients(AccessibleEvents.Selection, v);
             SelectedIndexChanged?.Invoke(this, EventArgs.Empty);
         }
     }
@@ -241,6 +245,9 @@ public class PillNav : Control, IScaledControl
     }
 
     public Rectangle ItemBounds(int i) => i >= 0 && i < rects.Length ? rects[i] : Rectangle.Empty;
+
+    protected override AccessibleObject CreateAccessibilityInstance() => new Accessibility.ItemsObject(this, AccessibleRole.PageTabList, AccessibleRole.PageTab,
+        () => items, () => selected, i => SelectedIndex = i, ItemBounds);
 
     /// <summary>The padding of one item in 96-DPI pixels (GearWin: 18,9 tab; 14,6 chip; 18,10 rail).</summary>
     public static Size ItemPadding(PillStyle s) => s switch { PillStyle.Chip => new Size(14, 6), PillStyle.Rail => new Size(18, 10), _ => new Size(18, 9) };
