@@ -36,3 +36,11 @@ class FireflySceneTests(unittest.TestCase):
     def test_unreviewed_asset_set_refused(self):
         with tempfile.TemporaryDirectory() as d:
             with self.assertRaises(ValueError):acquire(Path(d)/"source",assets=("arbitrary",))
+
+    def test_integrated_flight_clearance(self):
+        from living_forest_scene import verify_clearance
+        from fauna_models import SOURCE,LICENSE,CREDIT
+        bird={"asset":"barn-owl","sha256":"a"*64,"source":SOURCE,"license":LICENSE,"credit":CREDIT,"center":[0,1.8,2.45],"radius":[.55,1.1,.12],"cycles":1,"phase":-1.1,"clip":"Fly"}
+        self.assertGreater(verify_clearance(bird,[{"placements":[[9,9,0,3,0]]}]),1.15)
+        with self.assertRaises(ValueError):verify_clearance(bird,[{"placements":[[0,1.8,0,4,0]]}])
+        with self.assertRaises(ValueError):verify_clearance(bird,[],lambda x,y:2.0)
