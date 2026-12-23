@@ -1,5 +1,5 @@
 """Run exclusively inside Blender; public bpy API and original scene construction."""
-import bpy,json,sys,math
+import bpy,json,sys,math,hashlib,struct
 from mathutils import Vector
 from pathlib import Path
 job,png,evidence,device,width,height,samples=sys.argv[sys.argv.index("--")+1:]
@@ -103,6 +103,19 @@ if animation is None:
     rendered=1
 else:
     rendered=animation["frames"]
+    moving={t["object"] for t in animation["tracks"]}
+    static_meshes=[o for i,o in enumerate(mesh_objects) if i not in moving]
+    static_instances=sorted((o for o in scene.objects if o.instance_type=="COLLECTION"),key=lambda o:o.name)
+    def static_signature():
+        bpy.context.view_layer.update()
+        h=hashlib.sha256()
+        for obj in [cam,*static_meshes,*static_instances]:
+            h.update(obj.name.encode())
+            h.update(struct.pack("<16f",*(x for row in obj.matrix_world for x in row)))
+            if obj.type=="MESH":
+                for vert in obj.data.vertices:h.update(struct.pack("<3f",*vert.co))
+        return h.hexdigest()
+    static_before=static_signature()
     scene.render.fps=animation["fps"]
     scene.cycles.seed=0
     base=[o.location.copy() for o in mesh_objects]
@@ -126,6 +139,9 @@ else:
                     v.co.z=co.z+(weights[j] if weights is not None else 1.)*w["amplitude"]*(.68*math.sin(phase-angle)+.32*math.sin(1.7*phase+2*angle))
                 for face in mesh.polygons:face.use_smooth=True
                 mesh.update()
+        if static_signature()!=static_before:raise RuntimeError("static geometry or camera changed during animation")
         scene.render.filepath=str(Path(png)/f"{k:08d}.png")
         bpy.ops.render.render(write_still=True)
+if animation is not None:
+    vegetation_evidence.update({"staticIntegrityVerified":True,"staticSignature":static_before,"staticMeshes":len(static_meshes),"staticInstances":len(static_instances)})
 Path(evidence).write_text(json.dumps({"engine":"CYCLES","device":device,"selectedHIPDevices":selected,"blenderVersion":bpy.app.version_string,"objects":len(doc["objects"]),"glassObjects":sum(o["glass"] for o in doc["objects"]),"scannedPBRObjects":sum("pbr" in o for o in doc["objects"]),"emissiveObjects":sum("emission" in o for o in doc["objects"]),"transmissionBounces":scene.cycles.transmission_bounces,"renderedFrames":rendered,**vegetation_evidence}),encoding="utf-8")

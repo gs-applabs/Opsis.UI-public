@@ -15,7 +15,7 @@ class VegetationTests(unittest.TestCase):
             root=Path(d);models=acquire(root/"vegetation",self.fixture())
             for m in models:m["placements"]=[[0,0,0,2,0]]
             validate(models);stage_models(models,root,root/"stage")
-            self.assertEqual((root/"stage/vegetation/pine_tree_01/model.bin").read_bytes(),b"test-model-buffer")
+            self.assertEqual((root/"stage/vegetation/pine_sapling_small/model.bin").read_bytes(),b"test-model-buffer")
     def test_tampering_refused(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d);models=acquire(root/"vegetation",self.fixture())

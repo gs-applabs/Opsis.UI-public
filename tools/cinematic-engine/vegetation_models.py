@@ -8,7 +8,7 @@ from PIL import Image
 from polyhaven_review import read_remote,checked_url
 from safe_runner import require_new_paths
 
-ASSETS=("pine_tree_01","fern_02")
+ASSETS=("pine_sapling_small","fern_02")
 LIMIT=128*1024**2
 TOTAL=384*1024**2
 def relative(name):
@@ -35,7 +35,7 @@ def dependencies(raw):
 def download(item,reader,remaining):
     url=checked_url(item["url"]);size=item["size"];md5=item["md5"]
     if urlsplit(url).hostname=="api.polyhaven.com" or type(size) is not int or not 0<size<=min(LIMIT,remaining) or not isinstance(md5,str) or not re.fullmatch("[a-fA-F0-9]{32}",md5):
-        raise ValueError("invalid model download metadata")
+        raise ValueError(f"invalid model download metadata: {Path(urlsplit(url).path).name}, bytes={size!r}, checksum_present={isinstance(md5,str)}, remaining={remaining}")
     raw=reader(url,size)
     if len(raw)!=size or hashlib.md5(raw,usedforsecurity=False).hexdigest()!=md5.lower():
         raise ValueError("model provider checksum mismatch")

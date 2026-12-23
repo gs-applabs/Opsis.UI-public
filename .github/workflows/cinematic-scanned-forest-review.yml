@@ -5,6 +5,9 @@ on:
     paths:
       - 'tools/cinematic-engine/firefly_scanned_scene.py'
       - 'tools/cinematic-engine/vegetation_models.py'
+      - 'tools/cinematic-engine/cycles_scene.py'
+      - 'tools/cinematic-engine/cycles_worker.py'
+      - 'tools/cinematic-engine/cycles_animation.py'
       - 'tools/cinematic-engine/cycles_vegetation_worker.py'
       - 'tools/cinematic-engine/test_vegetation_models.py'
       - 'tools/cinematic-engine/test_firefly_scanned_scene.py'
