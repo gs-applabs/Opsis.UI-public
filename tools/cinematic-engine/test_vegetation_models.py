@@ -65,3 +65,16 @@ class VegetationTests(unittest.TestCase):
         from nature_catalog import foliage_vertices
         self.assertEqual(foliage_vertices([("pine_sapling_small_bark",[0,1,2]),("pine_sapling_small_twig",[2,3,4])]),{3,4})
         with self.assertRaises(ValueError):foliage_vertices([("unknown",[0,1])])
+
+    def test_forest_set_and_spatial_wind(self):
+        from nature_catalog import FOREST,phase_group,phase_angle
+        with tempfile.TemporaryDirectory() as d:
+            models=acquire(Path(d)/"vegetation",self.fixture(),assets=FOREST)
+            for m in models:m["placements"]=[[0,0,0,.2,0]]
+            models[2]["placements"]*=240
+            self.assertEqual(len(validate(models)),5)
+            models[4]["wind"]=.01
+            with self.assertRaises(ValueError):validate(models)
+        self.assertEqual({phase_group(i*.73,i*.31) for i in range(30)},{0,1,2})
+        self.assertEqual(len({phase_angle(i) for i in range(3)}),3)
+        with self.assertRaises(ValueError):phase_angle(3)

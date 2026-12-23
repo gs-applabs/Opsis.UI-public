@@ -36,9 +36,9 @@ jobs:
       - name: Existing and woodland-specific regression tests
         working-directory: tools/cinematic-engine
         run: python -m unittest -v test_r26_cycles test_cycles_scanned_materials test_canyon_scanned_scene test_firefly_scanned_scene test_vegetation_models
-      - name: Acquire six scanned maps and four verified glTF models
+      - name: Acquire six scanned maps and five verified glTF models
         working-directory: tools/cinematic-engine
-        run: python firefly_scanned_scene.py --output firefly-review/source --living-nature
+        run: python firefly_scanned_scene.py --output firefly-review/source --dense-forest
       - name: Render actual woodland review frame
         working-directory: tools/cinematic-engine
         run: python cycles_scene.py --scene firefly-review/source/firefly-scene.json --output firefly-review/firefly-review.webp --width 1280 --height 720 --samples 64

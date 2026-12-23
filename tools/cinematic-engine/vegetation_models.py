@@ -8,7 +8,7 @@ from PIL import Image
 from polyhaven_review import read_remote,checked_url
 from safe_runner import require_new_paths
 
-from nature_catalog import BASE as ASSETS, SETS, CATALOG
+from nature_catalog import BASE as ASSETS, SETS, CATALOG, PLACEMENT_LIMITS
 LIMIT=128*1024**2
 TOTAL=384*1024**2
 def relative(name):
@@ -82,7 +82,7 @@ def validate(models):
             relative(name)
             if not isinstance(digest,str) or not re.fullmatch("[a-f0-9]{64}",digest):raise ValueError("model digest")
         placements=m["placements"]
-        if not isinstance(placements,list) or not 1<=len(placements)<=128:raise ValueError("placement budget")
+        if not isinstance(placements,list) or not 1<=len(placements)<=PLACEMENT_LIMITS.get(m["asset"],128):raise ValueError("placement budget")
         for q in placements:
             if not isinstance(q,list) or len(q)!=5 or any(type(x) not in (float,int) or not math.isfinite(x) for x in q) or any(abs(x)>100 for x in q[:3]) or not .1<=q[3]<=18 or abs(q[4])>2*math.pi:raise ValueError("invalid model placement")
     return models

@@ -6,13 +6,18 @@ import argparse,json,math,random
 from pathlib import Path
 from canyon_scanned_scene import acquire,grid,material,obj
 from cycles_animation import validate_animation
-from nature_catalog import CATALOG,WOODLAND
+from nature_catalog import CATALOG,WOODLAND,FOREST
 
 ASSETS=("pine_bark","forrest_ground_01")
 TAU=2*math.pi
 
 def ground(x,y):
     return .13*math.sin(x*.81+y*.33)+.09*math.sin(y*1.23)+.035*math.sin(3*x+y*2)
+
+def forest_ground(x,y):
+    # Rising banks and a winding central trail hide the finite terrain horizon.
+    trail=.58*math.sin(y*.19);edge=min(1.,abs(x-trail)/4.3)
+    return ground(x,y)+.48*edge*edge+.7*math.exp(-((y-28)/8)**2)+.18*math.sin(y*.28)*edge
 
 def merge(meshes):
     vertices=[];faces=[];uv=[]
@@ -85,14 +90,17 @@ def firefly(radius,pos,brightness):
 
 def build(root,frames=12,fps=12,vegetation=False):
     root=Path(root)
+    models=json.loads((root/"vegetation"/"receipt.json").read_text())["models"] if vegetation else []
+    forest=len(models)==len(FOREST)
+    terrain=forest_ground if forest else ground
     def floor(u,v):
-        x=-10+20*u;y=-6+34*v
-        return x,y,ground(x,y)
-    objects=[obj(grid(70,80,floor,lambda u,v:(u*10,v*17)),material(root,ASSETS[1])),
+        x=-14+28*u if forest else -10+20*u;y=-6+44*v if forest else -6+34*v
+        return x,y,terrain(x,y)
+    objects=[obj(grid(96 if forest else 70,100 if forest else 80,floor,lambda u,v:(u*(14 if forest else 10),v*(22 if forest else 17))),material(root,ASSETS[1])),
              obj(woodland(),material(root,ASSETS[0]))]
     tracks=[];rng=random.Random(20261223)
     for i in range(14):
-        y=rng.uniform(-1,15);x=rng.uniform(-2.2,2.2);z=ground(x,y)+rng.uniform(.32,1.9)
+        y=rng.uniform(-1,15);x=rng.uniform(-2.2,2.2);z=terrain(x,y)+rng.uniform(.32,1.9)
         objects.append(firefly(rng.uniform(.004,.012),(x,y,z),rng.uniform(2.5,6.5)))
         tracks.append({"object":len(objects)-1,"cycles":1+i%3,"translation":[0,0,0],"rotationAxes":[0,0,0],
                        "orbit":{"radius":[rng.uniform(.07,.24),rng.uniform(.12,.45),rng.uniform(.04,.13)],"phase":rng.uniform(0,TAU)}})
@@ -103,7 +111,6 @@ def build(root,frames=12,fps=12,vegetation=False):
         # Keep particle indices stable; replace procedural trunks with real instanced trees.
         objects.pop(1)
         for track in tracks:track["object"]-=1
-        models=json.loads((root/"vegetation"/"receipt.json").read_text())["models"]
         rng=random.Random(761)
         trees=[];ferns=[]
         for row in range(9):
@@ -125,10 +132,33 @@ def build(root,frames=12,fps=12,vegetation=False):
                     y=rng.uniform(-3.2,20);x=rng.choice((-1,1))*rng.uniform(1.0,6.8)
                     placements.append([x,y,ground(x,y)-.015,rng.uniform(*spec["height"]),rng.uniform(0,TAU)])
                 m["placements"]=placements;m["wind"]=spec["wind"]
+        if forest:
+            def scatter(amount,lo,hi,y0,y1,heights,min_distance,seed):
+                gen=random.Random(seed);out=[]
+                for _ in range(amount*160):
+                    y=gen.uniform(y0,y1);side=gen.choice((-1,1))
+                    x=.58*math.sin(y*.19)+side*gen.uniform(lo,hi)
+                    if any((x-q[0])**2+(y-q[1])**2<min_distance**2 for q in out):continue
+                    out.append([x,y,terrain(x,y)-.025,gen.uniform(*heights),gen.uniform(0,TAU)])
+                    if len(out)==amount:break
+                if len(out)!=amount:raise RuntimeError("unable to fill bounded forest scatter")
+                return out
+            # Keep genuine sapling scale and fill depth with offset background vegetation.
+            trees=scatter(76,1.9,10.8,-1,35,(1.2,3.8),1.25,811)
+            ferns=scatter(92,1.05,9,-2.8,28,(.25,.68),.34,812)
+            grass=scatter(240,.8,8.5,-3.3,25,(.12,.38),.22,813)
+            flowers=scatter(52,1.05,6.8,-2.8,19,(.12,.28),.25,814)
+            roots=scatter(14,1.45,7.5,-2,18,(.15,.35),.85,815)
+            for m,positions in zip(models,(trees,ferns,grass,flowers,roots)):
+                m["placements"]=positions;m["wind"]=CATALOG[m["asset"]]["wind"]
         scene["vegetation"]=models
         scene["camera"]={"position":[-.25,-3.8,1.05],"target":[.15,10,1.0]}
         scene["environment"]={"color":[.32,.42,.61],"strength":.42,"sunDirection":[-.32,.38,.84],"sunEnergy":.65,"sunColor":[.65,.78,1.]}
         scene["lights"]=[{"position":[-3,3,5],"power":105},{"position":[2,9,3.8],"power":58},{"position":[-.8,-2,2.1],"power":18}]
+        if forest:
+            scene["camera"]={"position":[-.35,-3.8,1.05],"target":[.35,12,.9]}
+            scene["environment"]={"color":[.22,.29,.45],"strength":.29,"sunDirection":[-.32,.38,.84],"sunEnergy":.7,"sunColor":[.64,.77,1.]}
+            scene["lights"]=[{"position":[-2.8,4,5],"power":130},{"position":[3.5,13,5.2],"power":90},{"position":[-.8,-2,2.1],"power":28}]
     return validate_animation({"scene":scene,"frames":frames,"fps":fps,"tracks":tracks})
 
 def write_recipes(root,vegetation=False):
@@ -138,10 +168,10 @@ def write_recipes(root,vegetation=False):
     return a
 
 if __name__=="__main__":
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--output",required=True,type=Path);p.add_argument("--vegetation",action="store_true");p.add_argument("--living-nature",action="store_true");a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--output",required=True,type=Path);p.add_argument("--vegetation",action="store_true");p.add_argument("--living-nature",action="store_true");p.add_argument("--dense-forest",action="store_true");a=p.parse_args()
     acquire(a.output,assets=ASSETS)
-    if a.vegetation or a.living_nature:
+    if a.vegetation or a.living_nature or a.dense_forest:
         from vegetation_models import acquire as acquire_models
         from nature_catalog import BASE
-        acquire_models(a.output/"vegetation",assets=WOODLAND if a.living_nature else BASE)
-    write_recipes(a.output,a.vegetation or a.living_nature)
+        acquire_models(a.output/"vegetation",assets=FOREST if a.dense_forest else WOODLAND if a.living_nature else BASE)
+    write_recipes(a.output,a.vegetation or a.living_nature or a.dense_forest)
