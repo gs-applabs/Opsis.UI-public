@@ -9,6 +9,9 @@ public class AccessibilityTests
     private static AccessibleObject Of(Control c) { Sta.Host(c); return c.AccessibilityObject; }
 
     [Fact]
+    public void SearchBoxHasAName() => Sta.Run(() => Assert.Equal(OpsisStrings.T("ui.searchPlaceholder"), Of(new SettingsSearchBox()).Name));
+
+    [Fact]
     public void RangeControlsReportRoleAndValue() => Sta.Run(() =>
     {
         var slider = new FlatSlider { Minimum = 0, Maximum = 100, Value = 40 };

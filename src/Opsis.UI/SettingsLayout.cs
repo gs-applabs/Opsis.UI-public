@@ -537,6 +537,7 @@ public class SettingsSearchBox : TextBox
     {
         BorderStyle = BorderStyle.FixedSingle;
         PlaceholderText = OpsisStrings.T("ui.searchPlaceholder");
+        AccessibleName = PlaceholderText;   // the placeholder is painted text, which a screen reader does not read as the name
         debounce.Tick += (_, _) => { debounce.Stop(); page?.ApplyFilter(Text); };
     }
 

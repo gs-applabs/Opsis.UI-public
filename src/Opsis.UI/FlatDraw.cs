@@ -88,14 +88,25 @@ public static class FlatDraw
 
     /// <summary>
     /// Starts a control's paint with what is behind it. Under a transparent parent it lets the parent paint (gradient, glass, an ancestor's colour);
-    /// otherwise, and without visual styles, it clears with <see cref="Backdrop"/>. Never an antialiased fill (that leaves a faint edge line).
+    /// otherwise it clears with <see cref="Backdrop"/>. Never an antialiased fill (that leaves a faint edge line).
     /// </summary>
     internal static void ClearBackdrop(Graphics g, Control c)
     {
         g.Clear(Backdrop(c));
-        if (c.Parent is { BackColor.A: < 255 } && Application.RenderWithVisualStyles)
-            ButtonRenderer.DrawParentBackground(g, c.ClientRectangle, c);
+        if (c.Parent is not { BackColor.A: < 255 }) return;
+        // Not ButtonRenderer.DrawParentBackground: it needs visual styles, which some high-contrast setups turn off,
+        // while the system call behind it only asks the parent to paint and works either way.
+        var area = new NativeRect { Right = c.Width, Bottom = c.Height };
+        var hdc = g.GetHdc();
+        try { DrawThemeParentBackground(c.Handle, hdc, ref area); }
+        finally { g.ReleaseHdc(hdc); }
     }
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct NativeRect { public int Left, Top, Right, Bottom; }
+
+    [System.Runtime.InteropServices.DllImport("uxtheme.dll")]
+    private static extern int DrawThemeParentBackground(IntPtr hwnd, IntPtr hdc, ref NativeRect rect);
 }
 
 /// <summary>Gives the controls of the library one place to ask for the DPI factor, so tests can pretend 150 % / 200 %.</summary>
