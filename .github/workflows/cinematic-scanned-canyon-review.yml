@@ -35,7 +35,7 @@ jobs:
         run: python canyon_scanned_scene.py --output canyon-review/source
       - name: Render actual native 3D review frame
         working-directory: tools/cinematic-engine
-        run: python cycles_scene.py --scene canyon-review/source/canyon-scene.json --output canyon-review/canyon-review.webp --width 1280 --height 720 --samples 32
+        run: python cycles_scene.py --scene canyon-review/source/canyon-scene.json --output canyon-review/canyon-review.webp --width 1280 --height 720 --samples 64
       - name: Render actual water-surface motion review
         working-directory: tools/cinematic-engine
         run: python cycles_animation.py --scene canyon-review/source/canyon-motion.json --output canyon-review/canyon-motion.webm --width 640 --height 360 --samples 8

@@ -8,10 +8,11 @@ from safe_runner import bounded,require_new_paths,publish_outputs
 TEXTURE_SLOTS={"base_color","roughness","normal"}
 TEXTURE_LIMIT=64*1024**2
 def validate_pbr(pbr,vertices):
-    if not isinstance(pbr,dict) or set(pbr)!={"roughness","uv","textures"}:
+    if not isinstance(pbr,dict) or set(pbr) not in ({"roughness","uv","textures"},{"roughness","uv","textures","tint"}):
         raise ValueError("invalid PBR material fields")
     if type(pbr["roughness"]) not in (int,float) or not .02<=pbr["roughness"]<=1:
         raise ValueError("invalid PBR roughness")
+    if "tint" in pbr and (not isinstance(pbr["tint"],list) or len(pbr["tint"])!=3 or any(type(x) not in (int,float) or not 0<=x<=1 for x in pbr["tint"])):raise ValueError("invalid PBR tint")
     uv=pbr["uv"]
     if not isinstance(uv,list) or len(uv)!=len(vertices) or any(
         not isinstance(v,list) or len(v)!=2 or any(type(x) not in (int,float) or not math.isfinite(x) or abs(x)>1000 for x in v) for v in uv):
@@ -79,8 +80,9 @@ def validate_scene(doc):
     if not isinstance(doc,dict) or set(doc) not in ({"camera","objects","lights"},{"camera","objects","lights","environment"},{"camera","objects","lights","environment","vegetation"}):raise ValueError("invalid scene fields")
     if "environment" in doc:
         e=doc["environment"]
-        if not isinstance(e,dict) or set(e)!={"color","strength","sunDirection","sunEnergy","sunColor"} or not vec(e["color"],3,1) or min(e["color"])<0 or not vec(e["sunColor"],3,1) or min(e["sunColor"])<0 or not vec(e["sunDirection"],3,1) or sum(v*v for v in e["sunDirection"])<.01 or type(e["strength"]) not in (int,float) or not 0<=e["strength"]<=3 or type(e["sunEnergy"]) not in (int,float) or not 0<=e["sunEnergy"]<=10:
+        if not isinstance(e,dict) or set(e) not in ({"color","strength","sunDirection","sunEnergy","sunColor"},{"color","strength","sunDirection","sunEnergy","sunColor","skyGradient"}) or not vec(e["color"],3,1) or min(e["color"])<0 or not vec(e["sunColor"],3,1) or min(e["sunColor"])<0 or not vec(e["sunDirection"],3,1) or sum(v*v for v in e["sunDirection"])<.01 or type(e["strength"]) not in (int,float) or not 0<=e["strength"]<=3 or type(e["sunEnergy"]) not in (int,float) or not 0<=e["sunEnergy"]<=10:
             raise ValueError("invalid environment lighting")
+        if "skyGradient" in e and type(e["skyGradient"]) is not bool:raise ValueError("invalid sky gradient")
     if "vegetation" in doc:
         from vegetation_models import validate
         validate(doc["vegetation"])
@@ -90,7 +92,8 @@ def validate_scene(doc):
     if not isinstance(objs,list) or not 1<=len(objs)<=32 or not isinstance(lights,list) or not 1<=len(lights)<=8:raise ValueError("scene budget")
     total=0
     for o in objs:
-        if not isinstance(o,dict) or set(o) not in ({"vertices","faces","position","color","ior","glass"},{"vertices","faces","position","color","ior","glass","pbr"},{"vertices","faces","position","color","ior","glass","emission"}):raise ValueError("invalid mesh fields")
+        if not isinstance(o,dict) or set(o) not in ({"vertices","faces","position","color","ior","glass"},{"vertices","faces","position","color","ior","glass","pbr"},{"vertices","faces","position","color","ior","glass","pbr","smooth"},{"vertices","faces","position","color","ior","glass","emission"}):raise ValueError("invalid mesh fields")
+        if "smooth" in o and type(o["smooth"]) is not bool:raise ValueError("invalid smoothing flag")
         v,f=o["vertices"],o["faces"]
         if not isinstance(v,list) or not 3<=len(v)<=20000 or not all(vec(x,3) for x in v):raise ValueError("invalid mesh vertices")
         if not isinstance(f,list) or not 1<=len(f)<=40000 or any(not isinstance(x,list) or len(x)!=3 or len(set(x))!=3 or any(type(i) is not int or not 0<=i<len(v) for i in x) for x in f):raise ValueError("invalid mesh triangles")

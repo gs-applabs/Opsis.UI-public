@@ -143,3 +143,7 @@ Reuse existing Cycles and explicit provider staging. Original terrain, irregular
 ### R5 Firefly Hollow — real vegetation replacement
 
 The first woodland artifact was visually rejected: bare trunks, sparse depth, geometric fireflies. Add explicit two-model CC0 glTF ingestion (pine_tree_01, fern_02), provider hashes, bounded local dependency staging, static collection instancing and native render evidence. Replace procedural trunks only in the opt-in review recipe; 36 tree and 46 fern placements. Four new tests; native render and aesthetic acceptance pending. No installer promotion.
+
+### R5 Red Canyon — visual rejection follow-up
+
+The downloaded native review showed regular cliff waves, a visible river termination and noisy water. Extend the asymmetric valley, add irregular layered erosion and smoother rock normals, warm scanned rock albedo, increase preview samples and fade wave displacement to zero on all water boundaries. Geometry remains original 3D and only water has a motion track. Review pending; no milestone completion.

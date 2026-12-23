@@ -23,8 +23,9 @@ def validate_animation(doc):
         if type(t["cycles"]) is not int or not 1<=t["cycles"]<=20:raise ValueError("invalid cycles")
         if "surfaceWave" in t:
             w=t["surfaceWave"];o=doc["scene"]["objects"][i]
-            if not isinstance(w,dict) or set(w)!={"amplitude","wavelength","direction"} or type(w["amplitude"]) not in (int,float) or not 0<w["amplitude"]<=.12 or type(w["wavelength"]) not in (int,float) or not .1<=w["wavelength"]<=20 or not isinstance(w["direction"],list) or len(w["direction"])!=2 or any(type(x) not in (float,int) or not math.isfinite(x) or abs(x)>1 for x in w["direction"]) or sum(x*x for x in w["direction"])<.01:
+            if not isinstance(w,dict) or set(w) not in ({"amplitude","wavelength","direction"},{"amplitude","wavelength","direction","weights"}) or type(w["amplitude"]) not in (int,float) or not 0<w["amplitude"]<=.12 or type(w["wavelength"]) not in (int,float) or not .1<=w["wavelength"]<=20 or not isinstance(w["direction"],list) or len(w["direction"])!=2 or any(type(x) not in (float,int) or not math.isfinite(x) or abs(x)>1 for x in w["direction"]) or sum(x*x for x in w["direction"])<.01:
                 raise ValueError("invalid surface wave")
+            if "weights" in w and (not isinstance(w["weights"],list) or len(w["weights"])!=len(o["vertices"]) or any(type(x) not in (int,float) or not 0<=x<=1 for x in w["weights"])):raise ValueError("invalid surface weights")
             if not o["glass"] or any(t["translation"]) or any(t["rotationAxes"]):
                 raise ValueError("surface wave requires stationary dielectric mesh")
         if "orbit" in t:

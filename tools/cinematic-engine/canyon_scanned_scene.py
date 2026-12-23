@@ -68,9 +68,19 @@ def grid(nx,ny,position,uvs,flip=False):
             f.extend(([a,c,b],[b,c,d]) if flip else ([a,b,c],[b,d,c]))
     return v,f,uv
 
-def center(y):return 1.1*math.sin(y*.16)+.45*math.sin(y*.39+.6)
+def center(y):
+    # A progressively curving valley: far walls occlude the artificial end.
+    return .65*math.sin(y*.24)+.026*max(0,y-3)**2
+
 def wall_x(y,z,side):
-    return center(y)+side*(3.9+.27*z+.55*math.sin(y*.48+side)+.18*math.sin(z*3.8+y*.22)+.24*math.sin(y*1.35+z*.55))
+    # Erosion strata are warped independently on each bank and interrupted by
+    # asymmetric buttresses, rather than a repeating sinusoidal tube.
+    phase=y*.18+side*2.7
+    strata=.22*math.sin(z*4.1+.65*math.sin(phase))+.09*math.sin(z*11.7+y*.48)
+    buttress=.85*math.sin(phase)+.36*math.sin(y*.64+side*1.9)+.14*math.sin(y*2.6+z*.82+side)
+    fracture=.10*math.sin(y*4.3+z*2.8)+.065*math.sin(y*8.1-z*6.2)
+    return center(y)+side*(4.4+.22*z+strata+buttress+fracture)
+
 def material(root,asset):
     maps=json.loads((root/(asset+"-maps.json")).read_text())
     if set(maps)!=set(SLOTS):raise ValueError("incomplete maps")
@@ -87,24 +97,26 @@ def build(root,frames=8,fps=8):
     # Two distinct mesh surfaces, triangulated with world-space UVs.
     for side in (-1,1):
         def wall(u,v):
-            y=-7+44*u;z=.02+(8.3+1.15*math.sin(y*.39+side)+.47*math.sin(y*1.07))*v
+            y=-7+52*u;z=.02+(8.8+1.45*math.sin(y*.23+side)+.72*math.sin(y*.81+side*2)+.32*math.sin(y*2.2))*v
             return wall_x(y,z,side),y,z
-        objects.append(obj(grid(100,48,wall,lambda u,v:(u*22,v*5),flip=side==1),rock))
+        objects.append(obj(grid(120,58,wall,lambda u,v:(u*26,v*5),flip=side==1),rock))
+        objects[-1]["smooth"]=True
+        objects[-1]["pbr"]["tint"]=[1.,.72,.51]
     # Continuous gravel riverbed and banks, under a narrow dielectric surface.
     def bed(u,v):
-        y=-7+44*v;x=center(y)+(u-.5)*16
+        y=-7+52*v;x=center(y)+(u-.5)*20
         distance=abs(x-center(y))
         bank=max(0,min(1,(distance-1.75)/1.9))
         z=-.21+.53*bank*bank*(3-2*bank)+.035*math.sin(x*5+y*3)*math.sin(y*4)
         return x,y,z
     objects.append(obj(grid(64,100,bed,lambda u,v:(u*8,v*22)),soil))
     def river(u,v):
-        y=-7+44*v;return center(y)+(u-.5)*4.2,y,.075
+        y=-7+52*v;return center(y)+(u-.5)*4.2,y,.075
     objects.append(obj(grid(36,100,river,lambda u,v:(u,v)),glass=True))
-    scene={"camera":{"position":[center(-4)+.15,-4,2.0],"target":[center(18),18,2.4]},
+    scene={"camera":{"position":[center(-4)+.15,-4,2.0],"target":[center(13),13,2.1]},
            "objects":objects,"lights":[{"position":[-2,5,7],"power":80}],
-           "environment":{"color":[.46,.63,.88],"strength":.48,"sunDirection":[-.46,-.34,.82],"sunEnergy":2.7,"sunColor":[1,.79,.57]}}
-    anim={"scene":scene,"frames":frames,"fps":fps,"tracks":[{"object":3,"cycles":1,"translation":[0,0,0],"rotationAxes":[0,0,0],"surfaceWave":{"amplitude":.027,"wavelength":.68,"direction":[.23,.97]}}]}
+           "environment":{"color":[.46,.63,.88],"strength":.48,"sunDirection":[-.46,-.34,.82],"sunEnergy":2.7,"sunColor":[1,.79,.57],"skyGradient":True}}
+    anim={"scene":scene,"frames":frames,"fps":fps,"tracks":[{"object":3,"cycles":1,"translation":[0,0,0],"rotationAxes":[0,0,0],"surfaceWave":{"amplitude":.027,"wavelength":.68,"direction":[.23,.97],"weights":[min(1.,i/5,(36-i)/5,j/5,(100-j)/5) for j in range(101) for i in range(37)]}}]}
     return validate_animation(anim)
 def write_recipes(root):
     root=Path(root);anim=build(root)

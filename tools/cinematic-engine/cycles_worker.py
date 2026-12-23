@@ -27,6 +27,17 @@ if "environment" in doc:
     bg=scene.world.node_tree.nodes["Background"]
     bg.inputs["Color"].default_value=(*e["color"],1)
     bg.inputs["Strength"].default_value=e["strength"]
+    if e.get("skyGradient"):
+        nodes=scene.world.node_tree.nodes;links=scene.world.node_tree.links
+        direction=nodes.new("ShaderNodeTexCoord");separate=nodes.new("ShaderNodeSeparateXYZ")
+        ramp=nodes.new("ShaderNodeValToRGB")
+        ramp.color_ramp.elements[0].position=0
+        ramp.color_ramp.elements[0].color=(.76,.66,.48,1)
+        ramp.color_ramp.elements[1].position=.72
+        ramp.color_ramp.elements[1].color=(*e["color"],1)
+        links.new(direction.outputs["Normal"],separate.inputs[0])
+        links.new(separate.outputs["Z"],ramp.inputs[0])
+        links.new(ramp.outputs["Color"],bg.inputs["Color"])
     sun=bpy.data.lights.new("Directional daylight","SUN")
     sun.energy=e["sunEnergy"];sun.color=e["sunColor"];sun.angle=math.radians(1.2)
     sunobj=bpy.data.objects.new("Directional daylight",sun);scene.collection.objects.link(sunobj)
@@ -38,6 +49,8 @@ camera=bpy.data.cameras.new("camera");cam=bpy.data.objects.new("camera",camera);
 mesh_objects=[]
 for i,o in enumerate(doc["objects"]):
     mesh=bpy.data.meshes.new("mesh-"+str(i));mesh.from_pydata(o["vertices"],[],o["faces"]);mesh.update()
+    if o.get("smooth"):
+        for face in mesh.polygons:face.use_smooth=True
     obj=bpy.data.objects.new("object-"+str(i),mesh);scene.collection.objects.link(obj);obj.location=o["position"];mesh_objects.append(obj)
     mat=bpy.data.materials.new("mat-"+str(i));mat.use_nodes=True;nodes=mat.node_tree.nodes;nodes.clear()
     out=nodes.new("ShaderNodeOutputMaterial");links=mat.node_tree.links
@@ -57,7 +70,12 @@ for i,o in enumerate(doc["objects"]):
             image.colorspace_settings.name="sRGB" if slot=="base_color" else "Non-Color"
             tex=nodes.new("ShaderNodeTexImage");tex.image=image
             links.new(coordinates.outputs["UV"],tex.inputs["Vector"])
-            if slot=="base_color":links.new(tex.outputs["Color"],bsdf.inputs["Base Color"])
+            if slot=="base_color":
+                if "tint" in pbr:
+                    multiply=nodes.new("ShaderNodeMixRGB");multiply.blend_type="MULTIPLY";multiply.inputs[0].default_value=1
+                    multiply.inputs[2].default_value=(*pbr["tint"],1)
+                    links.new(tex.outputs["Color"],multiply.inputs[1]);links.new(multiply.outputs[0],bsdf.inputs["Base Color"])
+                else:links.new(tex.outputs["Color"],bsdf.inputs["Base Color"])
             elif slot=="roughness":links.new(tex.outputs["Color"],bsdf.inputs["Roughness"])
             else:
                 normal=nodes.new("ShaderNodeNormalMap");normal.space="TANGENT"
@@ -101,10 +119,11 @@ else:
             if "surfaceWave" in track:
                 w=track["surfaceWave"];direction=Vector(w["direction"]).normalized()
                 mesh=mesh_objects[i].data
-                for v,co in zip(mesh.vertices,wave_base[i]):
+                weights=w.get("weights")
+                for j,(v,co) in enumerate(zip(mesh.vertices,wave_base[i])):
                     phase=2*math.pi*(co.x*direction.x+co.y*direction.y)/w["wavelength"]
                     v.co=co
-                    v.co.z=co.z+w["amplitude"]*(.68*math.sin(phase-angle)+.32*math.sin(1.7*phase+2*angle))
+                    v.co.z=co.z+(weights[j] if weights is not None else 1.)*w["amplitude"]*(.68*math.sin(phase-angle)+.32*math.sin(1.7*phase+2*angle))
                 for face in mesh.polygons:face.use_smooth=True
                 mesh.update()
         scene.render.filepath=str(Path(png)/f"{k:08d}.png")

@@ -35,3 +35,13 @@ class CanyonSceneTest(unittest.TestCase):
             raw=json.dumps({"Diffuse":{"2k":{"jpg":item}}}).encode()
             with self.assertRaises(ValueError):acquire(p,lambda url,limit:raw if "api.polyhaven.com" in url else b"x")
             self.assertFalse(p.exists())
+
+    def test_water_perimeter_fixed_and_weights_bounded(self):
+        with tempfile.TemporaryDirectory() as d:
+            a=self.fixture(Path(d)/'source');w=a['tracks'][0]['surfaceWave']['weights']
+            self.assertEqual(len(w),37*101)
+            self.assertTrue(all(w[j*37]==w[j*37+36]==0 for j in range(101)))
+            self.assertTrue(all(x==0 for x in w[:37]+w[-37:]))
+            self.assertEqual(max(w),1)
+            w[50]=2
+            with self.assertRaises(ValueError):validate_animation(a)
