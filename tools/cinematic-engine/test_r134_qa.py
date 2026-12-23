@@ -34,6 +34,25 @@ class SourceTests(unittest.TestCase):
         self.assertEqual(text.count("exit $exitCode"), 1)
         self.assertIn(r"-match '^\d+$' -and [int]$v -ge 311", text)
 
+    def test_probes_run_under_windows_powershell(self):
+        """Windows PowerShell 5.1 drops embedded double quotes from native arguments, so run each probe through it."""
+        shell = shutil.which("powershell")
+        if not shell:
+            self.skipTest("no Windows PowerShell on this system")
+        for name, expected in (("probe", "3."), ("coreProbe", "CORE_OK")):
+            line = next(l.strip() for l in (QA / "Prepare-Core.ps1").read_text(encoding="utf-8").splitlines()
+                        if l.strip().startswith("$" + name + "="))
+            if name == "coreProbe":
+                line = line.replace("import numpy,cv2,scipy,PIL,wgpu,trimesh; ", "")
+            code = line + ";& $env:OPSIS_PY -I -c $" + name + ";exit $LASTEXITCODE"
+            r = subprocess.run([shell, "-NoProfile", "-NonInteractive", "-Command", code], capture_output=True, text=True,
+                               timeout=120, env=dict(os.environ, OPSIS_PY=sys.executable))
+            if name == "probe" and sys.version_info[:2] not in ((3, 11), (3, 12), (3, 13)):
+                self.assertIn("AssertionError", r.stderr)
+                continue
+            self.assertEqual(r.returncode, 0, name + ": " + r.stderr[-600:])
+            self.assertTrue(r.stdout.startswith(expected), r.stdout)
+
     def test_source_manifest_matches_working_bytes(self):
         qa.validate_sources()
         files = json.loads((QA / "source-manifest.json").read_text(encoding="utf-8"))["files"]

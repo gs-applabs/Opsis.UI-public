@@ -21,7 +21,7 @@
     "tools/cinematic-engine/quality.py": "b6ebd9686f46a8f2ec6a35cd1a1e954a2fccbc13",
     "tools/cinematic-engine/ncnn_backend.py": "7cb3b716e8374af498822d9f2c263243c0b69602",
     "tools/cinematic-engine/sd_cpp_backend.py": "b5a4add1a2aea67e591b6572eafda749ff2c21b8",
-    "tools/cinematic-engine/qa-r133/Prepare-Core.ps1": "622d1ccacad2047cc4621e2de1ffdec7291478bd",
+    "tools/cinematic-engine/qa-r133/Prepare-Core.ps1": "c48c96436e4cfb7f25b18987b8d0af5e7e28f119",
     "tools/cinematic-engine/qa-r133/wsl_prepare.py": "cd6ef88830c71240ad55cb482588306c6206850a",
     "tools/cinematic-engine/qa-r133/qa_policy.py": "d4077ecdf65d41768d70018af3a4a088b54cef12",
     "tools/cinematic-engine/qa-r133/preflight.py": "1e87f061230423f9b89f031ce0dabdefbdd50ef2",
