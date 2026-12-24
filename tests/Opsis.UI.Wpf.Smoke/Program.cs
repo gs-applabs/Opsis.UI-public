@@ -18,6 +18,7 @@ internal static class Program
         VerifyResourceReplacement();
         VerifyExtendedControls();
         VerifySelectionTemplates();
+        VerifyDensityAndInspection();
         VerifyToggleAlignment();
         VisualAudit.Run();
         ResourceAudit();
@@ -241,5 +242,22 @@ internal static class Program
                 throw new Exception("Selection template/state contract failed: " + theme);
         }
         Console.WriteLine("Selection templates and list state: PASS");
+    }
+
+    private static void VerifyDensityAndInspection()
+    {
+        var view = new StackPanel();
+        ScopeDensity.Apply(view, 6, 9, 12, 28, 1.5);
+        var button = new Button { Content = "Save" };
+        view.Children.Add(button);
+        System.Windows.Automation.AutomationProperties.SetName(button, "Save file");
+        var window = new Window { Content = view, Width = 200, Height = 100, ShowInTaskbar = false, Left = -32000, Top = -32000 };
+        window.Show();
+        var found = AutomationInspector.Inspect(window);
+        window.Close();
+        if ((double)view.FindResource("OpsisSpaceM") != 9 || (double)view.FindResource("OpsisTextScale") != 1.5 ||
+            !found.Any(e => e.ControlType == "Button" && e.Name == "Save file" && e.Focusable))
+            throw new Exception("Density or automation inspection contract failed");
+        Console.WriteLine("Density resources and automation inspection: PASS");
     }
 }

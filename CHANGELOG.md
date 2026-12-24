@@ -1,6 +1,12 @@
 # Changelog
 
 ## 0.7.0 candidate — unreleased (R5)
+- R5 CORE-01: `CommandRegistry` — stable command IDs with one owner, accent-insensitive search, in-window shortcuts that refuse Windows/Office chords.
+- R5 CORE-02: `LocalEventHub` — typed in-process events with consent, de-duplication and replay.
+- R5 CORE-04: `DensityPreference` / `ScopeDensity` (density and text scale) and `LayoutProfile` (saved split and docked panels).
+- R5 LIB-PRINT-01: shared print contract (queue discovery, settings, page ranges). It does not print.
+- R5 R45-UI-04: `AccessibilityInspector` (WinForms, with theme contrast) and `AutomationInspector` (WPF).
+- R5 CORE-05: measured baseline in `docs/perf-baseline.json`. CORE-06: `tools/sbom.py` (SBOM, provenance, tamper check; unsigned).
 - Settings page: the Signature material card is translated into all 14 languages (it was English only).
 - Settings store: a file another program is holding is no longer moved aside as damaged, and a file with a duplicated property no longer throws.
 - Accessibility: slider, combo box, list, tabs, pill navigation, progress bar, scroll bar and settings search box tell screen readers their role, value, items or name.
