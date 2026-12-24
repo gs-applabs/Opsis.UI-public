@@ -1,0 +1,203 @@
+using System.Text.Json;
+using Xunit;
+
+namespace Opsis.UI.Tests;
+
+[Collection("ui")]
+public class R5CoreTests
+{
+    private const int Ctrl = (int)HotkeyModifiers.Ctrl;
+
+    private static UiCommand Command(string id, string title, Action? run = null, Shortcut? key = null) =>
+        new(id, "tests", () => title, run ?? (() => { })) { DefaultShortcut = key };
+
+    [Fact]
+    public void OneOwnerPerCommandIdAndIdsHaveAShape()
+    {
+        var r = new CommandRegistry();
+        r.Register(Command("app.file.open", "Open"));
+        Assert.Throws<InvalidOperationException>(() => r.Register(Command("app.file.open", "Other")));
+        Assert.Throws<ArgumentException>(() => r.Register(Command("Open File", "Open")));
+        Assert.Throws<ArgumentException>(() => r.Register(Command("app.file.open\n", "Open")));
+    }
+
+    [Fact]
+    public void SearchIgnoresAccentsAndFinalSigma()
+    {
+        var r = new CommandRegistry();
+        r.Register(Command("app.view.settings", "Ρυθμίσεις εμφάνισης"));
+        r.Register(Command("app.file.print", "Εκτύπωση"));
+        Assert.Equal("app.view.settings", Assert.Single(r.Search("ΡΥΘΜΙΣΕΙΣ εμφαν")).Id);
+        Assert.Equal(2, r.Search("").Count);
+        Assert.Empty(r.Search("δεν υπάρχει"));
+    }
+
+    [Theory]
+    [InlineData(HotkeyModifiers.None, 'A', BindResult.NeedsModifier)]
+    [InlineData(HotkeyModifiers.Shift, 'A', BindResult.NeedsModifier)]
+    [InlineData(HotkeyModifiers.Ctrl, 'C', BindResult.Reserved)]
+    [InlineData(HotkeyModifiers.Win, 'E', BindResult.NeedsModifier)]
+    [InlineData(HotkeyModifiers.Win | HotkeyModifiers.Ctrl, 'J', BindResult.Reserved)]
+    [InlineData(HotkeyModifiers.Alt, 0x73, BindResult.Reserved)]
+    [InlineData(HotkeyModifiers.None, 0x74, BindResult.Bound)]
+    public void WindowsAndOfficeChordsAreRefused(HotkeyModifiers modifiers, int key, BindResult expected)
+    {
+        var r = new CommandRegistry();
+        r.Register(Command("app.a.b", "A"));
+        Assert.Equal(expected, r.Bind("app.a.b", new Shortcut(modifiers, key)));
+    }
+
+    [Fact]
+    public void ShortcutsAreUniqueSurviveARoundTripAndRunOnlyWhenAllowed()
+    {
+        var chord = new Shortcut(HotkeyModifiers.Ctrl, 'K');
+        CommandRegistry Make(Action run)
+        {
+            var r = new CommandRegistry();
+            r.Register(Command("app.a.b", "A", run, chord));
+            r.Register(Command("app.c.d", "B"));
+            return r;
+        }
+        var ran = 0;
+        var first = Make(() => ran++);
+        Assert.Equal(BindResult.InUse, first.Bind("app.c.d", chord));
+        Assert.Equal(BindResult.Bound, first.Bind("app.a.b", null));
+        Assert.Equal(BindResult.Bound, first.Bind("app.c.d", chord));
+        var second = Make(() => ran++);
+        Assert.Empty(second.ImportOverrides(first.ExportOverrides()));
+        Assert.Equal(chord, second.ShortcutOf("app.c.d"));
+        Assert.Null(second.ShortcutOf("app.a.b"));
+        Assert.Equal(new[] { "gone.a.b", "app.a.b" }.Order(), second.ImportOverrides(new Dictionary<string, string> { ["gone.a.b"] = $"{Ctrl}:75", ["app.a.b"] = "x:y" }).Order());
+        Assert.True(second.TryHandle(HotkeyModifiers.Ctrl, 'K'));
+        Assert.Equal(1, ran);
+
+        var blocked = new CommandRegistry();
+        blocked.Register(Command("app.a.b", "A", () => ran++) with { CanExecute = () => false });
+        Assert.False(blocked.TryExecute("app.a.b"));
+        Assert.Equal(1, ran);
+    }
+
+    [Fact]
+    public void EventsNeedConsentAndAreDeliveredOnce()
+    {
+        var type = new LocalEventType<int>("tests.number");
+        var hub = new LocalEventHub((party, _, _) => party != "stranger", historyLimit: 2);
+        var got = new List<int>();
+        var failures = 0;
+        hub.HandlerFailed += (_, _) => failures++;
+        Assert.Null(hub.Subscribe("stranger", type, _ => { }));
+        Assert.NotNull(hub.Subscribe("broken", type, _ => throw new InvalidOperationException()));
+        var mine = hub.Subscribe("app", type, e => got.Add(e.Data))!;
+        LocalEvent<int> E(string id, int n) => new(id, DateTimeOffset.UnixEpoch, n);
+        Assert.Equal(PublishResult.Denied, hub.Publish("stranger", type, E("1", 0)));
+        Assert.Equal(PublishResult.Delivered, hub.Publish("app", type, E("1", 1)));
+        Assert.Equal(PublishResult.Duplicate, hub.Publish("app", type, E("1", 1)));
+        hub.Publish("app", type, E("2", 2));
+        hub.Publish("app", type, E("3", 3));
+        Assert.Equal(new[] { 1, 2, 3 }, got);
+        Assert.Equal(3, failures);
+        var replayed = new List<int>();
+        hub.Subscribe("late", type, e => replayed.Add(e.Data), replay: true);
+        Assert.Equal(new[] { 2, 3 }, replayed);
+        hub.Revoke("app", EventCapability.Subscribe, type.Name);
+        hub.Publish("app", type, E("4", 4));
+        Assert.Equal(3, got.Count);
+        mine.Dispose();
+    }
+
+    [Fact]
+    public void DensityAndTextScaleAreIndependentAndClamped()
+    {
+        var comfort = new DensityPreference();
+        Assert.Equal(OpsisTokens.SpaceL, comfort.Space(OpsisTokens.SpaceL));
+        Assert.Equal(OpsisTokens.ControlHeight, comfort.ControlHeight);
+        var compactBigText = new DensityPreference { Density = UiDensity.Compact, TextScale = 9 };
+        Assert.True(compactBigText.Space(16) < 16);
+        Assert.Equal(26f, compactBigText.Font(13));
+        Assert.Equal(64, compactBigText.ControlHeight);
+        Assert.Contains("--opsis-text-scale:2", compactBigText.ToCss());
+        var damaged = new DensityPreference { Density = (UiDensity)99, TextScale = float.NaN };
+        Assert.Equal(16, damaged.Space(16));
+        Assert.Equal(13f, damaged.Font(13));
+    }
+
+    [Fact]
+    public void LayoutRestoresSplitAndDockedPanelsAndNeverOverflows() => Sta.Run(() =>
+    {
+        SplitContainer Split() => new() { Name = "split", Size = new Size(400, 200) };
+        Panel Side() => new() { Name = "side", Dock = DockStyle.Left, Width = 120 };
+        var split = Split(); var side = Side();
+        using var form = Sta.Host(split, side);
+        split.SplitterDistance = 150;
+        side.Dock = DockStyle.Right; side.Width = 90; side.Visible = false;
+        var saved = new LayoutProfile { Mode = LayoutMode.Pro };
+        saved.Capture(split, side);
+        var path = Path.Combine(Directory.CreateTempSubdirectory().FullName, "layout.json");
+        Assert.True(new SettingsStore<LayoutProfile>(path).Save(saved));
+        var loaded = new SettingsStore<LayoutProfile>(path).Load();
+        var split2 = Split(); var side2 = Side();
+        using var other = Sta.Host(split2, side2);
+        loaded.Restore(split2, side2);
+        Assert.Equal(LayoutMode.Pro, loaded.Mode);
+        Assert.Equal(split.SplitterDistance, split2.SplitterDistance);
+        Assert.Equal(DockStyle.Right, side2.Dock);
+        Assert.Equal(90, side2.Width);
+        Assert.False(side2.Visible);
+        loaded.Panels["side"].Size = int.MaxValue;
+        loaded.Panels["split"].Size = -5;
+        loaded.Restore(split2, side2);
+        Assert.True(side2.Width <= other.ClientSize.Width);
+        Assert.Throws<ArgumentException>(() => saved.Capture(new Panel()));
+    });
+
+    [Fact]
+    public void InspectorReportsMissingNamesAndUnreadableText() => Sta.Run(() =>
+    {
+        var bad = new Label { Text = "faint", ForeColor = Color.FromArgb(40, 40, 40), BackColor = Color.Black };
+        var good = new Label { Text = "clear", ForeColor = Color.White, BackColor = Color.Black };
+        var unnamed = new FlatSlider();
+        var named = new FlatSlider { AccessibleName = "Volume" };
+        using var form = Sta.Host(unnamed, bad, good, named);   // a label before a control would lend it its name
+        var report = AccessibilityInspector.Inspect(form);
+        Assert.Contains("low-contrast", report.Single(c => c.Path.EndsWith("Label[1]")).Issues);
+        Assert.Empty(report.Single(c => c.Path.EndsWith("Label[2]")).Issues);
+        Assert.Contains("no-name", report.Single(c => c.Path.EndsWith("FlatSlider[0]")).Issues);
+        Assert.Equal("Volume", report.Single(c => c.Path.EndsWith("FlatSlider[3]")).Name);
+        var json = AccessibilityInspector.Export(form);
+        Assert.Equal(json, AccessibilityInspector.Export(form));
+        Assert.Equal(35, JsonDocument.Parse(json).RootElement.GetProperty("Themes").GetArrayLength());
+    });
+
+    private static readonly PrintQueueInfo[] Queues = { new("Office", true, new[] { "A4" }, 99) };
+
+    [Theory]
+    [InlineData("", "1,2,3,4,5,6")]
+    [InlineData("2-3, 5,2", "2,3,5")]
+    [InlineData("0", null)]
+    [InlineData("4-2", null)]
+    [InlineData("7", null)]
+    [InlineData("1-2-3", null)]
+    [InlineData("a", null)]
+    [InlineData("1,,2", null)]
+    public void PageRanges(string text, string? expected)
+    {
+        var pages = SharedPrinting.ParsePages(text, 6);
+        Assert.Equal(expected, pages is null ? null : string.Join(",", pages));
+    }
+
+    [Fact]
+    public void PrintRequestsAreCheckedAgainstTheQueuesThatExistNow()
+    {
+        var ok = new PrintRequest("Office") { Paper = "A4" };
+        Assert.Equal(PrintProblem.None, SharedPrinting.Validate(ok, Queues, 3));
+        Assert.Equal(PrintProblem.NoPrinters, SharedPrinting.Validate(ok, Array.Empty<PrintQueueInfo>(), 3));
+        Assert.Equal(PrintProblem.QueueRemoved, SharedPrinting.Validate(ok with { Queue = "Gone" }, Queues, 3));
+        Assert.Equal(PrintProblem.BadCopies, SharedPrinting.Validate(ok with { Copies = 100 }, Queues, 3));
+        Assert.Equal(PrintProblem.UnknownPaper, SharedPrinting.Validate(ok with { Paper = "B0" }, Queues, 3));
+        Assert.Equal(PrintProblem.BadMargins, SharedPrinting.Validate(ok with { MarginLeft = -1 }, Queues, 3));
+        Assert.Equal(PrintProblem.BadPageRange, SharedPrinting.Validate(ok with { Pages = "9" }, Queues, 3));
+    }
+
+    [Fact]
+    public void SystemQueuesCanBeListedWithoutPrinting() => Assert.All(new SystemPrintQueues().Refresh(), q => Assert.NotEmpty(q.Name));
+}

@@ -1,0 +1,24 @@
+{
+  "measuredUtc": "2026-12-24",
+  "os": "Microsoft Windows 10.0.26300",
+  "runtime": ".NET 11.0.1",
+  "logicalProcessors": 6,
+  "configuration": "test host, windows off-screen",
+  "notMeasured": [
+    "GPU",
+    "cold process start of a real app",
+    "multi-hour soak"
+  ],
+  "results": {
+    "after100windows_gdiHandles_delta": 0,
+    "after100windows_kernelHandles_delta": 8,
+    "after100windows_userHandles_delta": 0,
+    "firstWindow_40controls_ms": 42.4,
+    "idle5s_processCpu_percentOfOneCore": 0.3,
+    "list_100000rows_load_ms": 1.8,
+    "list_100000rows_paint_ms": 3.2,
+    "secondWindow_40controls_ms": 41.5,
+    "window_1000controls_ms": 1035.1,
+    "workingSet_MB": 179.8
+  }
+}
