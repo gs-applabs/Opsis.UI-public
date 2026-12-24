@@ -1,0 +1,155 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "type": "library",
+      "name": "Opsis.UI",
+      "version": "0.7.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    "properties": [
+      {
+        "name": "opsis:signature",
+        "value": "none"
+      },
+      {
+        "name": "opsis:source",
+        "value": "78baa56b34b8cc59a5ac1a4cb91dcda502a9bbb9"
+      },
+      {
+        "name": "opsis:hostSource",
+        "value": "c0bd25e0b6cf7e4474b76fab7b86e961d87db363"
+      },
+      {
+        "name": "opsis:status",
+        "value": "development-candidate-not-release"
+      },
+      {
+        "name": "opsis:physicalAcceptance",
+        "value": "NOT_TESTED"
+      },
+      {
+        "name": "opsis:run:composition",
+        "value": "51488646978"
+      },
+      {
+        "name": "opsis:run:winforms",
+        "value": "51488646691"
+      },
+      {
+        "name": "opsis:run:wpf",
+        "value": "51488646688"
+      }
+    ]
+  },
+  "components": [
+    {
+      "type": "file",
+      "name": "LICENSE",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ac3d82b164fe4b08735edfe1f541abf24b94233877b0ba99b7545f3209457a67"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "manifest.json",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "9ea551f4ab372858df942b405fb532a22332b8361563c112a1349d2eb4ea8a95"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "Opsis.UI-unified-0.7.0-development.zip",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e4a02b1190cc6cb0435279ea4a4ebae520a7160280647ec65354be7594b0eee3"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "Opsis.UI.Composition.dll",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a433aeb596de0e9dbed3b345d3e1cab77b719c5dceb2e71e980d13031e16fea8"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "Opsis.UI.Composition.Native.dll",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d0c0bbd41bc25af510a6fd8288bba8074182c9411bfa776e6be60038c0a9394f"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "Opsis.UI.dll",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "5247e328b82b742d393e59cdc730d8a5fee4a447b114acf31beea943172ce71d"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "Opsis.UI.Wpf-0.7.0-net11-reproducible.zip",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "db07e7c5481c00b3b4c9c0656474017b96bf7a7bb6b59cbdcf06a2f6a00f3a96"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "Opsis.UI.Wpf.dll",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "6c0c00e6119b7c95fe39920bfaff0a3568b4535b5cbfdbfc22ffc0cd8a165a75"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "README.md",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4e9a41ba6ad213cb4f6b30609b0b0fc2533be813143ab7f82a2e6a29f2d18177"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "WPF-manifest.json",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ce76973421b14902a61ad40965ea66890f2206e9cc77b2ad85d56754271009f4"
+        }
+      ]
+    }
+  ]
+}

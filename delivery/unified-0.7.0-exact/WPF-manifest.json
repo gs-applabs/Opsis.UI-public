@@ -4,8 +4,8 @@
   "fileVersion": "0.7.0.0",
   "schema": 1,
   "sdk": "11.0.101",
-  "sha256": "be8b4d651d5e23344a61530e6d571a375f661f0141f1745b12d8ee7ac9414158",
-  "source": "a372e45cbe35dae1a4d31c2e42b2eaeb9cc31976",
+  "sha256": "6c0c00e6119b7c95fe39920bfaff0a3568b4535b5cbfdbfc22ffc0cd8a165a75",
+  "source": "78baa56b34b8cc59a5ac1a4cb91dcda502a9bbb9",
   "status": "development-candidate-not-release",
   "targetFramework": "net11.0-windows",
   "version": "0.7.0"
