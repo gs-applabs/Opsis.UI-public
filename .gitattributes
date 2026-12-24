@@ -34,3 +34,7 @@
 /design/opsis-ui6*.css text eol=lf
 /design/opsis-ui6*.json text eol=lf
 /design/wpf/opsis-ui6-*.xaml text eol=lf
+
+# hashed by manifest.json and the SBOM: keep the exact bytes on every checkout
+delivery/unified-0.7.0-exact/** -text
+delivery/unified-0.7.0-exact.sbom.json -text

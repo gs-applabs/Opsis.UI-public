@@ -6,16 +6,16 @@ from pathlib import Path
 import sys
 import zipfile
 
-SOURCE = "a372e45cbe35dae1a4d31c2e42b2eaeb9cc31976"
+SOURCE = "78baa56b34b8cc59a5ac1a4cb91dcda502a9bbb9"
 UNIFIED = "Opsis.UI-unified-0.7.0-development.zip"
 WPF = "Opsis.UI.Wpf-0.7.0-net11-reproducible.zip"
-UH = "ec58acd4b28f4f35922604a7da99e5217f103bf007223d3c53ada6b263639a41"
-WH = "f61e6b9ba6566179b26fb998223fe73f4915040a42d64d3377b49f61244ea66c"
+UH = "e4a02b1190cc6cb0435279ea4a4ebae520a7160280647ec65354be7594b0eee3"
+WH = "db07e7c5481c00b3b4c9c0656474017b96bf7a7bb6b59cbdcf06a2f6a00f3a96"
 HASHES = {
     "LICENSE": "ac3d82b164fe4b08735edfe1f541abf24b94233877b0ba99b7545f3209457a67",
-    "Opsis.UI.dll": "c93b8bee35fc419e80cb7bab2756cfdf5b17dcf3f749aa5912593115a3e5e28c",
-    "Opsis.UI.Wpf.dll": "be8b4d651d5e23344a61530e6d571a375f661f0141f1745b12d8ee7ac9414158",
-    "Opsis.UI.Composition.dll": "0ccb2df0c6e2924c8fead44e7ac4b5e42eb683febf19932e7c09a7d759a3724b",
+    "Opsis.UI.dll": "5247e328b82b742d393e59cdc730d8a5fee4a447b114acf31beea943172ce71d",
+    "Opsis.UI.Wpf.dll": "6c0c00e6119b7c95fe39920bfaff0a3568b4535b5cbfdbfc22ffc0cd8a165a75",
+    "Opsis.UI.Composition.dll": "a433aeb596de0e9dbed3b345d3e1cab77b719c5dceb2e71e980d13031e16fea8",
     "Opsis.UI.Composition.Native.dll": "d0c0bbd41bc25af510a6fd8288bba8074182c9411bfa776e6be60038c0a9394f",
 }
 
@@ -60,7 +60,7 @@ def main():
     check(one(w, WPF + ".sha256").decode("ascii").split() == [WH, WPF], "WPF sidecar")
     up = members(ub, set(HASHES) | set(DESIGN) | {"manifest.json"})
     wp = members(wb, {"LICENSE", "manifest.json", "Opsis.UI.Wpf.dll", "Opsis.UI.Wpf.dll.sha256"})
-    expected = dict(schema=1, source=SOURCE, version="0.7.0", designVersion="0.7.0", wpfVersion="0.7.0", wpfAssemblyName="Opsis.UI.Wpf", wpfAssemblyVersion="0.6.1.0", wpfFileVersion="0.7.0.0", wpfTargetFramework="net11.0-windows", runs={"winforms":"51387449791","wpf":"51387449762","composition":"51387449637"}, hostSource="c0bd25e0b6cf7e4474b76fab7b86e961d87db363", status="development-candidate-not-release", physicalAcceptance="NOT_TESTED", files={**HASHES, **DESIGN})
+    expected = dict(schema=1, source=SOURCE, version="0.7.0", designVersion="0.7.0", wpfVersion="0.7.0", wpfAssemblyName="Opsis.UI.Wpf", wpfAssemblyVersion="0.6.1.0", wpfFileVersion="0.7.0.0", wpfTargetFramework="net11.0-windows", runs={"winforms":"51488646691","wpf":"51488646688","composition":"51488646978"}, hostSource="c0bd25e0b6cf7e4474b76fab7b86e961d87db363", status="development-candidate-not-release", physicalAcceptance="NOT_TESTED", files={**HASHES, **DESIGN})
     check(json.loads(up["manifest.json"]) == expected, "Unified manifest")
     check(up["manifest.json"] == one(u, "manifest.json"), "Outer unified manifest")
     wm = json.loads(wp["manifest.json"].decode("utf-8-sig"))
