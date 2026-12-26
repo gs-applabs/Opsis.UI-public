@@ -98,7 +98,16 @@ public static class OpsisMotion
                     // A callback may restart a tween that has not yet been visited.
                     // Its new transition begins on the next frame, not this one.
                     if (t == null || !t.Running || t.Generation != frameGenerations[i]) continue;
-                    if (!t.Advance(ms)) Remove(t);
+                    try
+                    {
+                        t.Advance(ms);
+                    }
+                    finally
+                    {
+                        // A completion callback can throw after setting Running
+                        // to false. Do not retain that stopped tween in the hub.
+                        if (!t.Running) Remove(t);
+                    }
                 }
             }
             finally
