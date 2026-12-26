@@ -29,21 +29,30 @@ public static class AccessibilityInspector
     private static void Walk(Control control, string path, List<InspectedControl> found)
     {
         var a = control.AccessibilityObject;
+        var state = a.State;
+        var protectedValue = (state & AccessibleStates.Protected) != 0 ||
+            control is TextBox box && (box.UseSystemPasswordChar || box.PasswordChar != '\0');
         var focusable = control.TabStop && control.CanSelect;
-        var name = string.IsNullOrWhiteSpace(a.Name) ? null : a.Name;
+        // A protected editor must not expose its text through the diagnostic
+        // export, even if a custom accessibility peer exposes an unsafe value
+        // or derives its name from the editor text. Keep explicit field labels.
+        var candidateName = protectedValue ? control.AccessibleName : a.Name;
+        var name = string.IsNullOrWhiteSpace(candidateName) ? null : candidateName;
         var issues = new List<string>();
         if (focusable && name is null) issues.Add("no-name");
         string? fore = null, back = null;
         double? ratio = null;
-        if (!string.IsNullOrWhiteSpace(control.Text) && control is not Form)
+        if (control is not Form && (protectedValue || !string.IsNullOrWhiteSpace(control.Text)))
         {
             var background = Behind(control);
             fore = Hex(control.ForeColor);
             back = Hex(background);
-            ratio = Math.Round(Contrast.Ratio(control.ForeColor, background), 2);
-            if (control.Enabled && ratio < ReadableRatio) issues.Add("low-contrast");
+            var measured = Contrast.Ratio(control.ForeColor, background);
+            ratio = Math.Round(measured, 2);
+            if (control.Enabled && measured < ReadableRatio) issues.Add("low-contrast");
         }
-        found.Add(new InspectedControl(path, control.GetType().Name, name, a.Role.ToString(), a.Value, a.State.ToString(), focusable, fore, back, ratio, issues));
+        found.Add(new InspectedControl(path, control.GetType().Name, name, a.Role.ToString(),
+            protectedValue ? null : a.Value, state.ToString(), focusable, fore, back, ratio, issues));
         for (var i = 0; i < control.Controls.Count; i++)
         {
             var child = control.Controls[i];
@@ -70,8 +79,8 @@ public static class AccessibilityInspector
             foreach (var (pair, fore, back) in new[] { ("text/background", t.Text, t.Background), ("text/surface", t.Text, t.Surface),
                          ("muted/background", t.TextMuted, t.Background), ("muted/surface", t.TextMuted, t.Surface), ("accent/background", t.Accent, t.Background) })
             {
-                var ratio = Math.Round(Contrast.Ratio(fore, back), 2);
-                rows.Add(new ThemeContrast(name, pair, ratio, ratio >= ReadableRatio));
+                var measured = Contrast.Ratio(fore, back);
+                rows.Add(new ThemeContrast(name, pair, Math.Round(measured, 2), measured >= ReadableRatio));
             }
         return rows;
     }

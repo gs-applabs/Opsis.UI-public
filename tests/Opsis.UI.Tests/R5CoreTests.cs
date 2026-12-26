@@ -168,6 +168,56 @@ public class R5CoreTests
         Assert.Equal(35, JsonDocument.Parse(json).RootElement.GetProperty("Themes").GetArrayLength());
     });
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void InspectorRedactsMaskedTextEditors(bool useSystemMask) => Sta.Run(() =>
+    {
+        const string secret = "synthetic-password-never-export";
+        using var box = new TextBox { AccessibleName = "Password", Text = secret };
+        if (useSystemMask) box.UseSystemPasswordChar = true;
+        else box.PasswordChar = '*';
+        using var form = Sta.Host(box);
+        var row = AccessibilityInspector.Inspect(form).Single(c => c.Name == "Password");
+        Assert.Null(row.Value);
+        Assert.DoesNotContain(secret, AccessibilityInspector.Export(form));
+    });
+
+    [Fact]
+    public void InspectorDoesNotReadProtectedPeerNameOrValue() => Sta.Run(() =>
+    {
+        using var control = new ProtectedEditor { AccessibleName = "Protected editor" };
+        using var form = Sta.Host(control);
+        var row = AccessibilityInspector.Inspect(control).Single();
+        Assert.Equal("Protected editor", row.Name);
+        Assert.Null(row.Value);
+        Assert.Contains("Protected", row.State);
+    });
+
+    private sealed class ProtectedEditor : Control
+    {
+        protected override AccessibleObject CreateAccessibilityInstance() => new ProtectedPeer(this);
+        private sealed class ProtectedPeer(Control owner) : ControlAccessibleObject(owner)
+        {
+            public override AccessibleStates State => AccessibleStates.Protected;
+            public override string? Name { get => throw new InvalidOperationException("Protected name getter must not be read"); set { } }
+            public override string? Value { get => throw new InvalidOperationException("Protected value getter must not be read"); set { } }
+        }
+    }
+
+    [Fact]
+    public void InspectorDoesNotRoundFailingContrastIntoAPass() => Sta.Run(() =>
+    {
+        var fore = Color.FromArgb(1, 131, 115);
+        using var label = new Label { Text = "Near threshold", ForeColor = fore, BackColor = Color.Black };
+        using var form = Sta.Host(label);
+        var actual = Contrast.Ratio(fore, Color.Black);
+        Assert.InRange(actual, 4.495, 4.499999);
+        var row = AccessibilityInspector.Inspect(label).Single();
+        Assert.Equal(4.5, row.Contrast);
+        Assert.Contains("low-contrast", row.Issues);
+    });
+
     private static readonly PrintQueueInfo[] Queues = { new("Office", true, new[] { "A4" }, 99) };
 
     [Theory]
