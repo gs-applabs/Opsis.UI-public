@@ -18,7 +18,7 @@ public sealed class CompositionPaneBinding : IDisposable
     private readonly Func<bool> enabled;
     private PaneWindow? window;
     private CompositionGlassPane? pane;
-    private bool disposed, active;
+    private bool disposed, active, syncing, releasing;
     // A queued callback from an old HWND must not mutate a newly created pane.
     private int handleEpoch;
     private long lastFrame;
@@ -66,7 +66,7 @@ public sealed class CompositionPaneBinding : IDisposable
     // Geometry changes can arrive in a burst during drag or DPI changes.
     private void QueueSync()
     {
-        if (disposed || form.IsDisposed || !form.IsHandleCreated ||
+        if (disposed || releasing || form.IsDisposed || !form.IsHandleCreated ||
             Interlocked.Exchange(ref queued, 1) != 0) return;
         int epoch = handleEpoch;
         try { form.BeginInvoke(new Action(() =>
@@ -86,7 +86,22 @@ public sealed class CompositionPaneBinding : IDisposable
     public bool Sync()
     {
         renderer.CheckThread();
-        if (disposed) return false;
+        if (disposed || syncing || releasing) return false;
+        syncing = true;
+        try { return SyncCore(); }
+        catch (Exception syncError)
+        {
+            // A host callback can fail after a pane was created or activated.
+            // Restore the fallback and retain both errors if cleanup also fails.
+            try { Release(); }
+            catch (Exception releaseError) { throw new AggregateException(syncError, releaseError); }
+            throw;
+        }
+        finally { syncing = false; }
+    }
+
+    private bool SyncCore()
+    {
         var current = state();
         if (!CanRender(current))
         { Release(); return false; }
@@ -109,7 +124,8 @@ public sealed class CompositionPaneBinding : IDisposable
         if (!SetWindowPos(window!.Handle, form.Handle, bounds.X, bounds.Y, bounds.Width, bounds.Height,
             0x0010u | 0x0040u)) { Release(); return false; }
         SetActive(true);
-        return true;
+        // ActiveChanged may synchronously dispose the binding.
+        return !disposed && active && pane is { IsAttached: true };
     }
 
     /// <summary>Optional host-supplied crop of the wallpaper behind this form.
@@ -117,7 +133,7 @@ public sealed class CompositionPaneBinding : IDisposable
     public bool SubmitBackdrop(Image? frame)
     {
         renderer.CheckThread();
-        if (!Active || pane == null) return false;
+        if (disposed || syncing || releasing || !Active || pane == null) return false;
         var current = state();
         // Recheck the live policy before uploading any wallpaper pixels, even if the cached state is stale.
         if (!CanRender(current)) { Release(); return false; }
@@ -130,6 +146,8 @@ public sealed class CompositionPaneBinding : IDisposable
 
     private void Release()
     {
+        if (releasing) return;
+        releasing = true;
         // Invalidate queued work even when this is a same-HWND release (hide,
         // fallback or explicit Sync). An older callback must not clear a newer ticket.
         unchecked { handleEpoch++; }
@@ -147,6 +165,7 @@ public sealed class CompositionPaneBinding : IDisposable
                     window = null;
                     lastFrame = 0;
                     Interlocked.Exchange(ref queued, 0);
+                    releasing = false;
                 }
             }
         }
