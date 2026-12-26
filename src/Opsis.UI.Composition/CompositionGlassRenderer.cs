@@ -31,7 +31,7 @@ public sealed class CompositionGlassRenderer : IDisposable
     private IntPtr device;
     private readonly bool allowSoftware;
     private bool disposed;
-    private bool deviceLost;
+    private bool deviceLost, releasingDevice;
     private long retryAfter;
     private long nextMemorySample;
     private int slowFrames, fastFrames;
@@ -65,7 +65,7 @@ public sealed class CompositionGlassRenderer : IDisposable
         if (fastFrames >= 90 && adaptiveTier < GlassTier.High) { adaptiveTier++; fastFrames = 0; }
     }
     public bool IsHardwareAccelerated { get; private set; }
-    public bool IsReady => device != IntPtr.Zero && !deviceLost && !disposed;
+    public bool IsReady => device != IntPtr.Zero && !deviceLost && !disposed && !releasingDevice;
     public int LastError { get; private set; }
     public int PaneCount => panes.Count;
 
@@ -97,11 +97,13 @@ public sealed class CompositionGlassRenderer : IDisposable
     public bool TryRecover()
     {
         CheckThread();
-        if (disposed) return false;
+        if (disposed || releasingDevice) return false;
         if (IsReady) return true;
         if (Environment.TickCount64 < retryAfter) return false;
         retryAfter = Environment.TickCount64 + 5000;
         ReleaseDevice();
+        // A foreground fallback callback may dispose this renderer synchronously.
+        if (disposed) return false;
         deviceLost = false;
         Initialize();
         return IsReady;
@@ -175,7 +177,7 @@ public sealed class CompositionGlassRenderer : IDisposable
     internal bool Upload(CompositionGlassPane pane, IntPtr handle, Image? source)
     {
         CheckThread();
-        if (!IsReady || !panes.Contains(pane)) return false;
+        if (!IsReady || !panes.Contains(pane) || !Native.IsWindow(pane.Window)) return false;
         if (source == null)
         {
             if (!Result(Native.SetBackdrop(handle, IntPtr.Zero, 0, 0, 0))) return false;
@@ -220,13 +222,20 @@ public sealed class CompositionGlassRenderer : IDisposable
 
     private void ReleaseDevice()
     {
-        // A throwing subscriber must not leak panes or the device.
-        try { NotifyAll(Releasing); }
-        finally
+        // A callback can dispose the renderer while recovery is releasing it.
+        // The outer release owns cleanup and no new pane may be attached here.
+        if (releasingDevice) return;
+        releasingDevice = true;
+        try
         {
-            foreach (var pane in panes.ToArray()) pane.Dispose();
-            if (device != IntPtr.Zero) { Native.DestroyDevice(device); device = IntPtr.Zero; }
+            try { NotifyAll(Releasing); }
+            finally
+            {
+                foreach (var pane in panes.ToArray()) pane.Dispose();
+                if (device != IntPtr.Zero) { Native.DestroyDevice(device); device = IntPtr.Zero; }
+            }
         }
+        finally { releasingDevice = false; }
     }
 
     // Each binding owns its own foreground fallback. One consumer's failure

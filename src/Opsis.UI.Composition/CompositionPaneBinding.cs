@@ -78,9 +78,11 @@ public sealed class CompositionPaneBinding : IDisposable
         catch (InvalidOperationException) { Interlocked.Exchange(ref queued, 0); }
     }
 
-    private bool CanRender(GlassState current) => !form.IsDisposed && !form.Disposing && form.IsHandleCreated && form.Visible &&
-        form.WindowState != FormWindowState.Minimized && enabled() && current.Active && current.Tier != GlassTier.Low &&
-        !GlassEnvironment.HighContrast && GlassEnvironment.TransparencyEnabled;
+    private bool HasUsableHost => !disposed && !releasing && !form.IsDisposed && !form.Disposing &&
+        form.IsHandleCreated && form.Visible && form.WindowState != FormWindowState.Minimized;
+
+    private bool CanRender(GlassState current) => HasUsableHost && current.Active && current.Tier != GlassTier.Low &&
+        enabled() && !GlassEnvironment.HighContrast && GlassEnvironment.TransparencyEnabled && HasUsableHost;
 
     /// <summary>Call after host quality/visibility changes; no polling is performed.</summary>
     public bool Sync()
@@ -109,17 +111,21 @@ public sealed class CompositionPaneBinding : IDisposable
         if (!renderer.IsReady)
         {
             Release();
-            if (!renderer.TryRecover()) return false;
+            if (!HasUsableHost || !renderer.TryRecover() || !HasUsableHost) return false;
         }
         if (pane is not { IsAttached: true })
         {
             Release();
+            if (!CanRender(current) || !renderer.IsReady) return false;
             window = new PaneWindow();
             pane = renderer.Attach(window.Handle);
             if (pane == null) { Release(); return false; }
         }
+        var nextStyle = style(current);
+        if (!CanRender(current) || pane is not { IsAttached: true } || window is null)
+        { Release(); return false; }
         var bounds = form.Bounds;
-        if (!pane.Render(bounds.Size, style(current))) { Release(); return false; }
+        if (!pane.Render(bounds.Size, nextStyle)) { Release(); return false; }
         // Insert immediately below the foreground form, without activation.
         if (!SetWindowPos(window!.Handle, form.Handle, bounds.X, bounds.Y, bounds.Width, bounds.Height,
             0x0010u | 0x0040u)) { Release(); return false; }
@@ -134,14 +140,25 @@ public sealed class CompositionPaneBinding : IDisposable
     {
         renderer.CheckThread();
         if (disposed || syncing || releasing || !Active || pane == null) return false;
-        var current = state();
-        // Recheck the live policy before uploading any wallpaper pixels, even if the cached state is stale.
-        if (!CanRender(current)) { Release(); return false; }
-        long now = Environment.TickCount64;
-        if (frame != null && now - lastFrame < (current.Tier == GlassTier.High ? 100 : 200)) return false;
-        lastFrame = now;
-        if (!pane.SetBackdrop(frame)) { Release(); return false; }
-        return Sync();
+        syncing = true;
+        try
+        {
+            var current = state();
+            // The state/policy delegates may dispose the binding synchronously.
+            if (!CanRender(current) || pane is not { IsAttached: true }) { Release(); return false; }
+            long now = Environment.TickCount64;
+            if (frame != null && now - lastFrame < (current.Tier == GlassTier.High ? 100 : 200)) return false;
+            if (!pane.SetBackdrop(frame)) { Release(); return false; }
+            lastFrame = now;
+            return SyncCore();
+        }
+        catch (Exception uploadError)
+        {
+            try { Release(); }
+            catch (Exception releaseError) { throw new AggregateException(uploadError, releaseError); }
+            throw;
+        }
+        finally { syncing = false; }
     }
 
     private void Release()

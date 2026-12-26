@@ -131,6 +131,7 @@ internal static class Program
         Check(renderer.TryRecover(), "healthy recovery is a no-op");
         CheckLostAndReleasedFallback(style);
         CheckReentrantBindingCallbacks(style);
+        CheckDisposalDuringCallbacks(style);
 
         renderer.Dispose();
         Check(!renderer.TryRecover(), "disposed device cannot resurrect");
@@ -230,6 +231,63 @@ internal static class Program
             binding.ActiveChanged -= throwing;
             binding.ActiveChanged += active => { if (active) binding.Dispose(); };
             Check(!binding.Sync() && !binding.Active && renderer.PaneCount == 0, "activation callback disposal cannot report success");
+        }
+        finally
+        {
+            Opsis.UI.GlassEnvironment.HighContrastOverride = oldContrast;
+            Opsis.UI.GlassEnvironment.TransparencyEnabledOverride = oldTransparency;
+            Opsis.UI.GlassEnvironment.MachineTierOverride = oldTier;
+            Opsis.UI.GlassEnvironment.RuntimeLimitsProvider = oldLimits;
+        }
+    }
+
+
+    static void CheckDisposalDuringCallbacks(CompositionGlassStyle style)
+    {
+        var oldContrast = Opsis.UI.GlassEnvironment.HighContrastOverride;
+        var oldTransparency = Opsis.UI.GlassEnvironment.TransparencyEnabledOverride;
+        var oldTier = Opsis.UI.GlassEnvironment.MachineTierOverride;
+        var oldLimits = Opsis.UI.GlassEnvironment.RuntimeLimitsProvider;
+        try
+        {
+            Opsis.UI.GlassEnvironment.HighContrastOverride = () => false;
+            Opsis.UI.GlassEnvironment.TransparencyEnabledOverride = () => true;
+            Opsis.UI.GlassEnvironment.MachineTierOverride = () => Opsis.UI.GlassTier.High;
+            Opsis.UI.GlassEnvironment.RuntimeLimitsProvider = () => new();
+            var state = Opsis.UI.GlassState.Resolve(Opsis.UI.GlassSettings.CreateSignature());
+            using (var renderer = new CompositionGlassRenderer(allowSoftware: true))
+            using (var form = new Form { Size = new Size(200, 120), ShowInTaskbar = false })
+            {
+                bool disposeDuringState = false;
+                CompositionPaneBinding? binding = null;
+                using var owner = new CompositionPaneBinding(form, renderer,
+                    () => { if (disposeDuringState) binding!.Dispose(); return state; },
+                    _ => style, () => true);
+                binding = owner;
+                form.Show();
+                Check(owner.Sync(), "initial backdrop fixture active");
+                disposeDuringState = true;
+                using var image = new Bitmap(64, 64);
+                Check(!owner.SubmitBackdrop(image), "state callback can dispose before upload");
+                Check(!owner.Active && renderer.PaneCount == 0, "disposed backdrop fixture owns no pane");
+            }
+            using (var renderer = new CompositionGlassRenderer(allowSoftware: true))
+            using (var form = new Form { Size = new Size(200, 120), ShowInTaskbar = false })
+            using (var binding = new CompositionPaneBinding(form, renderer, () => state, _ => style, () => true))
+            {
+                form.Show();
+                Check(binding.Sync(), "initial recovery fixture active");
+                binding.ActiveChanged += active => { if (!active) renderer.Dispose(); };
+                var result = typeof(CompositionGlassRenderer).GetMethod("Result",
+                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                    ?? throw new Exception("Result method missing");
+                result.Invoke(renderer, new object[] { unchecked((int)0x887A0005) });
+                Check(!renderer.TryRecover(), "disposing during recovery prevents resurrection");
+                Check(!renderer.IsReady && !binding.Active && renderer.PaneCount == 0,
+                    "recovery callback releases every owned resource");
+                Application.DoEvents();
+                Check(!renderer.IsReady && !binding.Active, "queued callbacks cannot resurrect disposed renderer");
+            }
         }
         finally
         {
