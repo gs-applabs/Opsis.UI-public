@@ -19,6 +19,7 @@ internal static class Program
         VerifyExtendedControls();
         VerifySelectionTemplates();
         VerifyDensityAndInspection();
+        VerifyLiveControlDensity();
         VerifyToggleAlignment();
         VisualAudit.Run();
         ResourceAudit();
@@ -242,6 +243,47 @@ internal static class Program
                 throw new Exception("Selection template/state contract failed: " + theme);
         }
         Console.WriteLine("Selection templates and list state: PASS");
+    }
+
+    private static void VerifyLiveControlDensity()
+    {
+        var host = new StackPanel();
+        using var scope = new ThemeScope(host);
+        var button = new Button { Style = (Style)host.FindResource("OpsisWpfButton") };
+        var textBox = new TextBox { Style = (Style)host.FindResource("OpsisWpfTextBox") };
+        var toggle = new ToggleButton { Style = (Style)host.FindResource("OpsisWpfToggle") };
+        host.Children.Add(button);
+        host.Children.Add(textBox);
+        host.Children.Add(toggle);
+        void Check(double expected)
+        {
+            host.Measure(new Size(400, 400));
+            host.Arrange(new Rect(0, 0, 400, 400));
+            host.UpdateLayout();
+            foreach (var control in new Control[] { button, textBox, toggle })
+                if (control.MinHeight != expected)
+                    throw new Exception("Shared density did not reach " + control.GetType().Name);
+        }
+        Check(36);
+        ScopeDensity.Apply(host, 4, 8, 12, 28, 1);
+        Check(28);
+        ScopeDensity.Apply(host, 8, 12, 16, 48, 1.25);
+        scope.Apply("light");
+        Check(48);
+        try
+        {
+            ScopeDensity.Apply(host, 1, 2, 3, double.NaN, 1);
+            throw new InvalidOperationException("Invalid control height accepted.");
+        }
+        catch (ArgumentOutOfRangeException) { }
+        Check(48);
+        if ((double)host.FindResource("OpsisSpaceS") != 8)
+            throw new Exception("Rejected density update changed existing resources.");
+        button.MinHeight = 60;
+        ScopeDensity.Apply(host, 4, 8, 12, 36, 1);
+        if (button.MinHeight != 60 || textBox.MinHeight != 36 || toggle.MinHeight != 36)
+            throw new Exception("Shared density must preserve explicit consumer overrides.");
+        Console.WriteLine("Live shared control density: PASS");
     }
 
     private static void VerifyDensityAndInspection()
