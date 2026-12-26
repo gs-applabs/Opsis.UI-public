@@ -58,6 +58,32 @@ public sealed class CustomBalloonTests
     }
 
     [Fact]
+    public void VisibleBalloonUpdatesDirectionWhenLanguageChanges()
+    {
+        Sta.Run(() =>
+        {
+            var previous = OpsisStrings.Language;
+            try
+            {
+                OpsisStrings.Language = "en";
+                using var icon = (Icon)SystemIcons.Information.Clone();
+                using var presenter = new CustomBalloonPresenter();
+                Assert.True(presenter.TryShow(new NotificationMessage("rtl:1", "Title", "Body"), "Application", icon));
+                var window = Application.OpenForms.OfType<CustomBalloonPresenter.BalloonWindow>().Single();
+                Assert.True(window.Visible);
+                Assert.Equal(RightToLeft.No, window.RightToLeft);
+                OpsisStrings.Language = "ar";
+                Application.DoEvents();
+                Assert.Equal(RightToLeft.Yes, window.RightToLeft);
+                OpsisStrings.Language = "en";
+                Application.DoEvents();
+                Assert.Equal(RightToLeft.No, window.RightToLeft);
+            }
+            finally { OpsisStrings.Language = previous; }
+        });
+    }
+
+    [Fact]
     public void DismissAndDisposeDoNotInvokeApplicationActionsOrDisposeBorrowedIcon()
     {
         Sta.Run(() =>
