@@ -191,3 +191,63 @@ public sealed class Ui6VisualControlsTests
         });
     }
 }
+
+[Collection("ui")]
+public sealed class MotionReentrancyTests
+{
+    [Fact]
+    public void RemovingEarlierTweenDoesNotAdvanceCurrentTweenTwice()
+    {
+        Sta.Run(() =>
+        {
+            var previous = OpsisMotion.EnabledOverride;
+            var a = new Tween();
+            var b = new Tween();
+            var c = new Tween();
+            try
+            {
+                OpsisMotion.EnabledOverride = true;
+                a.To(1, 100);
+                b.To(1, 100);
+                c.To(1, 100);
+                var calls = 0;
+                c.Changed = () => { calls++; a.Stop(); };
+                OpsisMotion.Step(10);
+                Assert.Equal(1, calls);
+                Assert.Equal(Tween.Ease(0.1f), c.Value);
+                Assert.Equal(Tween.Ease(0.1f), b.Value);
+                Assert.False(a.Running);
+            }
+            finally
+            {
+                a.Stop(); b.Stop(); c.Stop();
+                OpsisMotion.EnabledOverride = previous;
+            }
+        });
+    }
+
+    [Fact]
+    public void NestedStepDoesNotAdvanceFrameAgain()
+    {
+        Sta.Run(() =>
+        {
+            var previous = OpsisMotion.EnabledOverride;
+            var tween = new Tween();
+            try
+            {
+                OpsisMotion.EnabledOverride = true;
+                tween.To(1, 100);
+                var calls = 0;
+                tween.Changed = () => { if (++calls == 1) OpsisMotion.Step(10); };
+                OpsisMotion.Step(10);
+                Assert.Equal(1, calls);
+                Assert.Equal(Tween.Ease(0.1f), tween.Value);
+            }
+            finally
+            {
+                tween.Stop();
+                OpsisMotion.EnabledOverride = previous;
+            }
+        });
+    }
+}
