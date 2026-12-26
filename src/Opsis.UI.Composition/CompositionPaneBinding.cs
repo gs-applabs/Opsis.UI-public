@@ -51,7 +51,24 @@ public sealed class CompositionPaneBinding : IDisposable
     {
         if (active == value) return;
         active = value;
-        ActiveChanged?.Invoke(value);
+        if (ActiveChanged is not { } subscribers) return;
+        List<Exception>? failures = null;
+        foreach (Action<bool> subscriber in subscribers.GetInvocationList())
+        {
+            // A true notification may synchronously dispose the binding,
+            // which restores the foreground and publishes false. Never
+            // deliver a stale activation after that nested deactivation.
+            if (active != value) break;
+            try { subscriber(value); }
+            catch (Exception ex) { (failures ??= new()).Add(ex); }
+        }
+        // Every remaining foreground owner gets the fallback notification
+        // even if an earlier listener throws. Preserve the existing single
+        // exception contract for hosts which handle activation failures.
+        if (failures is { Count: 1 })
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failures[0]).Throw();
+        if (failures is { Count: > 1 })
+            throw new AggregateException("Composition activation notification failed.", failures);
     }
 
     private void Changed(object? sender, EventArgs args) => QueueSync();

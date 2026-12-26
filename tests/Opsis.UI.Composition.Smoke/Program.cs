@@ -171,6 +171,8 @@ internal static class Program
             Check(restored == 2, $"device loss restored both foregrounds, got {restored}");
             Check(renderer.IsReady && one.Active && two.Active && renderer.PaneCount == 2, "both bindings reattached after recovery");
             one.ActiveChanged += active => { if (!active) throw new InvalidOperationException("test subscriber failure"); };
+            int laterRestores = 0;
+            one.ActiveChanged += active => { if (!active) laterRestores++; };
             bool failureReported = false;
             try { renderer.Dispose(); }
             catch (AggregateException ex)
@@ -179,6 +181,7 @@ internal static class Program
             }
             Check(failureReported, "subscriber failure is reported after notification fanout");
             Check(!one.Active && !two.Active && restored == 4 && renderer.PaneCount == 0, "renderer disposal restores all foregrounds even if one subscriber fails");
+            Check(laterRestores == 1, "same binding notifies later foreground owners despite earlier failure");
             Check(!one.Sync() && !two.Sync(), "no resurrection after dispose");
         }
         finally
@@ -231,7 +234,11 @@ internal static class Program
             Check(failed && !binding.Active && renderer.PaneCount == 0, "activation failure restores fallback");
             binding.ActiveChanged -= throwing;
             binding.ActiveChanged += active => { if (active) binding.Dispose(); };
+            var laterNotifications = new List<bool>();
+            binding.ActiveChanged += active => laterNotifications.Add(active);
             Check(!binding.Sync() && !binding.Active && renderer.PaneCount == 0, "activation callback disposal cannot report success");
+            Check(laterNotifications.SequenceEqual(new[] { false }),
+                "nested disposal never delivers stale true after the foreground fallback");
         }
         finally
         {
