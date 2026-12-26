@@ -42,7 +42,7 @@ public sealed class CustomBalloonPresenter : IDisposable
         try
         {
             window.Show();
-            return !window.IsDisposed;
+            return !window.IsDisposed && window.Visible;
         }
         catch
         {
@@ -228,6 +228,8 @@ public sealed class CustomBalloonPresenter : IDisposable
 
         private void ApplyTheme()
         {
+            RightToLeft = System.Globalization.CultureInfo.GetCultureInfo(OpsisStrings.Language).TextInfo.IsRightToLeft
+                ? RightToLeft.Yes : RightToLeft.No;
             var theme = OpsisTheme.Current;
             bool high = OpsisTokens.HighContrast;
             var surface = high ? SystemColors.Window : theme.Surface;
