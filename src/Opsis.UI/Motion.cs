@@ -38,6 +38,8 @@ public static class OpsisMotion
     {
         private Tween?[] items = new Tween?[16];
         private int count;
+        private Tween?[] frame = new Tween?[16];
+        private bool stepping;
         private System.Windows.Forms.Timer? timer;
         private long last;
 
@@ -73,12 +75,26 @@ public static class OpsisMotion
 
         public void Step(int ms)
         {
-            for (var i = count - 1; i >= 0; i--)
+            // Changed callbacks can remove or add tweens, including the current
+            // tween. Iterate a reusable snapshot rather than the swap-remove list.
+            if (stepping) return;
+            stepping = true;
+            var frameCount = count;
+            try
             {
-                if (i >= count) continue;
-                var t = items[i];
-                if (t == null) continue;
-                if (!t.Advance(ms)) Remove(t);
+                if (frame.Length < frameCount) Array.Resize(ref frame, items.Length);
+                Array.Copy(items, frame, frameCount);
+                for (var i = frameCount - 1; i >= 0; i--)
+                {
+                    var t = frame[i];
+                    if (t == null || !t.Running) continue;
+                    if (!t.Advance(ms)) Remove(t);
+                }
+            }
+            finally
+            {
+                Array.Clear(frame, 0, frameCount);
+                stepping = false;
             }
         }
     }
