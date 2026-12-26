@@ -83,6 +83,8 @@ public sealed class NotificationTests
         {
             using var icon = new NotifyIcon();
             Assert.False(WindowsBalloon.TryShow(icon, Message()));
+            icon.Visible = true;
+            Assert.False(WindowsBalloon.TryShow(icon, Message()));
         });
         Assert.Equal("abc", WindowsBalloon.BoundText("abc", 63));
         Assert.Equal(new string('x', 61) + "…", WindowsBalloon.BoundText(new string('x', 61) + "\U0001F600" + "end", 63));
