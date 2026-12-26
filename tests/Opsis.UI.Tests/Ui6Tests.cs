@@ -346,4 +346,35 @@ public sealed class MotionReentrancyTests
             }
         });
     }
+
+    [Fact]
+    public void ThrowingCompletionCallbackDoesNotLeakStoppedTween()
+    {
+        Sta.Run(() =>
+        {
+            var previous = OpsisMotion.EnabledOverride;
+            var baseline = OpsisMotion.ActiveCount;
+            var tween = new Tween();
+            try
+            {
+                OpsisMotion.EnabledOverride = true;
+                tween.To(1, 10);
+                tween.Changed = () => throw new InvalidOperationException("test callback");
+                Assert.Throws<InvalidOperationException>(() => OpsisMotion.Step(10));
+                Assert.False(tween.Running);
+                Assert.Equal(baseline, OpsisMotion.ActiveCount);
+                tween.Changed = null;
+                tween.To(0, 10);
+                OpsisMotion.Step(10);
+                Assert.False(tween.Running);
+                Assert.Equal(0f, tween.Value);
+                Assert.Equal(baseline, OpsisMotion.ActiveCount);
+            }
+            finally
+            {
+                tween.Stop();
+                OpsisMotion.EnabledOverride = previous;
+            }
+        });
+    }
 }
