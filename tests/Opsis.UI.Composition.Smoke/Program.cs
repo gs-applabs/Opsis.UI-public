@@ -32,6 +32,18 @@ internal static class Program
             Check(pane.Render(new Size(640, 360), style), "valid style recovers after rejection");
             Check(!pane.Render(new Size(5000, 5000), style), "invalid size rejected");
             Check(pane.Render(new Size(640, 360), style), "valid redraw");
+            Check(pane.Render(new Size(640, 360), style), "identical valid redraw");
+            long cachedCount = renderer.Diagnostics.SuccessfulRenders;
+            Check(!pane.Render(new Size(640, 360), style with { Opacity = float.NaN }), "failed attempt invalidates cache");
+            Check(pane.Render(new Size(640, 360), style), "retry after failed attempt");
+            Check(renderer.Diagnostics.SuccessfulRenders == cachedCount + 1, "retry performed a native draw");
+        }
+        using (var expiredWindow = new CompositionWindow())
+        {
+            using var pane = renderer.Attach(expiredWindow.Handle) ?? throw new Exception("attach expiring HWND");
+            Check(pane.Render(new Size(320, 180), style), "initial draw on expiring HWND");
+            expiredWindow.Dispose();
+            Check(!pane.Render(new Size(320, 180), style), "destroyed HWND cannot report cached render success");
         }
         Check(renderer.PaneCount == 0, "all panes released");
         Check(renderer.Diagnostics.SuccessfulRenders >= 20, "actual draw counter");
@@ -176,6 +188,6 @@ internal static class Program
             Caption = "OpsisCompositionSmoke", Style = unchecked((int)0x80000000),
             ExStyle = 0x00200000 | 0x08000000 | 0x00000080, Width = 640, Height = 360
         });
-        public void Dispose() => DestroyHandle();
+        public void Dispose() { if (Handle != IntPtr.Zero) DestroyHandle(); }
     }
 }
