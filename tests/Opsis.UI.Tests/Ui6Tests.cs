@@ -79,6 +79,72 @@ public sealed class Ui6SettingsSessionTests
     }
 
     [Fact]
+    public void ReentrantEditCannotOverwriteAnInProgressDraft()
+    {
+        var session = Session();
+        Assert.Throws<InvalidOperationException>(() => session.Update(m =>
+        {
+            m.Volume = 90;
+            session.Update(n => n.Volume = 70);
+        }));
+        Assert.Equal(25, session.Working.Volume);
+        Assert.False(session.CanUndo);
+        Assert.True(session.Update(m => m.Volume = 40));
+    }
+
+    [Fact]
+    public void ReentrantPersistenceCannotClearPendingEdits()
+    {
+        var session = Session();
+        session.Update(m => m.Volume = 80);
+        Assert.Throws<InvalidOperationException>(() => session.Apply(_ => session.Cancel()));
+        Assert.Equal(80, session.Working.Volume);
+        Assert.Equal(25, session.Baseline.Volume);
+        Assert.True(session.CanUndo);
+        session.Apply(_ => { });
+        Assert.False(session.HasChanges);
+    }
+
+    [Fact]
+    public void FailedCloneCannotDiscardOldestUndoPoint()
+    {
+        int copiesBeforeFailure = int.MaxValue;
+        var session = new SettingsEditSession<Model>(new Model { Volume = 25 }, m =>
+        {
+            if (--copiesBeforeFailure == 0) throw new InvalidOperationException("clone failed");
+            return m.Copy();
+        }, (a,b) => a.Volume == b.Volume, 1);
+        session.Update(m => m.Volume = 40);
+        copiesBeforeFailure = 2; // proposed copy succeeds; history snapshot fails
+        Assert.Throws<InvalidOperationException>(() => session.Replace(new Model { Volume = 90 }));
+        copiesBeforeFailure = int.MaxValue;
+        Assert.Equal(40, session.Working.Volume);
+        Assert.Equal(1, session.UndoCount);
+        Assert.True(session.Undo());
+        Assert.Equal(25, session.Working.Volume);
+    }
+
+    [Fact]
+    public void FailedPreparationDoesNotInvokePersistence()
+    {
+        int copiesBeforeFailure = int.MaxValue;
+        var session = new SettingsEditSession<Model>(new Model { Volume = 25 }, m =>
+        {
+            if (--copiesBeforeFailure == 0) throw new InvalidOperationException("clone failed");
+            return m.Copy();
+        }, (a,b) => a.Volume == b.Volume);
+        session.Update(m => m.Volume = 40);
+        copiesBeforeFailure = 3;
+        bool written = false;
+        Assert.Throws<InvalidOperationException>(() => session.Apply(_ => written = true));
+        Assert.False(written);
+        copiesBeforeFailure = int.MaxValue;
+        Assert.Equal(25, session.Baseline.Volume);
+        Assert.Equal(40, session.Working.Volume);
+        Assert.True(session.CanUndo);
+    }
+
+    [Fact]
     public void CancelRestoresBaselineAndClearsHistory()
     {
         var session = Session();
