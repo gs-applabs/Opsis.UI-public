@@ -56,6 +56,85 @@ public class SettingsStoreRecoveryTests
     }
 
     [Fact]
+    public void FailedMigrationDoesNotQuarantineTheOriginal()
+    {
+        const string original = "{\"Name\":\"legacy\"}";
+        var path = Write(original);
+        try
+        {
+            var broken = new SettingsStore<Sample>(path, 2).AddMigration(0, node =>
+            {
+                node["Name"] = "partially migrated";
+                throw new InvalidOperationException("synthetic migration failure");
+            });
+            Assert.Equal("default", broken.Load().Name);
+            Assert.Equal(original, File.ReadAllText(path));
+            Assert.False(File.Exists(path + ".corrupt"));
+            Assert.False(File.Exists(path + ".bak"));
+            var fixedStore = new SettingsStore<Sample>(path, 2)
+                .AddMigration(0, node => node["Name"] = "recovered");
+            Assert.Equal("recovered", fixedStore.Load().Name);
+            Assert.Equal(original, File.ReadAllText(path + ".bak"));
+        }
+        finally { Directory.Delete(Path.GetDirectoryName(path)!, true); }
+    }
+
+    [Fact]
+    public void FailedPostMigrationDeserializationRetainsLegacySource()
+    {
+        const string original = "{\"Name\":\"legacy\"}";
+        var path = Write(original);
+        try
+        {
+            var store = new SettingsStore<Sample>(path, 2)
+                .AddMigration(0, node => node["Name"] = new System.Text.Json.Nodes.JsonObject());
+            Assert.Equal("default", store.Load().Name);
+            Assert.Equal(original, File.ReadAllText(path));
+            Assert.False(File.Exists(path + ".corrupt"));
+        }
+        finally { Directory.Delete(Path.GetDirectoryName(path)!, true); }
+    }
+
+    [Fact]
+    public void MigrationDoesNotOverwriteAnAlreadyPublishedNewerSnapshot()
+    {
+        const string original = "{\"Name\":\"legacy\"}";
+        var path = Write(original);
+        try
+        {
+            var other = new SettingsStore<Sample>(path, 2);
+            var migrating = new SettingsStore<Sample>(path, 2).AddMigration(0, node =>
+            {
+                Assert.True(other.Save(new Sample { Name = "newer" }));
+                node["Name"] = "stale migrated copy";
+            });
+            Assert.Equal("stale migrated copy", migrating.Load().Name);
+            Assert.Equal("newer", other.Load().Name);
+            Assert.Equal(original, File.ReadAllText(path + ".bak"));
+            Assert.False(File.Exists(path + ".corrupt"));
+        }
+        finally { Directory.Delete(Path.GetDirectoryName(path)!, true); }
+    }
+
+    [Fact]
+    public void SparseMigrationsRunInOrderEvenWithExtremeVersionGaps()
+    {
+        var path = Write("{\"Name\":\"legacy\"}");
+        try
+        {
+            var order = new List<int>();
+            var store = new SettingsStore<Sample>(path, int.MaxValue)
+                .AddMigration(int.MaxValue - 1, _ => order.Add(int.MaxValue - 1))
+                .AddMigration(0, _ => order.Add(0))
+                .AddMigration(5, _ => order.Add(5));
+            Assert.Equal("legacy", store.Load().Name);
+            Assert.Equal(new[] { 0, 5, int.MaxValue - 1 }, order);
+            Assert.Contains("\"schemaVersion\": 2147483647", File.ReadAllText(path));
+        }
+        finally { Directory.Delete(Path.GetDirectoryName(path)!, true); }
+    }
+
+    [Fact]
     public void SaveDoesNotOverwriteAnotherWritersStagingFile()
     {
         var path = Write("{\"schemaVersion\":1,\"Name\":\"old\"}");

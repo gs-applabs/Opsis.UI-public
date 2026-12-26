@@ -6,7 +6,7 @@ namespace Opsis.UI;
 /// <summary>
 /// The shared settings file of the Opsis family: JSON with a <c>schemaVersion</c> number, step-by-step migrations and an atomic write
 /// (temp file + replace, one <c>.bak</c> of the last good file). A damaged file never throws: it is moved to <c>.corrupt</c> and defaults are used.
-/// A file that only cannot be opened right now is not damaged: it stays where it is.
+/// A file that only cannot be opened right now, or whose registered migration fails, stays where it is.
 /// Toolkit independent. An existing flat settings file without <c>schemaVersion</c> is read as version 0 and migrated.
 /// </summary>
 public sealed class SettingsStore<T> where T : class, new()
@@ -30,7 +30,8 @@ public sealed class SettingsStore<T> where T : class, new()
     /// <summary>Registers the step that turns version <paramref name="fromVersion"/> into <paramref name="fromVersion"/> + 1 (it edits the JSON object in place).</summary>
     public SettingsStore<T> AddMigration(int fromVersion, Action<JsonObject> step)
     {
-        migrations[fromVersion] = step ?? throw new ArgumentNullException(nameof(step));
+        ArgumentNullException.ThrowIfNull(step);
+        lock (gate) migrations[fromVersion] = step;
         return this;
     }
 
@@ -40,26 +41,37 @@ public sealed class SettingsStore<T> where T : class, new()
         lock (gate)
         {
             if (!File.Exists(Path) || ReadText() is not { } text) return new T();
+            bool migrationAttempted = false;
             try
             {
                 var node = JsonNode.Parse(text) as JsonObject ?? throw new JsonException("not an object");
                 var version = Math.Max(0, node["schemaVersion"]?.GetValue<int>() ?? 0);
-                var migrated = false;
-                while (version < CurrentVersion)
+                var migrated = version < CurrentVersion;
+                if (migrated)
                 {
-                    if (migrations.TryGetValue(version, out var step)) step(node);
-                    version++;
-                    migrated = true;
+                    // Empty version gaps are no-ops. Execute only registered
+                    // steps, in their original order, from a stable snapshot.
+                    foreach (var entry in migrations.Where(m => m.Key >= version && m.Key < CurrentVersion).ToArray())
+                    {
+                        migrationAttempted = true;
+                        entry.Value(node);
+                    }
+                    version = CurrentVersion;
                 }
                 node["schemaVersion"] = Math.Max(version, node["schemaVersion"]?.GetValue<int>() ?? 0);
                 var value = node.Deserialize<T>(Options) ?? new T();
-                if (migrated) TryWrite(node); // keep the file in the new shape
+                // A migration callback (or another writer) can publish a
+                // newer snapshot while this object is being constructed.
+                if (migrated && StillCurrent(text)) TryWrite(node);
                 return value;
             }
             // ArgumentException: JsonObject reports a duplicated property name with it.
             catch (Exception ex) when (ex is JsonException or InvalidOperationException or FormatException or ArgumentException)
             {
-                Quarantine();
+                // A failed migration is not evidence that the source file
+                // is corrupt. Keep the original for retry with a corrected
+                // migration. Also avoid moving a different, newer snapshot.
+                if (!migrationAttempted && StillCurrent(text)) Quarantine();
                 return new T();
             }
         }
@@ -96,6 +108,11 @@ public sealed class SettingsStore<T> where T : class, new()
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
         }
     }
+
+    // Best-effort stale-snapshot check. This does not claim atomic compare-
+    // and-replace against processes outside this store.
+    private bool StillCurrent(string original) =>
+        string.Equals(ReadText(), original, StringComparison.Ordinal);
 
     private void TryWrite(JsonObject node)
     {
