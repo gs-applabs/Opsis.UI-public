@@ -16,7 +16,10 @@ public static class MetricSparkline
     public static PointF[] BuildPoints(IReadOnlyList<double> samples, RectangleF bounds)
     {
         ArgumentNullException.ThrowIfNull(samples);
-        if (bounds.Width <= 0 || bounds.Height <= 0) return Array.Empty<PointF>();
+        if (!float.IsFinite(bounds.X) || !float.IsFinite(bounds.Y) ||
+            !float.IsFinite(bounds.Width) || !float.IsFinite(bounds.Height) ||
+            !float.IsFinite(bounds.Right) || !float.IsFinite(bounds.Bottom) ||
+            bounds.Width <= 0 || bounds.Height <= 0) return Array.Empty<PointF>();
 
         // Treat invalid telemetry as missing, not as a coordinate to pass to GDI+.
         var first = Math.Max(0, samples.Count - MaximumSamples);
@@ -28,17 +31,20 @@ public static class MetricSparkline
         var min = clean.Min();
         var max = clean.Max();
         var range = max - min;
-        var flat = !double.IsFinite(range) || range <= double.Epsilon;
+        var flat = min == max;
+        var finiteRange = double.IsFinite(range);
         var points = new PointF[clean.Count];
 
         for (var i = 0; i < clean.Count; i++)
         {
-            // For extreme finite doubles, subtracting min from max may overflow.
-            var proportion = flat ? 0.5 : ((clean[i] / 2 - min / 2) / (max / 2 - min / 2));
-            if (!double.IsFinite(proportion)) proportion = 0.5;
+            // Scale only when subtraction overflows; preserve subnormal changes.
+            var proportion = flat ? 0.5 : finiteRange
+                ? (clean[i] - min) / range
+                : (clean[i] / 2 - min / 2) / (max / 2 - min / 2);
             proportion = Math.Clamp(proportion, 0.0, 1.0);
-            var x = bounds.Left + (clean.Count == 1 ? bounds.Width / 2 : bounds.Width * i / (clean.Count - 1));
-            points[i] = new PointF(x, bounds.Bottom - (float)(proportion * bounds.Height));
+            double fraction = clean.Count == 1 ? .5 : i / (double)(clean.Count - 1);
+            points[i] = new PointF((float)(bounds.Left + fraction * bounds.Width),
+                (float)(bounds.Y + (1 - proportion) * bounds.Height));
         }
         return points;
     }
@@ -119,16 +125,21 @@ public sealed class OpsisMetricCard : Control
         var t = OpsisTheme.Current;
         var g = e.Graphics;
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        g.Clear(Parent?.BackColor ?? t.Background);
+        bool contrast = OpsisTokens.HighContrast;
+        var foreground = contrast ? SystemColors.WindowText : t.Text;
+        var surface = contrast ? SystemColors.Window : t.Surface;
+        var muted = contrast ? foreground : FlatDraw.ReadableForeground(t.TextMuted, surface);
+        g.Clear(contrast ? SystemColors.Window : Parent?.BackColor ?? t.Background);
         if (Width < 4 || Height < 4) return;
 
         var cardBounds = new Rectangle(0, 0, Width - 1, Height - 1);
         using (var shape = FlatDraw.Rounded(cardBounds, FlatDraw.Radius(10, DeviceDpi / 96f)))
-        using (var border = new Pen(t.Border))
+        using (var border = new Pen(contrast ? foreground : t.Border))
         {
-            FlatDraw.FillSurface(g, shape, cardBounds, t.Surface);
+            if (contrast) { using var fill = new SolidBrush(surface); g.FillPath(fill, shape); }
+            else FlatDraw.FillSurface(g, shape, cardBounds, surface);
             g.DrawPath(border, shape);
-            FlatDraw.GlassRim(g, shape, cardBounds);
+            if (!contrast) FlatDraw.GlassRim(g, shape, cardBounds);
         }
 
         var scale = DeviceDpi / 96f;
@@ -140,7 +151,7 @@ public sealed class OpsisMetricCard : Control
         var flags = TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis | TextFormatFlags.VerticalCenter |
                     (rtl ? TextFormatFlags.RightToLeft | TextFormatFlags.Right : TextFormatFlags.Left);
         var headingRect = new Rectangle(inset, inset / 2, width, titleH);
-        TextRenderer.DrawText(g, heading, Font, headingRect, t.TextMuted, flags);
+        TextRenderer.DrawText(g, heading, Font, headingRect, muted, flags);
 
         var graphWidth = samples.Length > 0 && width >= 180 ? (int)(width * 0.36) : 0;
         var textWidth = graphWidth == 0 ? width : width - graphWidth - inset / 2;
@@ -148,14 +159,14 @@ public sealed class OpsisMetricCard : Control
         using (var valueFont = new Font(Font.FontFamily, Font.Size + 6f, FontStyle.Bold))
         {
             var valueRect = new Rectangle(textX, headingRect.Bottom + 1, Math.Max(1, textWidth), valueH);
-            TextRenderer.DrawText(g, valueText, valueFont, valueRect, t.Text, flags);
+            TextRenderer.DrawText(g, valueText, valueFont, valueRect, foreground, flags);
         }
 
         var detailY = headingRect.Bottom + valueH + 1;
         if (detailY < Height - inset / 2)
             TextRenderer.DrawText(g, detail, Font,
                 new Rectangle(textX, detailY, Math.Max(1, textWidth), Math.Max(1, Height - detailY - inset / 2)),
-                t.TextMuted, flags);
+                muted, flags);
 
         if (graphWidth > 0)
         {
@@ -163,7 +174,7 @@ public sealed class OpsisMetricCard : Control
             var bounds = new RectangleF(graphX, headingRect.Bottom + 7 * scale, graphWidth,
                 Math.Max(1, Height - headingRect.Bottom - 2 * inset));
             var pts = MetricSparkline.BuildPoints(samples, bounds);
-            var color = SystemInformation.HighContrast ? t.Text : direction switch
+            var color = contrast ? SystemColors.WindowText : direction switch
             {
                 MetricDirection.Up => t.IsDark ? Color.FromArgb(88, 215, 154) : Color.FromArgb(0, 125, 75),
                 MetricDirection.Down => t.IsDark ? Color.FromArgb(240, 120, 120) : Color.FromArgb(175, 40, 45),

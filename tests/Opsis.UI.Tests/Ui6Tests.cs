@@ -176,6 +176,54 @@ public sealed class Ui6VisualControlsTests
     }
 
     [Fact]
+    public void SparklinePreservesExtremeFiniteAndSubnormalTrends()
+    {
+        var bounds = new RectangleF(10, 20, 90, 40);
+        var extreme = MetricSparkline.BuildPoints(new[] { -double.MaxValue, 0d, double.MaxValue }, bounds);
+        Assert.Equal(new PointF(10, 60), extreme[0]);
+        Assert.Equal(new PointF(55, 40), extreme[1]);
+        Assert.Equal(new PointF(100, 20), extreme[2]);
+        var tiny = MetricSparkline.BuildPoints(new[] { 0d, double.Epsilon, 2 * double.Epsilon }, bounds);
+        Assert.Equal(extreme, tiny);
+        var descending = MetricSparkline.BuildPoints(new[] { double.MaxValue, -double.MaxValue }, bounds);
+        Assert.Equal(20f, descending[0].Y);
+        Assert.Equal(60f, descending[1].Y);
+    }
+
+    [Fact]
+    public void SparklineRejectsNonfiniteOrOverflowingBounds()
+    {
+        foreach (var bounds in new[] {
+            new RectangleF(float.NaN, 0, 100, 20),
+            new RectangleF(0, float.PositiveInfinity, 100, 20),
+            new RectangleF(0, 0, float.PositiveInfinity, 20),
+            new RectangleF(float.MaxValue, 0, float.MaxValue, 20),
+            new RectangleF(0, float.MaxValue, 100, float.MaxValue) })
+            Assert.Empty(MetricSparkline.BuildPoints(new[] { 1d, 2d }, bounds));
+        var points = MetricSparkline.BuildPoints(new[] { 1d, 2d, 3d }, new RectangleF(0, 0, float.MaxValue, 20));
+        Assert.All(points, p => Assert.True(float.IsFinite(p.X) && float.IsFinite(p.Y)));
+    }
+
+    [Fact]
+    public void MetricCardHighContrastUsesSystemBackground()
+    {
+        Sta.Run(() =>
+        {
+            var previous = OpsisTokens.HighContrastOverride;
+            try
+            {
+                OpsisTokens.HighContrastOverride = true;
+                using var card = new OpsisMetricCard { Heading = "CPU", ValueText = "42%" };
+                card.SetSamples(new[] { 10d, 20d, 30d });
+                using var form = Sta.Host(card);
+                using var bitmap = Sta.Render(card);
+                Assert.Equal(SystemColors.Window.ToArgb(), bitmap.GetPixel(bitmap.Width - 1, bitmap.Height - 1).ToArgb());
+            }
+            finally { OpsisTokens.HighContrastOverride = previous; }
+        });
+    }
+
+    [Fact]
     public void SparklineUsesOnlyRecentBoundedSamplesAndFlatSeriesIsCentered()
     {
         var points = MetricSparkline.BuildPoints(Enumerable.Repeat(9.0, 1000).ToArray(), new RectangleF(10, 20, 120, 40));
