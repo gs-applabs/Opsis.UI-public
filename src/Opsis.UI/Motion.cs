@@ -126,6 +126,8 @@ public sealed class Tween
     private int duration, elapsed;
     private bool loop, pingPong, forward = true;
     private float loopStaticValue;
+    private bool spring;
+    private double springPosition, springVelocity, springRate, springTolerance;
     internal ulong Generation { get; private set; }
 
     /// <summary>Called after every change of <see cref="Value"/> (usually <c>Invalidate</c>).</summary>
@@ -140,8 +142,9 @@ public sealed class Tween
     /// <summary>Starts a smooth move to <paramref name="to"/> in <paramref name="ms"/> milliseconds, from the current value (so a reversed hover is smooth, not a jump).</summary>
     public void To(float to, int ms)
     {
-        bool wasLooping = loop;
-        loop = false;
+        bool wasLooping = loop || spring;
+        loop = spring = false;
+        springVelocity = 0;
         if (!OpsisMotion.Enabled || ms <= 0) { Snap(to); return; }
         // A loop may already have the same target but a different duration,
         // phase and direction. A finite transition must start from its visible value.
@@ -151,11 +154,39 @@ public sealed class Tween
         Start();
     }
 
+    /// <summary>
+    /// Opt-in critically damped spring, preserving the visible position and velocity
+    /// when a running spring is retargeted. The response is in milliseconds (1..60000);
+    /// reduced motion or a nonpositive response snaps immediately.
+    /// </summary>
+    public void SpringTo(float to, int responseMs)
+    {
+        if (!float.IsFinite(to)) throw new ArgumentOutOfRangeException(nameof(to));
+        if (!OpsisMotion.Enabled || responseMs <= 0 || !float.IsFinite(Value)) { Snap(to); return; }
+        responseMs = Math.Min(responseMs, 60000);
+        if (spring && Running && target == to && duration == responseMs) return;
+
+        double velocity = spring && Running ? springVelocity : 0;
+        if (Value == to && velocity == 0) { Snap(to); return; }
+        Generation++;
+        loop = false;
+        spring = true;
+        springPosition = Value;
+        springVelocity = velocity;
+        target = to;
+        duration = responseMs;
+        elapsed = 0;
+        springRate = 10000d / responseMs;
+        springTolerance = Math.Max(0.00001, Math.Abs(springPosition - target) * 0.001);
+        Start();
+    }
+
     /// <summary>Jumps to a value with no animation.</summary>
     public void Snap(float to)
     {
         Stop();
-        loop = false;
+        loop = spring = false;
+        springVelocity = 0;
         from = target = Value = to;
         Changed?.Invoke();
     }
@@ -166,6 +197,8 @@ public sealed class Tween
         if (!OpsisMotion.Enabled) { Snap(staticValue); return; }
         Generation++;
         loopStaticValue = staticValue;
+        spring = false;
+        springVelocity = 0;
         loop = true; this.pingPong = pingPong; forward = true;
         from = 0; target = 1; duration = Math.Max(1, ms); elapsed = 0; Value = 0;
         Start();
@@ -176,6 +209,8 @@ public sealed class Tween
         if (!Running) return;
         Generation++;
         Running = false;
+        spring = false;
+        springVelocity = 0;
         OpsisMotion.Unregister(this);
     }
 
@@ -195,10 +230,13 @@ public sealed class Tween
         if (!OpsisMotion.Enabled)
         {
             Value = loop ? loopStaticValue : target;
+            spring = false;
+            springVelocity = 0;
             Running = false;
             Changed?.Invoke();
             return Running;
         }
+        if (spring) return AdvanceSpring(ms);
         long total = (long)elapsed + Math.Max(0, ms);
         if (loop)
         {
@@ -216,5 +254,38 @@ public sealed class Tween
         Value = from + (target - from) * Ease(t);
         Changed?.Invoke();
         return true;
+    }
+
+    private bool AdvanceSpring(int ms)
+    {
+        // Exact solution of x'' + 2*w*x' + w*w*x = 0 over the frame interval.
+        // Store the position in double precision; visible consumers still receive float.
+        // This is a general critically damped oscillator, not a second animation hub.
+        var remaining = Math.Max(0, duration * 2 - elapsed);
+        var step = Math.Min(Math.Max(0, ms), remaining);
+        var seconds = step * 0.001;
+        double displacement = springPosition - target;
+        double rate = springRate;
+        double decay = Math.Exp(-rate * seconds);
+        double slope = springVelocity + rate * displacement;
+        double nextDisplacement = (displacement + slope * seconds) * decay;
+        springVelocity = (springVelocity - rate * slope * seconds) * decay;
+        springPosition = target + nextDisplacement;
+        elapsed += step;
+
+        if (elapsed >= duration * 2 ||
+            (Math.Abs(nextDisplacement) <= springTolerance && Math.Abs(springVelocity) <= springRate * springTolerance))
+        {
+            Value = target;
+            spring = false;
+            springVelocity = 0;
+            Running = false;
+        }
+        else
+        {
+            Value = (float)Math.Clamp(springPosition, -(double)float.MaxValue, (double)float.MaxValue);
+        }
+        Changed?.Invoke();
+        return Running;
     }
 }

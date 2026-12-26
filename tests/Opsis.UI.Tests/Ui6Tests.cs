@@ -378,3 +378,133 @@ public sealed class MotionReentrancyTests
         });
     }
 }
+
+[Collection("ui")]
+public sealed class MotionSpringTests
+{
+    [Fact]
+    public void SpringIsFrameIndependentBeforeSettlement()
+    {
+        Sta.Run(() =>
+        {
+            var previous = OpsisMotion.EnabledOverride;
+            var whole = new Tween();
+            var split = new Tween();
+            try
+            {
+                OpsisMotion.EnabledOverride = true;
+                whole.SpringTo(1, 200);
+                OpsisMotion.Step(80);
+                float expected = whole.Value;
+                whole.Stop();
+                split.SpringTo(1, 200);
+                OpsisMotion.Step(40);
+                OpsisMotion.Step(40);
+                Assert.InRange(Math.Abs(expected - split.Value), 0f, 0.00001f);
+                Assert.InRange(split.Value, 0.1f, 0.99f);
+                OpsisMotion.Step(400);
+                Assert.Equal(1f, split.Value);
+                Assert.False(split.Running);
+            }
+            finally
+            {
+                whole.Stop(); split.Stop();
+                OpsisMotion.EnabledOverride = previous;
+            }
+        });
+    }
+
+    [Fact]
+    public void SpringRetargetKeepsPositionAndInitialVelocity()
+    {
+        Sta.Run(() =>
+        {
+            var previous = OpsisMotion.EnabledOverride;
+            var tween = new Tween();
+            try
+            {
+                OpsisMotion.EnabledOverride = true;
+                tween.SpringTo(1, 200);
+                OpsisMotion.Step(20);
+                var visible = tween.Value;
+                tween.SpringTo(0, 200);
+                Assert.Equal(visible, tween.Value);
+                OpsisMotion.Step(1);
+                Assert.True(tween.Value > visible); // previous momentum persists
+                OpsisMotion.Step(400);
+                Assert.Equal(0f, tween.Value);
+                Assert.False(tween.Running);
+            }
+            finally
+            {
+                tween.Stop();
+                OpsisMotion.EnabledOverride = previous;
+            }
+        });
+    }
+
+    [Fact]
+    public void SpringSharesReducedMotionAndRejectsNonfiniteTargets()
+    {
+        Sta.Run(() =>
+        {
+            var previous = OpsisMotion.EnabledOverride;
+            var tween = new Tween();
+            try
+            {
+                OpsisMotion.EnabledOverride = true;
+                tween.SpringTo(1, 200);
+                OpsisMotion.Step(10);
+                Assert.Throws<ArgumentOutOfRangeException>(() => tween.SpringTo(float.NaN, 200));
+                Assert.Equal(1f, tween.Target);
+                OpsisMotion.EnabledOverride = false;
+                OpsisMotion.Step(1);
+                Assert.Equal(1f, tween.Value);
+                Assert.False(tween.Running);
+                tween.SpringTo(0, 200);
+                Assert.Equal(0f, tween.Value);
+                Assert.False(tween.Running);
+            }
+            finally
+            {
+                tween.Stop();
+                OpsisMotion.EnabledOverride = previous;
+            }
+        });
+    }
+
+    [Fact]
+    public void FlatButtonUsesBoundedSpringHoverAndStopsOnDisposal()
+    {
+        Sta.Run(() =>
+        {
+            var previous = OpsisMotion.EnabledOverride;
+            var baseline = OpsisMotion.ActiveCount;
+            using var button = new HoverButton();
+            try
+            {
+                OpsisMotion.EnabledOverride = true;
+                button.EnterHover();
+                OpsisMotion.Step(16);
+                Assert.InRange(button.HoverAmount, 0.001f, 0.999f);
+                button.LeaveHover();
+                for (int i = 0; i < 40; i++)
+                {
+                    OpsisMotion.Step(16);
+                    Assert.InRange(button.HoverAmount, 0f, 1f);
+                }
+                Assert.Equal(0f, button.HoverAmount);
+                button.EnterHover();
+                button.Dispose();
+                Assert.Equal(baseline, OpsisMotion.ActiveCount);
+            }
+            finally { OpsisMotion.EnabledOverride = previous; }
+        });
+    }
+
+    private sealed class HoverButton : FlatButton
+    {
+        public void EnterHover() => OnMouseEnter(EventArgs.Empty);
+        public void LeaveHover() => OnMouseLeave(EventArgs.Empty);
+    }
+}

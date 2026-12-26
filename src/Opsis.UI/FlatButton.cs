@@ -5,7 +5,7 @@ namespace Opsis.UI;
 /// <summary>0.5.0: the three GearWin button roles.</summary>
 public enum ButtonKind { Secondary, Primary, Danger }
 
-/// <summary>Pill-shaped button. Primary = filled with the accent colour, Danger (0.5.0) = filled red. Tab reaches it, Space / Enter press it, a focus ring shows for keyboard focus. The hover colour fades in 120 ms (instant with reduce motion).</summary>
+/// <summary>Pill-shaped button. Primary = filled with the accent colour, Danger (0.5.0) = filled red. Tab reaches it, Space / Enter press it, a focus ring shows for keyboard focus. The hover colour uses a critically damped response (instant with reduce motion).</summary>
 public class FlatButton : Button, IScaledControl
 {
     private bool hot;
@@ -39,8 +39,8 @@ public class FlatButton : Button, IScaledControl
         set { if (kind == value) return; kind = value; Invalidate(); }
     }
 
-    /// <summary>0..1 hover blend (animated over the fast token duration; instant with reduce motion).</summary>
-    public float HoverAmount => hover.Value;
+    /// <summary>0..1 hover blend (spring response using the fast token; instant with reduce motion).</summary>
+    public float HoverAmount => Math.Clamp(hover.Value, 0f, 1f);
 
     public bool Primary
     {
@@ -56,8 +56,8 @@ public class FlatButton : Button, IScaledControl
         return new Size(text.Width + Padding.Horizontal, Math.Max((int)Math.Round(32 * ScaleFactor), text.Height + Padding.Vertical));
     }
 
-    protected override void OnMouseEnter(EventArgs e) { base.OnMouseEnter(e); hot = true; hover.To(1f, OpsisTokens.DurationFast); }
-    protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); hot = false; hover.To(0f, OpsisTokens.DurationFast); }
+    protected override void OnMouseEnter(EventArgs e) { base.OnMouseEnter(e); hot = true; hover.SpringTo(1f, OpsisTokens.DurationFast); }
+    protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); hot = false; hover.SpringTo(0f, OpsisTokens.DurationFast); }
     protected override void OnEnabledChanged(EventArgs e)
     {
         base.OnEnabledChanged(e);
@@ -94,7 +94,7 @@ public class FlatButton : Button, IScaledControl
         using var path = FlatDraw.Rounded(rect, Math.Min(Height / 2, FlatDraw.Radius(Height / 2, ScaleFactor)));
         var filled = kind != ButtonKind.Secondary;
         var highContrast = OpsisTokens.HighContrast;
-        var h = highContrast ? 0f : hover.Value;
+        var h = highContrast ? 0f : HoverAmount;
         var baseFill = kind == ButtonKind.Danger ? OpsisTokens.Danger(t) : t.Accent;
         var fill = filled ? FlatDraw.Blend(baseFill, Color.White, 0.15 * h) : FlatDraw.Blend(t.Surface, FlatDraw.SurfaceHover, h);
         if (highContrast)
