@@ -24,7 +24,7 @@ public class FlatToggle : FlatCheckBox
     public string Description
     {
         get => description;
-        set { if (description == value) return; description = value ?? ""; Size = GetPreferredSize(Size.Empty); Invalidate(); }
+        set { if (description == value) return; description = value ?? ""; Height = GetPreferredSize(new Size(Width, 0)).Height; Invalidate(); }
     }
 
     /// <summary>A small tag before the switch, e.g. "Restart needed". Empty = none.</summary>
@@ -91,9 +91,12 @@ public class FlatToggle : FlatCheckBox
         get
         {
             var s = SwitchSize;
-            var ring = EdgeInset;          // room for the focus ring: it used to be cut off at the right edge of the row
-            var x = RightToLeft == RightToLeft.Yes ? ring : Width - s.Width - ring;
-            return new Rectangle(x, (Height - s.Height) / 2, s.Width, s.Height);
+            var ring = EdgeInset;
+            var height = Math.Min(s.Height, Math.Min(Math.Max(0, Height - 2 * ring), Math.Max(0, Width - 2 * ring) / 2));
+            if (height < 3) return Rectangle.Empty;
+            var width = Math.Min(s.Width, 2 * height);
+            var x = RightToLeft == RightToLeft.Yes ? ring : Width - width - ring;
+            return new Rectangle(x, (Height - height) / 2, width, height);
         }
     }
 
@@ -102,33 +105,46 @@ public class FlatToggle : FlatCheckBox
         var t = OpsisTheme.Current;
         var g = e.Graphics;
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        FlatDraw.ClearBackdrop(g, this);
+        var highContrast = OpsisTokens.HighContrast;
+        if (highContrast) g.Clear(SystemColors.Window);
+        else FlatDraw.ClearBackdrop(g, this);
         var rtl = RightToLeft == RightToLeft.Yes;
         var sw = SwitchBounds;
+        if (sw.IsEmpty) return;
+        var selected = CheckState == CheckState.Checked;
+        var mixed = CheckState == CheckState.Indeterminate;
+        var foreground = highContrast ? (Enabled ? SystemColors.WindowText : SystemColors.GrayText) : (Enabled ? t.Text : t.TextMuted);
+        var muted = highContrast ? foreground : t.TextMuted;
+        var selectedFill = highContrast ? (Enabled ? SystemColors.Highlight : SystemColors.GrayText) : (Enabled ? t.Accent : t.TextMuted);
 
         // the switch: a pill, accent when on, with a round knob
         using (var pill = FlatDraw.Rounded(sw, sw.Height / 2))
         {
-            if (Checked)
+            if (selected)
             {
-                using var on = new SolidBrush(Enabled ? t.Accent : t.TextMuted);
+                using var on = new SolidBrush(selectedFill);
                 g.FillPath(on, pill);
             }
             else
             {
-                if (Enabled) FlatDraw.FillSurface(g, pill, sw, t.Surface);
-                else { using var off = new SolidBrush(t.Surface); g.FillPath(off, pill); }
-                using var pen = new Pen(Enabled ? t.TextMuted : t.Border, Math.Max(1.5f, 1.5f * ScaleFactor));
+                if (Enabled && !highContrast) FlatDraw.FillSurface(g, pill, sw, t.Surface);
+                else { using var off = new SolidBrush(highContrast ? SystemColors.Window : t.Surface); g.FillPath(off, pill); }
+                using var pen = new Pen(highContrast ? foreground : (Enabled ? t.TextMuted : t.Border), Math.Max(1.5f, 1.5f * ScaleFactor));
                 g.DrawPath(pen, pill);
             }
-            if (Enabled) FlatDraw.GlassRim(g, pill, sw);
+            if (Enabled && !highContrast) FlatDraw.GlassRim(g, pill, sw);
         }
-        var pad = Math.Max(3, (int)Math.Round(4 * ScaleFactor));
+        var pad = Math.Min(Math.Max(3, (int)Math.Round(4 * ScaleFactor)), (sw.Height - 1) / 2);
         var knob = sw.Height - pad * 2;
-        var knobX = Checked == !rtl ? sw.Right - pad - knob : sw.Left + pad;
-        using (var knobBrush = new SolidBrush(Checked ? t.OnAccent : (Enabled ? t.TextMuted : t.Border)))
+        var knobX = mixed ? sw.Left + (sw.Width - knob) / 2 : selected == !rtl ? sw.Right - pad - knob : sw.Left + pad;
+        var knobColor = highContrast
+            ? selected ? (Enabled ? SystemColors.HighlightText : SystemColors.Window) : foreground
+            : selected ? FlatDraw.ReadableForeground(t.OnAccent, selectedFill) : (Enabled ? t.TextMuted : t.Border);
+        using (var knobBrush = new SolidBrush(knobColor))
             g.FillEllipse(knobBrush, knobX, sw.Top + pad, knob, knob);
-        if (Focused && ShowFocusCues) FlatDraw.FocusRing(g, Rectangle.Inflate(sw, 3, 3), (sw.Height + 6) / 2);
+        if (Focused && ShowFocusCues)
+            FlatDraw.FocusRing(g, Rectangle.Inflate(sw, 3, 3), (sw.Height + 6) / 2,
+                highContrast ? foreground : t.Accent, Math.Max(2f, 2f * ScaleFactor));
 
         // label, description, badge
         var (textWidth, bw) = Columns(Width);
@@ -144,9 +160,9 @@ public class FlatToggle : FlatCheckBox
             try
             {
                 g.IntersectClip(new Rectangle(textX, 0, textWidth, Height));
-                TextRenderer.DrawText(g, Text, Font, new Rectangle(textX, top, textWidth, label.Height + 2), Enabled ? t.Text : t.TextMuted, flags);
+                TextRenderer.DrawText(g, Text, Font, new Rectangle(textX, top, textWidth, label.Height + 2), foreground, flags);
                 if (description.Length > 0)
-                    TextRenderer.DrawText(g, description, small, new Rectangle(textX, top + label.Height + 2, textWidth, descHeight), t.TextMuted, flags);
+                    TextRenderer.DrawText(g, description, small, new Rectangle(textX, top + label.Height + 2, textWidth, descHeight), muted, flags);
             }
             finally { g.Restore(saved); }
         }
@@ -156,13 +172,15 @@ public class FlatToggle : FlatCheckBox
             var bx = rtl ? sw.Right + ColumnGap : sw.Left - ColumnGap - bw;
             var rect = new Rectangle(bx, (Height - bh) / 2, bw, bh);
             using var path = FlatDraw.Rounded(rect, bh / 2);
-            using var fill = new SolidBrush(FlatDraw.Blend(t.Surface, t.Accent, .18));
+            var badgeFill = highContrast ? SystemColors.Window : FlatDraw.Blend(t.Surface, t.Accent, .18);
+            using var fill = new SolidBrush(badgeFill);
             g.FillPath(fill, path);
+            if (highContrast) { using var outline = new Pen(foreground); g.DrawPath(outline, path); }
             var saved = g.Save();
             try
             {
                 g.IntersectClip(rect);
-                TextRenderer.DrawText(g, badge, small, rect, FlatDraw.ReadableForeground(t.Accent, FlatDraw.Blend(t.Surface, t.Accent, .18)),
+                TextRenderer.DrawText(g, badge, small, rect, highContrast ? foreground : FlatDraw.ReadableForeground(t.Accent, badgeFill),
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine |
                     TextFormatFlags.EndEllipsis | TextFormatFlags.PreserveGraphicsClipping | (rtl ? TextFormatFlags.RightToLeft : TextFormatFlags.Left));
             }

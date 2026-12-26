@@ -531,6 +531,65 @@ public class FlatToggleTests
         });
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void HighContrastToggleUsesSystemTrackAndThumbColors(bool rtl)
+    {
+        Sta.Run(() =>
+        {
+            var previous = OpsisTokens.HighContrastOverride;
+            try
+            {
+                OpsisTokens.HighContrastOverride = true;
+                using var toggle = new FlatToggle
+                {
+                    Text = "Option", Checked = true, RowWidth = 400,
+                    RightToLeft = rtl ? RightToLeft.Yes : RightToLeft.No
+                };
+                using var form = Sta.Host(toggle);
+                using var image = Sta.Render(toggle);
+                var sw = toggle.SwitchBounds;
+                int y = sw.Top + sw.Height / 2;
+                int left = sw.Left + sw.Width / 4, right = sw.Right - sw.Width / 4;
+                Assert.Equal(SystemColors.Highlight.ToArgb(), image.GetPixel(rtl ? right : left, y).ToArgb());
+                Assert.Equal(SystemColors.HighlightText.ToArgb(), image.GetPixel(rtl ? left : right, y).ToArgb());
+            }
+            finally { OpsisTokens.HighContrastOverride = previous; }
+        });
+    }
+
+    [Theory]
+    [InlineData(1f, 24, 16)]
+    [InlineData(2f, 38, 22)]
+    [InlineData(2f, 8, 8)]
+    public void SwitchBoundsRemainInsideTinyHost(float factor, int width, int height)
+    {
+        Sta.Run(() =>
+        {
+            using var toggle = new Probe { Factor = factor, Size = new Size(width, height) };
+            foreach (var direction in new[] { RightToLeft.No, RightToLeft.Yes })
+            {
+                toggle.RightToLeft = direction;
+                var bounds = toggle.SwitchBounds;
+                Assert.True(bounds.IsEmpty || toggle.ClientRectangle.Contains(bounds));
+            }
+        });
+    }
+
+    [Fact]
+    public void DescriptionChangePreservesConstrainedRowWidth()
+    {
+        Sta.Run(() =>
+        {
+            using var toggle = new FlatToggle { RowWidth = 520, Text = "Settings" };
+            using var form = Sta.Host(toggle);
+            toggle.Width = 220;
+            toggle.Description = string.Join(" ", Enumerable.Repeat("Long description", 12));
+            Assert.Equal(220, toggle.Width);
+        });
+    }
+
     [Fact]
     public void OnSwitchShowsTheAccentAndOffDoesNot()
     {
