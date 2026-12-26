@@ -484,6 +484,53 @@ public class FlatToggleTests
         Assert.Equal(80, new Probe { Factor = 2f, Width = 600, Height = 80 }.SwitchBounds.Width);
     }
 
+    [Theory]
+    [InlineData(1f, false)]
+    [InlineData(1f, true)]
+    [InlineData(2f, false)]
+    [InlineData(2f, true)]
+    public void ConstrainedRowKeepsSwitchClearOfLongLocalizedTextAndBadge(float factor, bool rtl)
+    {
+        Sta.Run(() =>
+        {
+            using var toggle = new Probe
+            {
+                Factor = factor, RowWidth = 520, Text = "Ενημέρωση ρυθμίσεων και πρόσθετες επιλογές",
+                Description = "Περιγραφή με αρκετές λέξεις για αναδίπλωση σε περιορισμένο χώρο.",
+                Badge = "Επανεκκίνηση απαιτείται — " + new string('W', 100),
+                Checked = true, RightToLeft = rtl ? RightToLeft.Yes : RightToLeft.No
+            };
+            using var form = Sta.Host(toggle);
+            int width = (int)(220 * factor);
+            var wide = toggle.GetPreferredSize(Size.Empty);
+            var narrow = toggle.GetPreferredSize(new Size(width, 0));
+            Assert.Equal(width, narrow.Width);
+            Assert.True(narrow.Height >= wide.Height);
+            toggle.Size = narrow;
+            using var image = Sta.Render(toggle);
+            var sw = toggle.SwitchBounds;
+            Assert.True(sw.Left >= 0 && sw.Right <= width);
+            // The on track must remain intact on both sides of the layout.
+            int sampleX = rtl ? sw.Right - (int)(5 * factor) : sw.Left + (int)(5 * factor);
+            Assert.Equal(OpsisTheme.Current.Accent.ToArgb(), image.GetPixel(sampleX, sw.Top + sw.Height / 2).ToArgb());
+        });
+    }
+
+    [Fact]
+    public void BadgeChangeDoesNotExpandAHostConstrainedRowWidth()
+    {
+        Sta.Run(() =>
+        {
+            using var toggle = new FlatToggle { RowWidth = 520, Text = "Settings" };
+            using var form = Sta.Host(toggle);
+            toggle.Width = 220;
+            toggle.Badge = "Long status " + new string('W', 80);
+            Assert.Equal(220, toggle.Width);
+            using var image = Sta.Render(toggle);
+            Assert.Equal(220, image.Width);
+        });
+    }
+
     [Fact]
     public void OnSwitchShowsTheAccentAndOffDoesNot()
     {
