@@ -148,6 +148,8 @@ public sealed class CompositionGlassRenderer : IDisposable
             Unit(style.InteractiveLight) && Unit(style.LightX) && Unit(style.LightY);
     }
 
+    internal bool IsWindowAlive(IntPtr hwnd) => Native.IsWindow(hwnd);
+
     internal bool Render(CompositionGlassPane pane, IntPtr handle, Size size, CompositionGlassStyle style)
     {
         CheckThread();
@@ -296,7 +298,10 @@ public sealed class CompositionGlassPane : IDisposable
         owner.CheckThread();
         ArgumentNullException.ThrowIfNull(nextStyle);
         if (!IsAttached) return false;
-        if (size == nextSize && style == nextStyle && renderedTier == owner.AdaptiveTier) return true;
+        if (size == nextSize && style == nextStyle && renderedTier == owner.AdaptiveTier && owner.IsWindowAlive(Window)) return true;
+        // Native optics and finish setters may succeed before drawing fails.
+        // Never reuse a previous cache entry after an unsuccessful attempt.
+        style = null;
         var attemptedTier = owner.AdaptiveTier;
         if (!owner.Render(this, handle, nextSize, nextStyle)) return false;
         renderedTier = attemptedTier;
