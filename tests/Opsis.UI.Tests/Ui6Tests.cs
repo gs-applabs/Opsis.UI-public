@@ -344,6 +344,73 @@ public sealed class Ui6VisualControlsTests
     }
 
     [Fact]
+    public void MediaTileAccessibleActionHonorsAvailabilityAndSelection()
+    {
+        Sta.Run(() =>
+        {
+            using var tile = new OpsisMediaTile { Text = "Book", Subtitle = "Author", Selected = true };
+            using var form = Sta.Host(tile);
+            int clicks = 0;
+            tile.Click += (_, _) => clicks++;
+            Assert.True(tile.AccessibilityObject.State.HasFlag(AccessibleStates.Selected));
+            Assert.Equal(OpsisStrings.T("ui.open"), tile.AccessibilityObject.DefaultAction);
+            tile.AccessibilityObject.DoDefaultAction();
+            Assert.Equal(1, clicks);
+            tile.Selected = false;
+            Assert.False(tile.AccessibilityObject.State.HasFlag(AccessibleStates.Selected));
+            tile.Enabled = false;
+            tile.AccessibilityObject.DoDefaultAction();
+            Assert.Equal(1, clicks);
+            tile.Enabled = true;
+            tile.Visible = false;
+            tile.AccessibilityObject.DoDefaultAction();
+            Assert.Equal(1, clicks);
+        });
+    }
+
+    [Theory]
+    [InlineData(Keys.Enter)]
+    [InlineData(Keys.Space)]
+    public void MediaTileHandledKeyboardEventDoesNotActivate(Keys key)
+    {
+        Sta.Run(() =>
+        {
+            using var tile = new OpsisMediaTile { Text = "Book" };
+            using var form = Sta.Host(tile);
+            int clicks = 0;
+            tile.Click += (_, _) => clicks++;
+            tile.KeyDown += (_, e) => e.Handled = true;
+            Sta.Key(tile, key);
+            Assert.Equal(0, clicks);
+        });
+    }
+
+    [Fact]
+    public void MediaTileHighContrastAndSmallGeometryPreserveBorrowedArtwork()
+    {
+        Sta.Run(() =>
+        {
+            var previous = OpsisTokens.HighContrastOverride;
+            try
+            {
+                OpsisTokens.HighContrastOverride = true;
+                using var artwork = new Bitmap(40, 60);
+                using (var tile = new OpsisMediaTile { Artwork = artwork, Text = "Book", Status = "New" })
+                using (var form = Sta.Host(tile))
+                {
+                    using var full = Sta.Render(tile);
+                    Assert.Equal(SystemColors.Window.ToArgb(), full.GetPixel(full.Width - 1, full.Height - 1).ToArgb());
+                    tile.Size = new Size(12, 12);
+                    using var small = Sta.Render(tile);
+                    Assert.Equal(12, small.Width);
+                }
+                Assert.Equal(40, artwork.Width);
+            }
+            finally { OpsisTokens.HighContrastOverride = previous; }
+        });
+    }
+
+    [Fact]
     public void NonDismissableNoticeStaysVisible()
     {
         Sta.Run(() =>

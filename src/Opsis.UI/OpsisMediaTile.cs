@@ -50,7 +50,13 @@ public sealed class OpsisMediaTile : Control
     public bool Selected
     {
         get => selected;
-        set { selected = value; Invalidate(); }
+        set
+        {
+            if (selected == value) return;
+            selected = value;
+            Invalidate();
+            AccessibilityNotifyClients(AccessibleEvents.StateChange, -1);
+        }
     }
 
     private void UpdateAccessible()
@@ -61,14 +67,33 @@ public sealed class OpsisMediaTile : Control
 
     protected override void OnTextChanged(EventArgs e) { base.OnTextChanged(e); UpdateAccessible(); }
 
+    private bool CanActivate => !IsDisposed && !Disposing && Enabled && Visible;
+
+    protected override bool IsInputKey(Keys keyData) =>
+        (keyData & Keys.KeyCode) is Keys.Enter or Keys.Space || base.IsInputKey(keyData);
+
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
-        if (e.KeyCode is Keys.Enter or Keys.Space)
+        if (e.Handled || !CanActivate || e.Modifiers != Keys.None ||
+            e.KeyCode is not (Keys.Enter or Keys.Space)) return;
+        e.Handled = true;
+        e.SuppressKeyPress = true;
+        OnClick(EventArgs.Empty);
+    }
+
+    protected override void OnGotFocus(EventArgs e) { base.OnGotFocus(e); Invalidate(); }
+    protected override void OnLostFocus(EventArgs e) { base.OnLostFocus(e); Invalidate(); }
+    protected override AccessibleObject CreateAccessibilityInstance() => new TileAccessibleObject(this);
+
+    private sealed class TileAccessibleObject(OpsisMediaTile tile) : ControlAccessibleObject(tile)
+    {
+        public override string DefaultAction => OpsisStrings.T("ui.open");
+        public override AccessibleStates State => base.State | AccessibleStates.Selectable |
+            (tile.Selected ? AccessibleStates.Selected : AccessibleStates.None);
+        public override void DoDefaultAction()
         {
-            OnClick(EventArgs.Empty);
-            e.Handled = true;
-            e.SuppressKeyPress = true;
+            if (tile.CanActivate) tile.OnClick(EventArgs.Empty);
         }
     }
 
@@ -77,23 +102,31 @@ public sealed class OpsisMediaTile : Control
         var t = OpsisTheme.Current;
         var g = e.Graphics;
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        g.Clear(Parent?.BackColor ?? t.Background);
+        bool contrast = OpsisTokens.HighContrast;
+        var background = contrast ? SystemColors.Window : t.Background;
+        var surface = contrast ? SystemColors.Window : t.Surface;
+        var foreground = contrast ? (Enabled ? SystemColors.WindowText : SystemColors.GrayText) : t.Text;
+        var muted = contrast ? foreground : FlatDraw.ReadableForeground(t.TextMuted, surface);
+        var accent = contrast ? (Enabled ? SystemColors.Highlight : SystemColors.GrayText) : t.Accent;
+        g.Clear(contrast ? background : Parent?.BackColor ?? background);
         if (Width <= 3 || Height <= 3) return;
 
         var scale = DeviceDpi / 96f;
         var pad = (int)Math.Round(10 * scale);
         var bounds = new Rectangle(1, 1, Width - 3, Height - 3);
         using (var path = FlatDraw.Rounded(bounds, FlatDraw.Radius(10, scale)))
-        using (var border = new Pen(selected || Focused ? t.Accent : t.Border, selected || Focused ? 2f : 1f))
+        using (var border = new Pen(selected || Focused ? accent : contrast ? foreground : t.Border, selected || Focused ? 2f : 1f))
         {
-            FlatDraw.FillSurface(g, path, bounds, t.Surface);
+            if (contrast) { using var fill = new SolidBrush(surface); g.FillPath(fill, path); }
+            else FlatDraw.FillSurface(g, path, bounds, surface);
             g.DrawPath(border, path);
-            FlatDraw.GlassRim(g, path, bounds);
+            if (!contrast) FlatDraw.GlassRim(g, path, bounds);
         }
 
-        var imageBottom = Math.Max(pad + 1, Height - (int)Math.Round(70 * scale));
+        if (Width <= 2 * pad || Height <= 2 * pad) { base.OnPaint(e); return; }
+        var imageBottom = Math.Min(Height - pad, Math.Max(pad + 1, Height - (int)Math.Round(70 * scale)));
         var imageRect = new Rectangle(pad, pad, Math.Max(1, Width - 2 * pad), Math.Max(1, imageBottom - pad));
-        using (var backing = new SolidBrush(t.Background)) g.FillRectangle(backing, imageRect);
+        using (var backing = new SolidBrush(background)) g.FillRectangle(backing, imageRect);
         if (artwork is { Width: > 0, Height: > 0 })
         {
             var ratio = Math.Min((double)imageRect.Width / artwork.Width, (double)imageRect.Height / artwork.Height);
@@ -109,20 +142,23 @@ public sealed class OpsisMediaTile : Control
                     (rtl ? TextFormatFlags.RightToLeft | TextFormatFlags.Right : TextFormatFlags.Left);
         var titleRect = new Rectangle(pad, imageBottom + (int)(5 * scale), Math.Max(1, Width - 2 * pad), (int)(26 * scale));
         using (var titleFont = new Font(Font, FontStyle.Bold))
-            TextRenderer.DrawText(g, Text, titleFont, titleRect, t.Text, flags);
+            TextRenderer.DrawText(g, Text, titleFont, titleRect, foreground, flags);
 
         var subtitleRect = new Rectangle(pad, titleRect.Bottom, Math.Max(1, Width - 2 * pad), (int)(18 * scale));
-        TextRenderer.DrawText(g, subtitle, Font, subtitleRect, t.TextMuted, flags);
+        TextRenderer.DrawText(g, subtitle, Font, subtitleRect, muted, flags);
 
         if (status.Length > 0)
         {
-            var marker = new Rectangle(pad, Math.Max(pad, imageBottom - (int)(24 * scale)),
-                Math.Min(imageRect.Width, (int)Math.Round(105 * scale)), (int)Math.Round(18 * scale));
-            using var bg = new SolidBrush(t.Surface);
+            int markerWidth = Math.Min(imageRect.Width, (int)Math.Round(105 * scale));
+            int markerHeight = Math.Min(imageRect.Height, (int)Math.Round(18 * scale));
+            var marker = new Rectangle(rtl ? imageRect.Right - markerWidth : pad,
+                Math.Max(pad, imageBottom - (int)(24 * scale)), markerWidth, markerHeight);
+            using var bg = new SolidBrush(surface);
             g.FillRectangle(bg, marker);
-            TextRenderer.DrawText(g, status, Font, marker, t.Accent, flags);
+            TextRenderer.DrawText(g, status, Font, marker,
+                contrast ? foreground : FlatDraw.ReadableForeground(accent, surface), flags);
         }
-        if (Focused) FlatDraw.FocusRing(g, new Rectangle(1, 1, Width - 3, Height - 3), FlatDraw.Radius(10, scale));
+        if (Focused && ShowFocusCues) FlatDraw.FocusRing(g, bounds, FlatDraw.Radius(10, scale), contrast ? foreground : accent, Math.Max(2f, 2f * scale));
         base.OnPaint(e);
     }
 
