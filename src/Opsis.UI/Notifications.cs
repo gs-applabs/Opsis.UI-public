@@ -101,7 +101,7 @@ public static class WindowsBalloon
     public static bool TryShow(NotifyIcon? icon, NotificationMessage message)
     {
         ArgumentNullException.ThrowIfNull(message);
-        if (icon is null || !icon.Visible) return false;
+        if (icon is null || !icon.Visible || icon.Icon is null) return false;
         if (string.IsNullOrWhiteSpace(message.Title) || string.IsNullOrWhiteSpace(message.Body))
             throw new ArgumentException("A title and body are required.", nameof(message));
         var kind = message.Severity switch
