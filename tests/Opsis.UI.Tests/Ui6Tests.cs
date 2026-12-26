@@ -250,4 +250,100 @@ public sealed class MotionReentrancyTests
             }
         });
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RestartedTweenWaitsUntilNextFrame(bool stopFirst)
+    {
+        Sta.Run(() =>
+        {
+            var previous = OpsisMotion.EnabledOverride;
+            var target = new Tween();
+            var trigger = new Tween();
+            try
+            {
+                OpsisMotion.EnabledOverride = true;
+                target.To(1, 100);
+                trigger.To(1, 100);
+                trigger.Changed = () =>
+                {
+                    trigger.Changed = null;
+                    if (stopFirst) target.Stop();
+                    target.To(2, 100);
+                };
+                OpsisMotion.Step(10);
+                Assert.Equal(0f, target.Value);
+                Assert.True(target.Running);
+                OpsisMotion.Step(10);
+                Assert.Equal(2f * Tween.Ease(0.1f), target.Value);
+            }
+            finally
+            {
+                target.Stop(); trigger.Stop();
+                OpsisMotion.EnabledOverride = previous;
+            }
+        });
+    }
+
+    [Fact]
+    public void CompletingTweenCanRestartItselfWithoutLosingRegistration()
+    {
+        Sta.Run(() =>
+        {
+            var previous = OpsisMotion.EnabledOverride;
+            var tween = new Tween();
+            try
+            {
+                OpsisMotion.EnabledOverride = true;
+                tween.To(1, 10);
+                tween.Changed = () =>
+                {
+                    if (tween.Running) return;
+                    tween.Changed = null;
+                    tween.To(0, 100);
+                };
+                OpsisMotion.Step(10);
+                Assert.True(tween.Running);
+                Assert.Equal(1f, tween.Value);
+                OpsisMotion.Step(10);
+                Assert.Equal(1f - Tween.Ease(0.1f), tween.Value);
+                OpsisMotion.Step(100);
+                Assert.False(tween.Running);
+                Assert.Equal(0f, tween.Value);
+            }
+            finally
+            {
+                tween.Stop();
+                OpsisMotion.EnabledOverride = previous;
+            }
+        });
+    }
+
+    [Fact]
+    public void NewTweenCreatedDuringCallbackStartsOnNextFrame()
+    {
+        Sta.Run(() =>
+        {
+            var previous = OpsisMotion.EnabledOverride;
+            var trigger = new Tween();
+            var added = new Tween();
+            try
+            {
+                OpsisMotion.EnabledOverride = true;
+                trigger.To(1, 100);
+                trigger.Changed = () => added.To(1, 100);
+                OpsisMotion.Step(10);
+                Assert.True(added.Running);
+                Assert.Equal(0f, added.Value);
+                OpsisMotion.Step(10);
+                Assert.Equal(Tween.Ease(0.1f), added.Value);
+            }
+            finally
+            {
+                trigger.Stop(); added.Stop();
+                OpsisMotion.EnabledOverride = previous;
+            }
+        });
+    }
 }
