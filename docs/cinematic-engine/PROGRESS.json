@@ -3,11 +3,11 @@
   "scope": "Cinematic Engine only, not whole Opsis.UI or OPSIS Desktop",
   "method": "15 equal-weight workstreams, 5 binary milestone slots each; counts implemented milestones and verified existing deliverables; pending implementation verification explicitly marked. Planning metric, not measured effort or blanket certification.",
   "sourceRevision": "575315ac9598458075a88b76e0a3a993e1b70580",
-  "previousCompleted": 54,
-  "implemented": 55,
+  "previousCompleted": 56,
+  "implemented": 57,
   "total": 75,
-  "percent": 73.33,
-  "previousPercent": 72,
+  "percent": 76,
+  "previousPercent": 74.67,
   "workstreams": [
     {
       "id": "CE00",
@@ -215,13 +215,13 @@
     {
       "id": "CE07",
       "name": "AI super-resolution",
-      "done": 3,
+      "done": 4,
       "total": 5,
-      "percent": 60,
+      "percent": 80,
       "milestones": [
         {
           "name": "reviewed model",
-          "status": "open"
+          "status": "reviewed-exact-official-realesr-animevideov3-NCNN-x2-x3-x4-model-source-and-associated-MIT-BSD3-notices; cross-platform-archive-payload-equality-verified; runtime-and-distribution-rights-separate"
         },
         {
           "name": "offline adapter",
@@ -233,7 +233,7 @@
         },
         {
           "name": "inference tests",
-          "status": "implemented-verified-actual-original-bounded-CPU-neural-SR2-prototype-inference; Real-ESRGAN and full-resolution physical quality remain open"
+          "status": "implemented-verified-actual-original-bounded-CPU-neural-SR2-prototype-and-official-source-built-Real-ESRGAN-AnimeVideo-v3-software-Vulkan-inference-x2-x3-x4-including-FHD; native-reference-quality-regressed-in-four-mechanical-cases; physical-quality-open"
         },
         {
           "name": "physical quality certification",
@@ -244,13 +244,13 @@
     {
       "id": "CE08",
       "name": "AI interpolation",
-      "done": 3,
+      "done": 4,
       "total": 5,
-      "percent": 60,
+      "percent": 80,
       "milestones": [
         {
           "name": "reviewed model",
-          "status": "open"
+          "status": "reviewed-exact-upstream-rife-v4.6-model-bytes-and-MIT-model-specific-license; runtime-bundle-inference-and-physical-quality-separate"
         },
         {
           "name": "offline adapter",
@@ -262,7 +262,7 @@
         },
         {
           "name": "inference tests",
-          "status": "implemented-verified-actual-original-CPU-symmetric-motion-gated-midpoint-inference; same-scene holdout and sampled 4K export; RIFE and physical quality remain open"
+          "status": "implemented-verified-actual-CPU-midpoints-and-full-source-built-RIFE-4.6-30-second-900-midpoint-sequence-with-native-preflight-and-independent-temporal-PASS; diagnostic-640x360; physical-quality-open"
         },
         {
           "name": "physical quality certification",
@@ -5680,5 +5680,736 @@
     "newCertificationCredit": 0,
     "sourceClosure": false,
     "remaining": "No new authored skeletal assets, root extraction/foot IK, physical cloth/vegetation dynamics, local point-light/GI, native CPU/GPU parity certification, full 3D fluid/rigid coupling, residual glTF semantics, production assets or installer closure."
+  },
+  "r5_rife_source_review": {
+    "date": "2026-12-22",
+    "sourceHead": "f1fd07b33f4d4b0c98963810bd6aa7288087b37d",
+    "closedMilestone": "CE08 reviewed model (model-only source and license review)",
+    "actualSourceBytesRead": true,
+    "sourceMethod": "GitHub connector base64 retrieval of all six exact files; decoded actual bytes and computed SHA256 (known abc self-test); repository Git object IDs and byte lengths cross-checked; model-specific MIT license text and v4.6 mapping inspected.",
+    "modelBytes": 10630852,
+    "pinManifest": "tools/cinematic-engine/rife-v46-source-review.json",
+    "upstreamModelRevision": "a7532fc3f9f8f008cd6eecd6f2ffe2a9698e0cf7",
+    "upstreamLicenseRevision": "f6b5132517695127bdb5d5a8c3727e719f0fda22",
+    "modelSourcePersistedAsPinnedManifest": true,
+    "directBinaryVendoring": false,
+    "localAcquisitionWorkflowPending": false,
+    "actualRuntimeInference": false,
+    "physicalQualityCertified": false,
+    "productionEligible": false,
+    "acquisitionCI": {
+      "revision": "65fb9cff89754f9824ee0a00d9f323cf53be1062",
+      "runId": 50989689014,
+      "jobId": 157417027493,
+      "conclusion": "success",
+      "testsPassed": 3,
+      "testsTotal": 3,
+      "exactFilesVerified": 6,
+      "offlineReportMatchesAcquisition": true,
+      "graphLayers": 215,
+      "graphBlobs": 276,
+      "artifactId": 17518511772,
+      "artifactBytes": 9885915,
+      "artifactSHA256": "a146675d2290ae141cd9adc29353633917c34b1a2d9a62ad4d6658601eb05941",
+      "independentDownloadedZipFileSHA256Checks": 6
+    },
+    "modelSourceAcquiredAndOfflineVerified": true,
+    "modelSourceAvailableAsReviewArtifact": true
+  },
+  "r5_alpine_review": {
+    "sourceHead": "f1fd07b33f4d4b0c98963810bd6aa7288087b37d",
+    "runId": 50986147591,
+    "jobId": 157405507739,
+    "artifactId": 17517341948,
+    "panorama": [
+      8192,
+      4096
+    ],
+    "sourceSHA256": "bb653d6abf959bd0248853f59a146c9719c039307f8379f7a41ae428ac33b80c",
+    "profiles": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "fps": 60,
+        "seconds": 30,
+        "decoded": 1800,
+        "distinct": 1795,
+        "sha256": "2084fa170074625e8fc430609a0a7d7e2d36b311266e7940eebb804eb369e03a",
+        "temporal": "PASS"
+      },
+      {
+        "width": 3840,
+        "height": 2160,
+        "fps": 60,
+        "seconds": 30,
+        "decoded": 1800,
+        "distinct": 1798,
+        "sha256": "bf09732a4881906265edcc9a3e7bd10bf3a9262c7ce20037fd24eadf28714056",
+        "temporal": "PASS"
+      }
+    ],
+    "visualReview": "Nine UHD frames inspected from downloaded actual artifact: photographic valley composition, foreground motion visually subtle at sampled scale; no final artistic approval. Projection not native 4K capture detail.",
+    "packApproved": false,
+    "installerEligible": false,
+    "ownerArtDirectionAccepted": false,
+    "disposition": "technical-only photographic prototype; not accepted as final cinematic wallpaper",
+    "countsTowardFinished24": false
+  },
+  "r5_rife_source_cpu_inference": {
+    "date": "2026-12-22",
+    "revision": "3c1637c9caefba0a0928812233b4906a23af8876",
+    "runId": 50992730234,
+    "jobId": 157426866395,
+    "conclusion": "success",
+    "sourceBuilt": true,
+    "binarySHA256": "0029fb40d636c835827b69317106941963cc98a3ceb622b8dbf118ed781f2bcf",
+    "actualInference": true,
+    "cpuId": -1,
+    "nativeSourceFrames": 12,
+    "interpolatedFrames": 4,
+    "improvedCases": 4,
+    "qualityComparison": "same original MechanicalR2 scene, withheld native 60 FPS reference, 30 FPS endpoints; limited sample scope",
+    "cases": [
+      {
+        "width": 640,
+        "height": 360,
+        "secondsElapsed": 0.566342723000048,
+        "linearMAE": 0.7616261839866638,
+        "rifeMAE": 0.6770370602607727
+      },
+      {
+        "width": 640,
+        "height": 360,
+        "secondsElapsed": 0.5458525120000104,
+        "linearMAE": 0.7481278777122498,
+        "rifeMAE": 0.6662760376930237
+      },
+      {
+        "width": 640,
+        "height": 360,
+        "secondsElapsed": 0.5474530370000252,
+        "linearMAE": 0.7381973266601562,
+        "rifeMAE": 0.6615972518920898
+      },
+      {
+        "width": 1920,
+        "height": 1080,
+        "secondsElapsed": 4.037050262000037,
+        "linearMAE": 0.8948575854301453,
+        "rifeMAE": 0.3312607705593109
+      }
+    ],
+    "artifactId": 17519910929,
+    "artifactBytes": 13900227,
+    "downloadedArchiveSHA256": "3176071902a9ca1851f4727219ca3ac25068d1c8f16673bd01dc808f2f94ef0d",
+    "contactSheetSHA256": "9fcf834b9e20260f7d5fdc087db27dcb3d52dc7275e22976648249d05c098a91",
+    "actualContactSheetInspected": true,
+    "physicalGPUCertified": false,
+    "physicalQualityCertified": false,
+    "installerEligible": false,
+    "newMilestoneCredit": 0
+  },
+  "r5_living_worlds_fhd_additional": {
+    "sourceHead": "f1fd07b33f4d4b0c98963810bd6aa7288087b37d",
+    "runId": 50986147591,
+    "scenes": [
+      {
+        "scene": "rain-on-glass",
+        "jobId": 157405507685,
+        "artifactId": 17519995599,
+        "decodedFrames": 1800,
+        "distinctFrames": 1800,
+        "width": 1920,
+        "height": 1080,
+        "fps": 60,
+        "uniqueSeconds": 30,
+        "mediaSHA256": "262f1ce2292b761b06cd51dcb3670d6e64a3763967750233bc62d31860ec3e02",
+        "fhdTemporal": "PASS",
+        "uhdJob": "cancelled"
+      },
+      {
+        "scene": "winter-snow",
+        "jobId": 157405507636,
+        "artifactId": 17519991000,
+        "decodedFrames": 1800,
+        "distinctFrames": 1800,
+        "width": 1920,
+        "height": 1080,
+        "fps": 60,
+        "uniqueSeconds": 30,
+        "mediaSHA256": "bf51ffcc3e6e5e46f551f36669ce4cbf157854ab13ed56fce3a7eebf63cd38d9",
+        "fhdTemporal": "PASS",
+        "uhdJob": "cancelled"
+      }
+    ],
+    "packApproved": false,
+    "installerEligible": false,
+    "ownerArtDirectionAccepted": false,
+    "disposition": "technical-only photographic prototype; not accepted as final cinematic wallpaper",
+    "countsTowardFinished24": false
+  },
+  "r5_alpine_gust_v2_fhd": {
+    "sourceHead": "476d2ec6ce41e3a84a88b4974359e0494db75aa9",
+    "runId": 50994379077,
+    "jobId": 157432232795,
+    "conclusion": "success",
+    "artifactId": 17520117910,
+    "artifactBytes": 12738049,
+    "archiveSHA256": "1d7dc8472e1e825483a936e5713996f91bc75a66ccfdf8ff7635d6bbe00adfc5",
+    "mediaSHA256": "1bcba0bff0288f4b4287231f935261b0c6a5f98ef7e81239211f7cf1a455afda",
+    "shotSHA256": "784af12b1f76e74d12a4505de49fe9571f8665eb86b3210be59de537eb5422d1",
+    "width": 1920,
+    "height": 1080,
+    "fps": 60,
+    "seconds": 30,
+    "decodedFrames": 1800,
+    "distinctFrames": 1798,
+    "uniqueSeconds": 30,
+    "temporalVerdict": "PASS",
+    "jumpCount": 0,
+    "seamDifference": 0.08333333333333333,
+    "actualShotInspected": true,
+    "visualFinding": "Closer view of mountain ridge and village, foreground motion still subtle at shot-sheet scale. Technical success does not establish final art or interaction.",
+    "approved": false,
+    "installerEligible": false,
+    "ownerArtDirectionAccepted": false,
+    "disposition": "technical-only photographic prototype; not accepted as final cinematic wallpaper",
+    "countsTowardFinished24": false
+  },
+  "r5_review_plan_ci": {
+    "sourceHead": "1d883217d8f32fa5fb3e38eb470260adaa150324",
+    "runId": 50993303736,
+    "mandatoryPerOS": 122,
+    "passedPerOS": 122,
+    "discoveryPerOS": 999,
+    "discoveryPassedPerOS": 995,
+    "skippedPerOS": 4,
+    "hostContract": "success",
+    "conservativeRenderDecisionObserved": true,
+    "skipOnEvidenceOnlyNotYetObserved": true
+  },
+  "r5_owner_living_worlds_art_direction": {
+    "date": "2026-12-22",
+    "ownerStatement": "δεν θελω κανονικα βιντεο απο τοπια",
+    "ordinaryLandscapeVideosAccepted": false,
+    "minorAnimatedPhotoPlatesAccepted": false,
+    "existingPhotoPilots": [
+      "alpine-meadow-v1",
+      "alpine-meadow-gust-v2",
+      "rain-on-glass",
+      "winter-snow"
+    ],
+    "disposition": "technical evidence only; no further automatic photoplate render jobs",
+    "freeSourceUse": "rights-cleared materials, models, HDRIs and rigs as scene components",
+    "requiredDirection": "distinct authored living worlds with independent animated elements and effects; editable source; interactive response where required; preserve existing content and engine",
+    "finishedNewPacks": 0,
+    "newMilestoneCredit": 0
+  },
+  "r5_rife_sequence_recovery": {
+    "originalRun": 50995474953,
+    "originalJob": 157435825015,
+    "artifactId": 17521144761,
+    "artifactBytes": 21638718,
+    "scope": "original CI failed only after sequence publication because Ubuntu 22.04 FFmpeg does not recognize fps_mode",
+    "actualPublishedMediaSHA256": "447c115786e41eb618f89f5416252d4ff410084bebfb1728f21909898c9f7ab6",
+    "nativeSourceFrames": 900,
+    "interpolatedFrames": 900,
+    "outputFrames": 1800,
+    "fps": 60,
+    "width": 640,
+    "height": 360,
+    "durationSeconds": 30,
+    "lastPair": [
+      899,
+      0
+    ],
+    "independentTemporalPending": false,
+    "physicalQualityCertified": false,
+    "installerEligible": false,
+    "recoveryRunId": 51000265424,
+    "recoveryJobId": 157451424760,
+    "recoveryArtifactId": 17522012685,
+    "recoveryReceiptSHA256": "3721e3048895c5c6f9ae1542eea5e900f1e513ec818150726ec549e747b479ae",
+    "decodedFrames": 1800,
+    "temporalVerdict": "FAIL",
+    "failures": [
+      "REPEATED_SEGMENT"
+    ],
+    "actualInference": true,
+    "actualDistinctDecodedFrames": 1800,
+    "repeatKind": "near",
+    "repeatSeconds": 6.033333333333333,
+    "seamDifference": 0.3614351851851852,
+    "jumpCount": 0,
+    "shotSHA256": "aea640c04ccedcd3df70a47a82a55c8a38464a65acc6214a1d391848cd303e91",
+    "downloadedReviewArchiveSHA256": "eeb9e464734f91cf695f2b83623cb06ad0ae25f06ce389cd46b5b7dd3e123278"
+  },
+  "r5_precipitation_regression": {
+    "failedRun": 50996407565,
+    "scope": "exact parity test failed on Windows/Linux, one LSB difference observed in Linux snow case; revert active sparse path to exact prior dense implementation, retain regression tests and helper as experimental only",
+    "localMicrobenchmarkNotCertified": true,
+    "optimizedPathActive": false
+  },
+  "r5_alpine_gust_v2_uhd": {
+    "sourceHead": "476d2ec6ce41e3a84a88b4974359e0494db75aa9",
+    "runId": 50994379077,
+    "jobId": 157432233031,
+    "conclusion": "success",
+    "artifactId": 17520918496,
+    "artifactBytes": 33376737,
+    "mediaSHA256": "ce22383e94933514125a5039a36302391e2db6c4d962a3d1b74f871cd011f0d8",
+    "width": 3840,
+    "height": 2160,
+    "fps": 60,
+    "seconds": 30,
+    "decodedFrames": 1800,
+    "distinctFrames": 1799,
+    "uniqueSeconds": 30,
+    "temporalVerdict": "PASS",
+    "scope": "technical photoplate evidence only; owner explicitly rejected as final wallpaper approach",
+    "approved": false,
+    "installerEligible": false
+  },
+  "r5_esrgan_model_source": {
+    "sourceHead": "92cd9a3cbca42b72920469880869d0561d18b7ea",
+    "runId": 51001110941,
+    "jobId": 157454189598,
+    "conclusion": "success",
+    "testsPassed": 2,
+    "testsTotal": 2,
+    "artifactId": 17521564365,
+    "artifactBytes": 3515529,
+    "downloadedArchiveSHA256": "714d53622beef9e5c28aae89748b256b2852cab2d1234d7ffec6358ff7fd9c27",
+    "independentlyVerifiedFileCount": 11,
+    "modelPairs": 3,
+    "uniqueWeightSHA256": "548a36f9c3f4ab8da56cd3b13badf23968bee207b396dad14d04b830e5f2ab2d",
+    "weightBytesPerScale": 1247368,
+    "sourceLock": "tools/cinematic-engine/realesrgan-source-lock.json",
+    "reviewScope": "actual upstream model source, graph structure, official release provenance and associated notices; internal feasibility review only",
+    "sourceLicenseNotice": "BSD-3-Clause",
+    "ncnnLicenseNotice": "MIT",
+    "crossPlatformIdenticalModelBytes": true,
+    "modelSourceReviewed": true,
+    "actualInference": false,
+    "distributionRightsReviewed": false,
+    "physicalQualityCertified": false,
+    "installerEligible": false,
+    "newOfflineVerifierCIPending": true,
+    "independentLocalGraphVerification": [
+      {
+        "scale": 2,
+        "layers": 41,
+        "blobs": 42,
+        "inputs": [
+          "data"
+        ],
+        "outputs": [
+          "output"
+        ]
+      },
+      {
+        "scale": 3,
+        "layers": 41,
+        "blobs": 42,
+        "inputs": [
+          "data"
+        ],
+        "outputs": [
+          "output"
+        ]
+      },
+      {
+        "scale": 4,
+        "layers": 40,
+        "blobs": 41,
+        "inputs": [
+          "data"
+        ],
+        "outputs": [
+          "output"
+        ]
+      }
+    ],
+    "pinnedReacquisitionCI": {
+      "runId": 51001584378,
+      "jobId": 157455737299,
+      "conclusion": "success"
+    },
+    "offlineVerifierCIPending": false,
+    "offlineVerifierCI": {
+      "runId": 51002005116,
+      "jobId": 157457100866,
+      "artifactId": 17522632832,
+      "exactFilesVerified": 11,
+      "conclusion": "success"
+    }
+  },
+  "r5_esrgan_actual_inference": {
+    "sourceHead": "0b9141e196fe3ba0ea575fa07c3d8b70016715b2",
+    "runId": 51004085424,
+    "jobId": 157463935476,
+    "conclusion": "success",
+    "actualInference": true,
+    "device": "Mesa llvmpipe LLVM 15.0.7 CPU-backed Vulkan",
+    "deviceIndex": 0,
+    "sourceBuilt": true,
+    "binarySHA256": "0d0dd18714f11cd6f8f59ece8d739a3454781bc6205f01532f64b2ac98951a31",
+    "cases": [
+      {
+        "scale": 2,
+        "output": [
+          320,
+          180
+        ],
+        "bicubicMAE": 4.6706366539001465,
+        "neuralMAE": 5.36449670791626,
+        "elapsed": 3.923839096999984
+      },
+      {
+        "scale": 3,
+        "output": [
+          480,
+          270
+        ],
+        "bicubicMAE": 5.59375524520874,
+        "neuralMAE": 5.961370944976807,
+        "elapsed": 2.462251282000011
+      },
+      {
+        "scale": 4,
+        "output": [
+          640,
+          360
+        ],
+        "bicubicMAE": 5.984699249267578,
+        "neuralMAE": 6.123324871063232,
+        "elapsed": 2.432861042000013
+      },
+      {
+        "scale": 4,
+        "output": [
+          1920,
+          1080
+        ],
+        "bicubicMAE": 3.728325843811035,
+        "neuralMAE": 4.483559608459473,
+        "elapsed": 17.93383189399998
+      }
+    ],
+    "improvedCases": 0,
+    "actualOutputDigestsVerified": 4,
+    "artifactId": 17524500695,
+    "artifactBytes": 7803764,
+    "archiveSHA256": "387e026b95ce01cc5bcc1e04547727b69910267ff5975af22bb74ed6559f7fe1",
+    "contactSheetSHA256": "4afe86f3d0b68752992cb737baa1ed5f5798d07e798828f8462f54882d07f196",
+    "contactSheetInspected": true,
+    "visualFinding": "Anime model suppresses native brushed-metal texture and introduces colored fine-edge artifacts in these mechanical samples; native reference preferred, no default promotion.",
+    "physicalGPUCertified": false,
+    "physicalQualityCertified": false,
+    "distributionRightsReviewed": false,
+    "approved": false,
+    "installerEligible": false,
+    "newMilestoneCredit": 0
+  },
+  "r5_rain_glass_lenses": {
+    "sourceHead": "7cf78995094b1744dde1df64899f505eb0338776",
+    "actualLocalFHDFrameSamples": 5,
+    "exactEndpoint": true,
+    "maskAnchorsExact": true,
+    "originalProceduralArtwork": true,
+    "photographicInput": false,
+    "evidence": "docs/cinematic-engine/rain-glass-lenses-evidence.json",
+    "fullRenderRunId": 51005826901,
+    "fullRenderStatus": "FHD-and-UHD-technical-PASS; interactive-and-art-acceptance-open",
+    "interactiveHostCertified": false,
+    "approved": false,
+    "installerEligible": false,
+    "uhd": {
+      "runId": 51005826901,
+      "jobId": 157469703984,
+      "artifactId": 17525566738,
+      "artifactBytes": 14906191,
+      "mediaSHA256": "ad8a3f510007223eba7b48284430ec9db36cb9154c1645fb3e009672497f7cdd",
+      "width": 3840,
+      "height": 2160,
+      "fps": 60,
+      "seconds": 30,
+      "decodedFrames": 1800,
+      "distinctFrames": 1800,
+      "technicalVerdict": "PASS",
+      "focusedTests": 6,
+      "approved": false,
+      "installerEligible": false,
+      "archiveSHA256": "c0975e0bf2b51ea0a9067d6c757366b57377e5c87e855d7158abdbf28fd479be",
+      "actualShotInspected": true
+    },
+    "interactiveCandidate": {
+      "scope": "local package using existing v1 host contract, exact authored 4K light field and poster, independent live WebGL2 lens quads; no video playback",
+      "hostSourceCommit": "2ffc5c41b5030aae08e0586611a85b4d627d0edd",
+      "sourceBlob": "77e2a4eea398eec48de458ac4b315f9365b6c8b2",
+      "pointerBlob": "b7295dd3ddd50643f9e2ab392b9d820b67de8b8e",
+      "localPackageSHA256": "b189165db551bf4051bdc2a34e690d26e3af1643c5f91a4dd36328b9fa13f04a",
+      "localPackageBytes": 1402352,
+      "localNodeSyntax": "PASS",
+      "localBrowser": "BLOCKED by administrator policy for localhost and file URLs",
+      "nativeWebView2": "actual synthetic parent v1 WebView2 software-rendered PASS on Windows 2022 and 2025; installed desktop separate",
+      "physicalGPUCertified": false,
+      "approved": false,
+      "installerEligible": false,
+      "originalLocalPackageFileHashesVerified": 8,
+      "correctedSourceBlob": "2e805f8d4df33cf965ca0c195d285715eeab0ffb",
+      "webviewEvidence": {
+        "sourceHead": "aee8ed8c074689f6901f13616043bdd99a4f2645",
+        "runId": 51011713183,
+        "conclusion": "success",
+        "scope": "WebView2 software GPU with synthetic parent messages; actual captured pixels independently recomputed",
+        "windows2022": {
+          "jobId": 157497730318,
+          "artifactId": 17529002287,
+          "archiveSHA256": "a8ca2db2fdac29e9f5380fff3cdc3ece9232e57eeea0493f1ba5d0323e05a9ad",
+          "leftVsNeutral": 2601,
+          "rightVsNeutral": 1841,
+          "leftVsRight": 4442,
+          "timeVsNeutral": 56832,
+          "centerVsNeutral": 0,
+          "disabledVsNeutral": 0,
+          "loopVsNeutral": 0
+        },
+        "windows2025": {
+          "jobId": 157497730366,
+          "artifactId": 17527528221,
+          "archiveSHA256": "dd0fe9b78675f8bed0d8905dce6baf0e824f04287c133b158153b348330b625e",
+          "leftVsNeutral": 2719,
+          "rightVsNeutral": 1894,
+          "leftVsRight": 4611,
+          "timeVsNeutral": 56830,
+          "centerVsNeutral": 0,
+          "disabledVsNeutral": 0,
+          "loopVsNeutral": 0
+        },
+        "reducedMotion": true,
+        "restored": true,
+        "subscriptions": true,
+        "stopped": true,
+        "physicalGPUCertified": false,
+        "installedDesktopCertified": false
+      },
+      "packageOwnerRoundtrip": {
+        "sourceHead": "fadb5d84cbf7f46231c2b3cb41750d48b5c63dc3",
+        "hostSource": "62c07a03e22d534422be92674ee3e7bd2ab58f05",
+        "runId": 51013304191,
+        "jobId": 157494763616,
+        "artifactId": 17528960600,
+        "archiveSHA256": "1aca1bb53d4daa8e27068c11f298d7baef57928e88bb09fdc2cbaf0d4d46eb16",
+        "sourceSHA256": "76ed836d429629cd54cd21df91e8d1bed6462fba315911ff12c795260c3d4935",
+        "checksPassed": 12,
+        "filesVerified": 9,
+        "conclusion": "success",
+        "liveInstallerCertified": false
+      },
+      "intermediateCompileRegression": {
+        "runId": 51013304093,
+        "jobId": 157501189885,
+        "conclusion": "failure",
+        "cause": "nested second Program compiled by GlassSmoke project",
+        "fixSource": "52eb25f0762b57c7acd34713cbd2f0de4bbe0b1c",
+        "correctedRun": 51013990193,
+        "status": "corrected run 51013990193 both Windows WebView jobs success"
+      }
+    },
+    "fhd": {
+      "runId": 51005826901,
+      "jobId": 157469704535,
+      "artifactId": 17527771033,
+      "artifactBytes": 6199606,
+      "archiveSHA256": "ad645a2cd7bc7ce8810b9d357e0a4a6cda0c6286c95ba44847393796889c6b40",
+      "mediaSHA256": "9f74763f0ca36c321a4d41ea76aea0c95a62d26f5a7614708944a8968333e10c",
+      "contactSheetSHA256": "585d0ae1ddea5a6eef6b09e86b5f107a9551d7ca19b88f9542c85a569cab7318",
+      "width": 1920,
+      "height": 1080,
+      "fps": 60,
+      "seconds": 30,
+      "decodedFrames": 1800,
+      "distinctFrames": 1800,
+      "technicalVerdict": "PASS",
+      "focusedTests": 6,
+      "approved": false,
+      "installerEligible": false
+    }
+  },
+  "r5_rife_rain_glass_full_sequence": {
+    "sourceHead": "1740442ebc5bd6333fee029e5ab7cadc7a849dfa",
+    "runId": 51006392740,
+    "jobId": 157471565893,
+    "conclusion": "success",
+    "actualInference": true,
+    "device": "hosted Linux CPU",
+    "width": 640,
+    "height": 360,
+    "durationSeconds": 30,
+    "fps": 60,
+    "nativeInputFrames": 900,
+    "interpolatedFrames": 900,
+    "decodedFrames": 1800,
+    "nativeBaselineSHA256": "cc381d90808a73c0446d8eb35ffabe780ead7c1c349a1297100f3a15e19522a5",
+    "nativeBaselineTemporalVerdict": "PASS",
+    "temporalVerdict": "PASS",
+    "temporalFailures": [],
+    "lastPair": [
+      899,
+      0
+    ],
+    "elapsedSeconds": 788.981329695,
+    "mediaSHA256": "c7baa4d3080d14c2a255f42d7ecbc8dfe8807511bf45e8d42c530429884f4af1",
+    "provenanceReceiptSHA256": "92efbe30f3ccfe34a1c3f8e2fe4bf91503f143f1a92fb4b42ff9a1b8a466b3ba",
+    "artifactId": 17525732759,
+    "artifactBytes": 16323612,
+    "archiveSHA256": "948432cc9ae64755b85e190256510cf3d2b3a9728f3aa8c9a21c1735f3c0fd8f",
+    "shotSHA256": "73ecade48e3c2a0384e58f2356aace1f1475672230defbc1d44e8f0aae55b082",
+    "shotInspected": true,
+    "qualitySampleScope": "decoded VP9 RIFE vs unencoded linear baseline; not codec-matched",
+    "meanDecodedRifeMAE": 1.3967236240704854,
+    "meanUnencodedLinearMAE": 0.14635074386994043,
+    "physicalGPUCertified": false,
+    "physicalQualityCertified": false,
+    "approved": false,
+    "installerEligible": false,
+    "newMilestoneCredit": 0,
+    "codecMatchedReview": {
+      "sourceHead": "8a49169fc0f05bb049fa2a73547ce2cf08ec6357",
+      "runId": 51017542406,
+      "jobId": 157509036589,
+      "conclusion": "success",
+      "artifactId": 17531380073,
+      "artifactBytes": 3004982,
+      "archiveSHA256": "16dce4ba4b9b5544ee444be6d88246248edf425bb0f315d8e327c0505e2c1802",
+      "reportSHA256": "b3178b50af8c717ff76b4c27c8e0234badaba557b9211232e8f32f193401d945",
+      "comparisonSHA256": "cd837b20351b27d849f60b0a16101ace3510fff7f6fe17a5e4af346f7b16e575",
+      "actualShotInspected": true,
+      "sourcePNGHashesVerified": 900,
+      "stagedNativePNGHashesVerified": 900,
+      "sampleCount": 30,
+      "codec": "VP9 yuv420p CRF23 60fps threads2",
+      "meanRifeVsUnencodedNativeMAE": 1.3967236240704854,
+      "meanLinearVsUnencodedNativeMAE": 1.4363015015920004,
+      "meanNativeCodecMAE": 1.3828700304031372,
+      "meanRifeVsDecodedNativeMAE": 0.3030271994570891,
+      "meanLinearVsDecodedNativeMAE": 0.3601040209333102,
+      "rifeBetterThanLinearSamples": 30,
+      "allThreeTemporalVerdicts": "PASS",
+      "decodedFramesEach": 1800,
+      "linearMediaSHA256": "e78fd5cde855e1a21895deee4b5830589b1784ae20d8dfb87f59bdac1fe81aaa",
+      "nativeMediaSHA256": "4220089a6418450a3593552a1776a635dfd8207ff095a8b7ebdb55992a66b933",
+      "scope": "hosted CPU, exact prior artifact, matched encoding settings; encoder binary equality not separately established; Rain Glass only",
+      "newInferencePerformed": false,
+      "physicalQualityCertified": false,
+      "physicalGPUCertified": false,
+      "newMilestoneCredit": 0
+    }
+  },
+  "r5_host_core_installer_reference": {
+    "hostSource": "62c07a03e22d534422be92674ee3e7bd2ab58f05",
+    "runId": 51009073217,
+    "jobId": 157480493400,
+    "artifactId": 17525868999,
+    "archiveSHA256": "b6ab78233a39e38556f5d896181f644c1aa3d6b39c0c7ac28c9b0835af336747",
+    "previousVersion": "3.0.0.3600",
+    "candidateVersion": "3.6.0.3800",
+    "candidateSetupSHA256": "dd244d6abd0bc3cc2d48b6399688daebb0c61b54ae2ef15f39cd17120390542b",
+    "rollback": "pass",
+    "killedSetupRecovery": "pass",
+    "restoredFiles": 30,
+    "recoveredFiles": 2,
+    "recoveredNewFilesRemoved": 2,
+    "upgrade": "pass",
+    "settings": "pass",
+    "intro": "pass",
+    "uninstall": "pass",
+    "scope": "actual disposable Windows 2025 core installer, not specific cinematic package live migration or physical Windows acceptance",
+    "newMilestoneCredit": 0
+  },
+  "r5_shoreline_hll": {
+    "scope": "actual local CPU analytic Ritter dry-bed shallow-water benchmark, not experimental or overturning 3D fluid certification",
+    "baselineBlob": "2c73123aa6de2a4ea7c8808f7d87ec7c77453822",
+    "localExactTestedBlobs": {
+      "tools/cinematic-engine/shoreline.py": "f1460f6a625155b258c21f0abbe9fa0b9970f8ab",
+      "tools/cinematic-engine/shoreline_hll.py": "ce8d274f37111fa38d84465ba02f613b62606f4d",
+      "tools/cinematic-engine/review_ritter.py": "29479e1321f1c0c54f1e1358211bc6b9dcce38a1",
+      "tools/cinematic-engine/test_shoreline_hll.py": "798b9ddb1d9b2ac2001052d13fb45734aa4099be"
+    },
+    "reportSHA256": "232cc3e83d8ed8f535c53bc982467da4a5dd161ada61b724115882d61247764c",
+    "tests": {
+      "passed": 5,
+      "total": 5
+    },
+    "cellsX": [
+      64,
+      128,
+      256
+    ],
+    "commonCFLTarget": 0.19,
+    "depthMAEReduction": [
+      0.27916370949935243,
+      0.3384386519952063,
+      0.3715159429705964
+    ],
+    "dischargeMAEReduction": [
+      0.2010159654879402,
+      0.2770353884420568,
+      0.3129661433500963
+    ],
+    "thresholdFrontErrorReduction": [
+      0.6800330747073235,
+      0.46373539995708124,
+      0.45635555933567673
+    ],
+    "maxMassError": 3.552713678800501e-15,
+    "maxEnergyRise": 0,
+    "thresholdFrontRefinementMonotonic": false,
+    "physicalValidation": false,
+    "overturning": false,
+    "optionalBoreIntegrationPendingCI": false,
+    "newMilestoneCredit": 0,
+    "hostedCI": {
+      "sourceHead": "ec7a082ca01202e73bda0499582c3b9e70ec5205",
+      "runId": 51019766244,
+      "testsPassedPerOS": 21,
+      "testsTotalPerOS": 21,
+      "linux": {
+        "jobId": 157516533894,
+        "artifactId": 17530856006,
+        "archiveSHA256": "795455ef6af435e89528814503408cfed674c00ed40e9e03fdf1aedea103c968",
+        "reportSHA256": "232cc3e83d8ed8f535c53bc982467da4a5dd161ada61b724115882d61247764c",
+        "conclusion": "success"
+      },
+      "windows": {
+        "jobId": 157516534744,
+        "artifactId": 17530886418,
+        "archiveSHA256": "a995d5c9005169fadbdbcb4278eeb4de558f56ea7adb9b89b239337543227eb9",
+        "reportSHA256": "4d5bba486f740d55390a69a96555ee6844cd8820bd34f00506cc85534979f0e5",
+        "conclusion": "success"
+      },
+      "scope": "exact artifact report independently checked; Linux report byte-identical to local; Windows numerical results agree to floating-point tolerance"
+    }
+  },
+  "r5_native_liquid_surface_audit": {
+    "scope": "synthetic mesh unit fixtures and optional native baked-mesh integration, actual bake pending",
+    "localExactTestedBlobs": {
+      "tools/cinematic-engine/liquid_surface_audit.py": "66abb43c1a7b567a2df3fcd4d8a7c51f3a674cdf",
+      "tools/cinematic-engine/test_liquid_surface_audit.py": "e49d3fdb1d524ef30b255d0f5c376965ffbd7731"
+    },
+    "localTestsPassed": 5,
+    "localTestsTotal": 5,
+    "fixtureReportSHA256": "7ae7b8d2e621b58ef9205ada8352e97e5a344485c92f69e59c4c4dac928e7930",
+    "cubeVolume": 0.9999999999999999,
+    "stackedCubesMultiIntervalRays": 225,
+    "stackedCubesSameComponentMultiIntervalRays": 0,
+    "connectedTorusMultiIntervalRays": 138,
+    "connectedTorusVolume": 2.8784258397072615,
+    "nativeBakePending": true,
+    "physicalValidation": false,
+    "overturningCertified": false,
+    "newMilestoneCredit": 0,
+    "nativeBakeRunId": 51020947995
   }
 }

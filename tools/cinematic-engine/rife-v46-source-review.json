@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "kind": "rife",
+  "model": "rife-v4.6",
+  "scope": "reviewed-model-source-only; no executable, inference, or installer admission",
+  "modelLicense": "MIT",
+  "adapterRepositoryLicense": "MIT",
+  "licenseEvidence": "Original Practical-RIFE README at f6b5132 explicitly identifies v4.6 and states the linked trained models use MIT. NCNN README at a7532fc identifies converted rife-v4.6 as upstream 4.6; MIT repository license. Preserve both notices. Model-source review does not certify third-party runtime binary or release archive.",
+  "sourceBytesObserved": true,
+  "reviewDate": "2026-12-22",
+  "files": [
+    {
+      "repository": "nihui/rife-ncnn-vulkan",
+      "revision": "a7532fc3f9f8f008cd6eecd6f2ffe2a9698e0cf7",
+      "path": "models/rife-v4.6/flownet.bin",
+      "name": "flownet.bin",
+      "gitBlob": "70de38ecc5b6f1b63afa56108bf76911f04ce630",
+      "bytes": 10614320,
+      "sha256": "f334ed2260149ce0188a6dcf049844e8b0cdd912e01cbcfb63553157d2508958"
+    },
+    {
+      "repository": "nihui/rife-ncnn-vulkan",
+      "revision": "a7532fc3f9f8f008cd6eecd6f2ffe2a9698e0cf7",
+      "path": "models/rife-v4.6/flownet.param",
+      "name": "flownet.param",
+      "gitBlob": "3cb69d4ae09b085a2b5b51eb3c2e93745f805644",
+      "bytes": 16532,
+      "sha256": "724569596bcd1e7b9fa50455c604777ebed99746d2ef40aa86e31b5725f1053c"
+    },
+    {
+      "repository": "nihui/rife-ncnn-vulkan",
+      "revision": "a7532fc3f9f8f008cd6eecd6f2ffe2a9698e0cf7",
+      "path": "LICENSE",
+      "name": "NCNN-LICENSE.txt",
+      "gitBlob": "21c2dd16c4decc83f0d7ac81dd99cc8b58275c61",
+      "bytes": 1072,
+      "sha256": "a73beab18143600af0b10c6050a953ec233775ce31c2bf3373a794db535329fd"
+    },
+    {
+      "repository": "nihui/rife-ncnn-vulkan",
+      "revision": "a7532fc3f9f8f008cd6eecd6f2ffe2a9698e0cf7",
+      "path": "README.md",
+      "name": "NCNN-UPSTREAM-README.md",
+      "gitBlob": "121697c2f22a97fa26e5baea01206f8a88d39af2",
+      "bytes": 6097,
+      "sha256": "41c0b4aca03751978d7bdd04b8a274e73e772b60e71519d685be9242c6fa934a"
+    },
+    {
+      "repository": "hzwer/Practical-RIFE",
+      "revision": "f6b5132517695127bdb5d5a8c3727e719f0fda22",
+      "path": "LICENSE",
+      "name": "MODEL-LICENSE.txt",
+      "gitBlob": "d6c5c55f0fb8dd177b19e59993cf7da4ef010931",
+      "bytes": 1062,
+      "sha256": "7932fb49341512b959b1744a6d9cbb39e5a1ec89da438a34d0454d5d8df9fecd"
+    },
+    {
+      "repository": "hzwer/Practical-RIFE",
+      "revision": "f6b5132517695127bdb5d5a8c3727e719f0fda22",
+      "path": "README.md",
+      "name": "MODEL-UPSTREAM-README.md",
+      "gitBlob": "3693dd73ca24b92e51b43444cd937e89edbd9392",
+      "bytes": 5841,
+      "sha256": "436b94a67e75ae79df43a77f779040d6f6e0f37a9b2557ccc2cfc75ae99d2a36"
+    }
+  ],
+  "actualInference": false,
+  "physicalQualityCertified": false,
+  "installerEligible": false,
+  "approved": false
+}

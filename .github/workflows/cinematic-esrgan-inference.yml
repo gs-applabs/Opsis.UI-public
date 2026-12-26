@@ -1,0 +1,70 @@
+name: Cinematic actual Real-ESRGAN software Vulkan review
+on:
+  push:
+    branches: [chatgpt/cinematic-code-first-r135]
+    paths:
+      - 'tools/cinematic-engine/verify_esrgan_source.py'
+      - '.github/workflows/cinematic-esrgan-inference.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  source-build-and-inference:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    env:
+      OPSIS_ESRGAN_SOFTWARE_REVIEW: '1'
+      VK_ICD_FILENAMES: /usr/share/vulkan/icd.d/lvp_icd.x86_64.json
+      LP_NUM_THREADS: '2'
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: xinntao/Real-ESRGAN-ncnn-vulkan
+          ref: 37026f49824c5cf84062e7c6a5dd71445dcf610f
+          path: upstream-esrgan
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install build dependencies and Mesa software Vulkan
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build g++ libvulkan-dev vulkan-tools mesa-vulkan-drivers glslang-tools
+          python -m pip install numpy==2.2.6 opencv-python-headless==4.12.0.88 pillow==13.0.0 scipy==1.18.1
+      - name: Verify exact source and software device before compilation
+        working-directory: tools/cinematic-engine
+        run: python -c "from verify_esrgan_source import check_checkout,software_device;print(check_checkout('../../upstream-esrgan'));print(software_device())"
+      - name: Compile official pinned sources
+        run: |
+          mkdir -p esrgan-build-evidence
+          cmake -S upstream-esrgan/src -B "$RUNNER_TEMP/esrgan-build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DNCNN_BUILD_PYTHON=OFF -DNCNN_BUILD_TESTS=OFF -DNCNN_BUILD_TOOLS=OFF -DNCNN_BUILD_EXAMPLES=OFF 2>&1 | tee esrgan-build-evidence/configure.log
+          cmake --build "$RUNNER_TEMP/esrgan-build" --target realesrgan-ncnn-vulkan --parallel 2 2>&1 | tee esrgan-build-evidence/build.log
+          test -x "$RUNNER_TEMP/esrgan-build/realesrgan-ncnn-vulkan"
+          sha256sum "$RUNNER_TEMP/esrgan-build/realesrgan-ncnn-vulkan" > esrgan-build-evidence/binary.sha256
+          git -C upstream-esrgan submodule status --recursive > esrgan-build-evidence/submodules.txt
+          ldd "$RUNNER_TEMP/esrgan-build/realesrgan-ncnn-vulkan" > esrgan-build-evidence/linkage.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: realesr-animevideov3-source-review-only
+          run-id: 51001110941
+          github-token: ${{ github.token }}
+          path: model-cache
+      - name: Actual model inference with existing adapter
+        working-directory: tools/cinematic-engine
+        run: python verify_esrgan_source.py --source ../../upstream-esrgan --exe "$RUNNER_TEMP/esrgan-build/realesrgan-ncnn-vulkan" --model ../../model-cache --out ../../esrgan-inference-review
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: realesr-animevideov3-actual-inference-review-only
+          path: |
+            esrgan-build-evidence/
+            esrgan-inference-review/
+          if-no-files-found: warn
+          retention-days: 30

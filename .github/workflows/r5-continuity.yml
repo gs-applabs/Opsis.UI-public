@@ -1,0 +1,12 @@
+name: R5 cumulative continuity
+on:
+  push:
+    branches: ['chatgpt/cinematic-code-first-r135']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  continuity:
+    uses: gs-applabs/gs-applabs/.github/workflows/r5-continuity-reusable.yml@c29935ac59491fa303cf9ad36843440a22bdcaed
+    with:
+      journal: CHANGELOG.md

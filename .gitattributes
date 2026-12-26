@@ -7,6 +7,7 @@
 /tools/cinematic-engine/qa-r133/workers.py -text
 /tools/cinematic-engine/qa-r133/ai_worker.py -text
 /tools/cinematic-engine/plate.py -text
+/tools/cinematic-engine/rain_glass.py -text
 /tools/cinematic-engine/motion_fields.py -text
 /tools/cinematic-engine/motion_layer.py -text
 /tools/cinematic-engine/vulkan_composite.py -text
@@ -23,6 +24,7 @@
 /tools/cinematic-engine/qa-r133/wsl_prepare.py -text
 /tools/cinematic-engine/qa-r133/qa_policy.py -text
 /tools/cinematic-engine/qa-r133/preflight.py -text
+/tools/cinematic-engine/qa-r133/bundle_preflight.py -text
 /tools/cinematic-engine/temporal_verify.py -text
 /tools/cinematic-engine/resource_guard.py -text
 

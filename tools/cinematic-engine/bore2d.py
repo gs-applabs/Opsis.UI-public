@@ -44,11 +44,12 @@ def energy(q, dx, dz, g):
 
 class Bore2D:
     def __init__(self,width=12.,length=8.,duration=4.,cells_x=96,cells_z=64,frames=48,
-                 left_depth=1.,right_depth=.25,gravity=9.81,playback='pingpong',foam_gain=1.,initial='radial',bed_height=0.,shoreline=False):
+                 left_depth=1.,right_depth=.25,gravity=9.81,playback='pingpong',foam_gain=1.,initial='radial',bed_height=0.,shoreline=False,shoreline_flux='rusanov'):
         if (any(type(v) is not int for v in (cells_x,cells_z,frames)) or
             not 16<=cells_x<=256 or not 16<=cells_z<=256 or not 8<=frames<=240 or cells_x*cells_z*frames>1000000):
             raise ValueError('invalid 2D cache budget')
         if type(shoreline) is not bool:raise ValueError('invalid shoreline option')
+        if shoreline_flux not in ('rusanov','hll') or (shoreline_flux!='rusanov' and not shoreline):raise ValueError('invalid shoreline flux option')
         if (not np.isfinite([width,length,duration,left_depth,right_depth,gravity,foam_gain,bed_height]).all() or
             not 1<=width<=100 or not 1<=length<=100 or not .1<=duration<=30 or
             not .01<=right_depth<left_depth<=5 or not 1<=gravity<=20 or not 0<=foam_gain<=10 or
@@ -61,14 +62,14 @@ class Bore2D:
         q=np.zeros((cells_z,cells_x,3));q[...,0]=np.where(high,left_depth,right_depth)
         self.rest=float(q[...,0].mean());self.bed_height=bed_height
         self.bed=bed_height*.5*(1+np.cos(2*np.pi*x/width)*np.cos(2*np.pi*z/length))
-        self.shoreline=shoreline
+        self.shoreline=shoreline;self.shoreline_flux=shoreline_flux
         q[...,0]-=self.bed
         if shoreline:q[...,0]=np.maximum(q[...,0],0)
         initial_total=q.sum(axis=(0,1))*self.dx*self.dz
         get_speeds=speeds
         if shoreline:
             from shoreline import advance_shoreline,wet_energy,wet_speeds
-            step=lambda q,dt:advance_shoreline(q,self.bed,self.dx,self.dz,dt,gravity)
+            step=lambda q,dt:advance_shoreline(q,self.bed,self.dx,self.dz,dt,gravity,flux_scheme=shoreline_flux)
             measure=lambda q:wet_energy(q,self.bed,self.dx,self.dz,gravity)
             get_speeds=wet_speeds
         elif bed_height:
@@ -83,7 +84,7 @@ class Bore2D:
         states=[q.copy()];now=0.;steps=0;max_error=0.;last_energy=self.initial_energy
         for target in self.times[1:]:
             while now<target-1e-12:
-                sx,sz=get_speeds(q,gravity);rate=sx.max()/self.dx+sz.max()/self.dz;dt=min(target-now,.35/rate) if rate else target-now
+                sx,sz=get_speeds(q,gravity);rate=sx.max()/self.dx+sz.max()/self.dz;dt=min(target-now,(.19 if shoreline_flux=='hll' else .35)/rate) if rate else target-now
                 q=step(q,dt);now+=dt;steps+=1
                 if steps>8000:raise ValueError('2D integration step budget exceeded')
             total=q.sum(axis=(0,1))*self.dx*self.dz
@@ -160,6 +161,6 @@ class Bore2D:
         return vertices,faces,normals
 
     def report(self):
-        return {'solver':'2D periodic wet/dry hydrostatic Rusanov' if self.shoreline else '2D periodic fully-wet Rusanov','steps':self.steps,'conservationError':self.conservation_error,
+        return {'solver':('2D periodic wet/dry hydrostatic '+('HLL' if self.shoreline_flux=='hll' else 'Rusanov')) if self.shoreline else '2D periodic fully-wet Rusanov','steps':self.steps,'conservationError':self.conservation_error,
                 'initialEnergy':self.initial_energy,'finalEnergy':self.final_energy,'playback':self.playback,
-                'bedHeight':self.bed_height,'shoreline':self.shoreline,'conservationScope':'mass only over variable bed or wet/dry' if self.bed_height or self.shoreline else 'mass and momentum','physicalValidation':False,'overturning':False}
+                'bedHeight':self.bed_height,'shoreline':self.shoreline,'shorelineFlux':self.shoreline_flux,'conservationScope':'mass only over variable bed or wet/dry' if self.bed_height or self.shoreline else 'mass and momentum','physicalValidation':False,'overturning':False}

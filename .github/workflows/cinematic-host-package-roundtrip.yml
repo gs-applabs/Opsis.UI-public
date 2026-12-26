@@ -1,0 +1,46 @@
+name: Cinematic actual OPSIS local wallpaper package roundtrip
+on:
+  push:
+    branches: [chatgpt/cinematic-code-first-r135]
+    paths:
+      - 'tools/cinematic-engine/interactive-rain-glass/qa/package/**'
+      - '.github/workflows/cinematic-host-package-roundtrip.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  owner-roundtrip:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: gs-applabs/Opsis
+          ref: 62c07a03e22d534422be92674ee3e7bd2ab58f05
+          path: pinned-host
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+      - uses: actions/download-artifact@v4
+        with:
+          name: rain-glass-interactive-review-only
+          run-id: 51010232968
+          github-token: ${{ github.token }}
+      - name: Verify the exact host source and use the real compiled package owner
+        shell: pwsh
+        run: |
+          if ((git -C pinned-host rev-parse HEAD).Trim() -ne '62c07a03e22d534422be92674ee3e7bd2ab58f05') { throw 'Wrong OPSIS host source' }
+          dotnet run --project tools/cinematic-engine/interactive-rain-glass/qa/package/PackageSmoke.csproj -c Release -p:HostRoot="$env:GITHUB_WORKSPACE/pinned-host" -- RainGlass-REVIEW.zip package-evidence
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: actual-opsis-package-roundtrip-evidence
+          path: package-evidence/package-roundtrip.json
+          if-no-files-found: warn
+          retention-days: 30

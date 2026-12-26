@@ -1,0 +1,45 @@
+name: Cinematic codec-matched RIFE quality review
+on:
+  push:
+    branches: [chatgpt/cinematic-code-first-r135]
+    paths:
+      - 'tools/cinematic-engine/review_rife_codec_quality.py'
+      - '.github/workflows/cinematic-rife-codec-quality.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    env:
+      OPSIS_CPU_ONLY: '1'
+      OPENBLAS_NUM_THREADS: '2'
+      OMP_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: python -m pip install numpy==2.2.6 opencv-python-headless==4.12.0.88 pillow==13.0.0 scipy==1.18.1 trimesh
+      - uses: actions/download-artifact@v4
+        with:
+          name: rife-v4.6-source-built-cpu-review-only
+          run-id: 51006392740
+          github-token: ${{ github.token }}
+          path: prior
+      - name: Compare exact previous AI artifact with two codec-matched references
+        working-directory: tools/cinematic-engine
+        run: |
+          python review_rife_codec_quality.py --root ../../prior --out ../../codec-quality
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rife-rain-glass-codec-quality-review
+          path: codec-quality/
+          if-no-files-found: warn
+          retention-days: 30

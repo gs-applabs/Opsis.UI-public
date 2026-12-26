@@ -19,6 +19,10 @@ if a.recipe:
  with inputs as (recipe,source_receipt):
   from plate import PlateScene
   scene=PlateScene(recipe,a.width,a.height,a.duration);path=a.output/f'OPSIS-Cinematic-{source_receipt["sceneId"] if source_receipt else a.recipe.stem}.webm'
+  period=None
+  if source_receipt:
+   from production_temporal import require_recipe_period,screen_candidate
+   period=require_recipe_period(scene.spec,a.duration)
   from recipe_publication import staged_recipe
   with staged_recipe(path,a.preview) as staged:
    with scene.render_session():
@@ -32,7 +36,9 @@ if a.recipe:
      if scene.renderer_persistent_device or scene.renderer_reuse_materials:
       report.update({'persistentVulkanDeviceRequested':scene.renderer_persistent_device,'frameMaterialReuseRequested':scene.renderer_reuse_materials,'persistentCacheBudgetMiB':scene.renderer_persistent_cache_mib,'smartAdmissionRequested':scene.renderer_smart_admission,'pipelineReuseRequested':scene.renderer_reuse_pipelines,'approved':False,'installerEligible':False,'manualVisualReviewRequired':True})
    if not a.preview:
-    if source_receipt:report.update(source_receipt)
+    if source_receipt:
+     report.update(source_receipt)
+     report.update(screen_candidate(staged,a.width,a.height,a.fps,a.duration,period))
     write_report(staged.with_suffix('.json'),report)
   if not a.preview:print('verified',path,flush=True)
   raise SystemExit(0)

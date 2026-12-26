@@ -1,0 +1,56 @@
+name: Cinematic original Rain Glass Lenses review
+on:
+  push:
+    branches: [chatgpt/cinematic-code-first-r135]
+    paths:
+      - 'tools/cinematic-engine/rain_glass.py'
+      - 'tools/cinematic-engine/make_rain_glass_source.py'
+      - 'tools/cinematic-engine/test_rain_glass.py'
+      - '.github/workflows/cinematic-rain-glass-review.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  authored-scene:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {profile: fhd, width: 1920, height: 1080}
+          - {profile: uhd, width: 3840, height: 2160}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      OPSIS_CPU_ONLY: '1'
+      OPENBLAS_NUM_THREADS: '2'
+      OMP_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: python -m pip install numpy==2.2.6 opencv-python-headless==4.12.0.88 pillow==13.0.0 scipy==1.18.1 trimesh
+      - name: Existing renderer regression
+        working-directory: tools/cinematic-engine
+        run: python -m unittest -v test_rain_glass test_r143_optical_scene
+      - name: Author and render actual original optical scene
+        working-directory: tools/cinematic-engine
+        run: |
+          mkdir -p glass-review
+          python make_rain_glass_source.py --profile ${{ matrix.profile }} --output glass-review/source
+          python batch.py --recipe glass-review/source/rain-glass-lenses-review.json --output glass-review/video --width ${{ matrix.width }} --height ${{ matrix.height }} --fps 60 --duration 30
+          python temporal_verify.py verify glass-review/video/OPSIS-Cinematic-rain-glass-lenses-review.webm --width ${{ matrix.width }} --height ${{ matrix.height }} --fps 60 --seconds 30 --report glass-review/temporal.json
+      - name: Actual decoded shot review
+        if: ${{ always() && hashFiles('tools/cinematic-engine/glass-review/temporal.json') != '' }}
+        working-directory: tools/cinematic-engine
+        run: python review_contact_sheet.py --media glass-review/video/OPSIS-Cinematic-rain-glass-lenses-review.webm --report glass-review/temporal.json --output glass-review/contact-sheet.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-rain-glass-lenses-${{ matrix.profile }}-review-only
+          path: tools/cinematic-engine/glass-review/
+          if-no-files-found: warn
+          retention-days: 30
