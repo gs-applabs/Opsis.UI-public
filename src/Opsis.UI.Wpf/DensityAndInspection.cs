@@ -36,10 +36,23 @@ public static class ScopeDensity
     {
         ArgumentNullException.ThrowIfNull(owner);
         owner.Dispatcher.VerifyAccess();
+        // Validate all inputs before publishing any resource. Invalid values
+        // must never reach WPF layout dependency properties.
+        Validate(spaceSmall, nameof(spaceSmall), false);
+        Validate(spaceMedium, nameof(spaceMedium), false);
+        Validate(spaceLarge, nameof(spaceLarge), false);
+        Validate(controlHeight, nameof(controlHeight), true);
+        Validate(textScale, nameof(textScale), true);
         owner.Resources["OpsisSpaceS"] = spaceSmall;
         owner.Resources["OpsisSpaceM"] = spaceMedium;
         owner.Resources["OpsisSpaceL"] = spaceLarge;
         owner.Resources["OpsisControlHeight"] = controlHeight;
         owner.Resources["OpsisTextScale"] = textScale;
+    }
+
+    private static void Validate(double value, string name, bool positive)
+    {
+        if (!double.IsFinite(value) || value < 0 || (positive && value == 0))
+            throw new ArgumentOutOfRangeException(name);
     }
 }
