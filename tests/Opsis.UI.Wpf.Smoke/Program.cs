@@ -19,6 +19,7 @@ internal static class Program
         VerifyExtendedControls();
         VerifySelectionTemplates();
         VerifyDensityAndInspection();
+        VerifyPeerlessInspectionRoot();
         VerifyLiveControlDensity();
         VerifyToggleAlignment();
         VisualAudit.Run();
@@ -284,6 +285,38 @@ internal static class Program
         if (button.MinHeight != 60 || textBox.MinHeight != 36 || toggle.MinHeight != 36)
             throw new Exception("Shared density must preserve explicit consumer overrides.");
         Console.WriteLine("Live shared control density: PASS");
+    }
+
+    private static void VerifyPeerlessInspectionRoot()
+    {
+        var root = new StackPanel();
+        var left = new Button { Content = "First" };
+        var right = new Button { Content = "Second", IsEnabled = false };
+        System.Windows.Automation.AutomationProperties.SetName(left, "First action");
+        System.Windows.Automation.AutomationProperties.SetName(right, "Second action");
+        root.Children.Add(new Border { Child = left });
+        root.Children.Add(new Border { Child = new StackPanel { Children = { right } } });
+        var window = new Window
+        {
+            Content = root, Width = 300, Height = 200, ShowInTaskbar = false,
+            Left = -32000, Top = -32000
+        };
+        try
+        {
+            window.Show();
+            window.UpdateLayout();
+            var found = AutomationInspector.Inspect(root);
+            var actions = found.Where(e => e.ControlType == "Button").ToArray();
+            if (actions.Length != 2 || actions[0].Name != "First action" ||
+                actions[1].Name != "Second action" || actions[0].Path == actions[1].Path ||
+                !actions[0].Enabled || actions[1].Enabled)
+                throw new Exception("Peerless view inspection lost, duplicated or reordered native actions.");
+            var direct = AutomationInspector.Inspect(left);
+            if (direct.Count(e => e.Name == "First action") != 1)
+                throw new Exception("Direct peer inspection no longer reports the control exactly once.");
+        }
+        finally { window.Close(); }
+        Console.WriteLine("Peerless view automation inspection: PASS");
     }
 
     private static void VerifyDensityAndInspection()

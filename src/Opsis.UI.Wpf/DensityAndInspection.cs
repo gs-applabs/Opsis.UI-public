@@ -1,5 +1,7 @@
 using System.Windows;
 using System.Windows.Automation.Peers;
+using System.Windows.Media;
+using System.Windows.Media.Media3D;
 
 namespace Opsis.UI.Wpf;
 
@@ -12,18 +14,49 @@ public static class AutomationInspector
     public static IReadOnlyList<InspectedElement> Inspect(UIElement root)
     {
         ArgumentNullException.ThrowIfNull(root);
+        root.Dispatcher.VerifyAccess();
         var found = new List<InspectedElement>();
-        if (UIElementAutomationPeer.CreatePeerForElement(root) is { } peer) Walk(peer, peer.GetClassName(), found);
+        var seen = new HashSet<AutomationPeer>(ReferenceEqualityComparer.Instance);
+        // Layout containers such as Border and StackPanel may have no peer.
+        // Discover the first peer on each visual branch, then follow its actual
+        // automation children rather than reporting template visuals as controls.
+        var visuals = new Stack<(DependencyObject Element, string Path)>();
+        visuals.Push((root, ""));
+        while (visuals.TryPop(out var item))
+        {
+            if (item.Element is UIElement element &&
+                UIElementAutomationPeer.CreatePeerForElement(element) is { } peer)
+            {
+                Walk(peer, item.Path + peer.GetClassName(), found, seen);
+                continue;
+            }
+
+            var path = item.Path + item.Element.GetType().Name;
+            if (item.Element is not (Visual or Visual3D)) continue;
+            for (var i = VisualTreeHelper.GetChildrenCount(item.Element) - 1; i >= 0; i--)
+                visuals.Push((VisualTreeHelper.GetChild(item.Element, i), $"{path}[{i}]/"));
+        }
         return found;
     }
 
-    private static void Walk(AutomationPeer peer, string path, List<InspectedElement> found)
+    private static void Walk(AutomationPeer root, string path, List<InspectedElement> found,
+        HashSet<AutomationPeer> seen)
     {
-        found.Add(new InspectedElement(path, peer.GetClassName(), peer.GetName(), peer.GetAutomationControlType().ToString(),
-            peer.IsKeyboardFocusable(), peer.IsEnabled()));
-        var children = peer.GetChildren();
-        if (children is null) return;
-        for (var i = 0; i < children.Count; i++) Walk(children[i], $"{path}/{children[i].GetClassName()}[{i}]", found);
+        // Explicit stack avoids recursive overflow and repeated custom peers.
+        // Reverse insertion preserves the original depth-first sibling order.
+        var pending = new Stack<(AutomationPeer Peer, string Path)>();
+        pending.Push((root, path));
+        while (pending.TryPop(out var item))
+        {
+            var peer = item.Peer;
+            if (!seen.Add(peer)) continue;
+            found.Add(new InspectedElement(item.Path, peer.GetClassName(), peer.GetName(),
+                peer.GetAutomationControlType().ToString(), peer.IsKeyboardFocusable(), peer.IsEnabled()));
+            var children = peer.GetChildren();
+            if (children is null) continue;
+            for (var i = children.Count - 1; i >= 0; i--)
+                pending.Push((children[i], $"{item.Path}/{children[i].GetClassName()}[{i}]"));
+        }
     }
 }
 
