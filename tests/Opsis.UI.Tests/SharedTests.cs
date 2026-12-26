@@ -249,6 +249,54 @@ public sealed class SharedTests
         Assert.Equal(after, count);
     });
 
+    [Fact]
+    public void LiveBindingDefersWorkerNotificationsUntilHandleCreation() => Sta.Run(() =>
+    {
+        using var panel = new Panel();
+        int ownerThread = Environment.CurrentManagedThreadId;
+        var threads = new List<int>();
+        using var binding = OpsisLive.Bind(panel, () => threads.Add(Environment.CurrentManagedThreadId), runNow: false);
+        Assert.False(panel.IsHandleCreated);
+        Task.Run(() =>
+        {
+            OpsisTheme.NotifyChanged();
+            OpsisTheme.NotifyChanged();
+        }).GetAwaiter().GetResult();
+        Assert.Empty(threads);
+        _ = panel.Handle;
+        Assert.Equal(new[] { ownerThread }, threads);
+    });
+
+    [Fact]
+    public void DisposedLiveBindingDropsPreviouslyPostedNotifications() => Sta.Run(() =>
+    {
+        using var panel = new Panel();
+        using var form = Sta.Host(panel);
+        _ = panel.Handle;
+        int count = 0;
+        using var binding = OpsisLive.Bind(panel, () => count++, runNow: false);
+        Task.Run(OpsisTheme.NotifyChanged).GetAwaiter().GetResult();
+        Assert.Equal(0, count);
+        binding.Dispose();
+        Application.DoEvents();
+        OpsisTheme.NotifyChanged();
+        Assert.Equal(0, count);
+    });
+
+    [Fact]
+    public void FailedInitialRefreshDoesNotLeaveAStaticSubscription() => Sta.Run(() =>
+    {
+        using var panel = new Panel();
+        int count = 0;
+        Assert.Throws<InvalidOperationException>(() => OpsisLive.Bind(panel, () =>
+        {
+            count++;
+            throw new InvalidOperationException("initial refresh failed");
+        }));
+        OpsisTheme.NotifyChanged();
+        Assert.Equal(1, count);
+    });
+
     // ---- new keys exist in the common file
     [Theory]
     [InlineData("ui.restart.message")]
