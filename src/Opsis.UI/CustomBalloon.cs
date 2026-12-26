@@ -18,7 +18,7 @@ public sealed class CustomBalloonPresenter : IDisposable
     private BalloonWindow? active;
     private bool disposed;
 
-    public bool IsShowing => active is { IsDisposed: false };
+    public bool IsShowing => active is { IsDisposed: false, Visible: true };
 
     public bool TryShow(NotificationMessage message, string applicationName, Icon applicationIcon,
         IReadOnlyList<NotificationAction>? actions = null, Point? monitorAnchor = null)
@@ -42,7 +42,10 @@ public sealed class CustomBalloonPresenter : IDisposable
         try
         {
             window.Show();
-            return !window.IsDisposed && window.Visible;
+            if (!window.IsDisposed && window.Visible) return true;
+            if (ReferenceEquals(active, window)) active = null;
+            window.Dispose();
+            return false;
         }
         catch
         {
