@@ -56,22 +56,37 @@ public sealed class ThemeScope : IDisposable
         var resources = _owner.Resources;
         if (!ReferenceEquals(resources, _attachedResources))
         {
-            _attachedResources?.MergedDictionaries.Remove(_scope);
-            resources.MergedDictionaries.Add(_scope);
+            Detach(_attachedResources);
             _attachedResources = resources;
         }
-        else if (!resources.MergedDictionaries.Contains(_scope))
-        {
-            // Hosts may clear their existing resource dictionary without replacing it.
-            resources.MergedDictionaries.Add(_scope);
-        }
+        // A host can migrate its merged dictionaries itself, or clear them.
+        // Reattach only when missing, and keep the first existing position
+        // so unrelated host resource precedence does not change.
+        var dictionaries = resources.MergedDictionaries;
+        int first = dictionaries.IndexOf(_scope);
+        if (first < 0) dictionaries.Add(_scope);
+        else
+            for (int i = dictionaries.Count - 1; i > first; i--)
+                if (ReferenceEquals(dictionaries[i], _scope)) dictionaries.RemoveAt(i);
     }
+    private void Detach(ResourceDictionary? resources)
+    {
+        if (resources is null) return;
+        var dictionaries = resources.MergedDictionaries;
+        for (int i = dictionaries.Count - 1; i >= 0; i--)
+            if (ReferenceEquals(dictionaries[i], _scope)) dictionaries.RemoveAt(i);
+    }
+
     public void Dispose()
     {
         _owner.Dispatcher.VerifyAccess();
         if(_disposed)return;
         _disposed=true;
-        _attachedResources?.MergedDictionaries.Remove(_scope);
+        // The owner may have moved our dictionary into a replacement
+        // without calling Apply again. Clean up both known locations.
+        Detach(_attachedResources);
+        if (!ReferenceEquals(_owner.Resources, _attachedResources))
+            Detach(_owner.Resources);
         _attachedResources = null;
         _scope.MergedDictionaries.Clear();
         _palette=null;

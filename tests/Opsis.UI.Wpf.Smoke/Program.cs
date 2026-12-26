@@ -16,6 +16,7 @@ internal static class Program
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         VerifyScopes();
         VerifyResourceReplacement();
+        VerifyHostMovedScope();
         VerifyExtendedControls();
         VerifySelectionTemplates();
         VerifyFormattedComboSelection();
@@ -56,6 +57,39 @@ internal static class Program
             throw new Exception("Scope disposal failed.");
         Console.WriteLine("Scope isolation and repair: PASS");
     }
+    private static void VerifyHostMovedScope()
+    {
+        var host = new Border();
+        var original = host.Resources;
+        var retained = new ResourceDictionary { ["HostOnly"] = "retained" };
+        using var scope = new ThemeScope(host);
+        var owned = original.MergedDictionaries.Single();
+        original.MergedDictionaries.Remove(owned);
+        var replacement = new ResourceDictionary();
+        replacement.MergedDictionaries.Add(owned);
+        replacement.MergedDictionaries.Add(retained);
+        host.Resources = replacement;
+        scope.Apply("light");
+        if (replacement.MergedDictionaries.Count != 2 ||
+            !ReferenceEquals(replacement.MergedDictionaries[0], owned) ||
+            !ReferenceEquals(replacement.MergedDictionaries[1], retained))
+            throw new Exception("Host-moved scope was duplicated or changed resource precedence.");
+
+        // Host moves the dictionary again and closes without another Apply.
+        replacement.MergedDictionaries.Remove(owned);
+        var final = new ResourceDictionary();
+        final.MergedDictionaries.Add(owned);
+        final.MergedDictionaries.Add(retained);
+        host.Resources = final;
+        scope.Dispose();
+        if (final.MergedDictionaries.Count != 1 ||
+            !ReferenceEquals(final.MergedDictionaries[0], retained) ||
+            replacement.MergedDictionaries.Contains(owned) ||
+            original.MergedDictionaries.Contains(owned))
+            throw new Exception("Disposal left an owned scope in the host's new resources.");
+        Console.WriteLine("Host-moved scope ownership: PASS");
+    }
+
     private static void VerifyToggleAlignment()
     {
         var host = new Border();
