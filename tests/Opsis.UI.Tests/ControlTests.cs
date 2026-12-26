@@ -61,6 +61,40 @@ public class FlatCheckBoxTests
         });
     }
 
+    [Theory]
+    [InlineData(CheckState.Checked, true)]
+    [InlineData(CheckState.Indeterminate, true)]
+    [InlineData(CheckState.Unchecked, true)]
+    [InlineData(CheckState.Indeterminate, false)]
+    public void HighContrastCheckboxRendersWithWindowsSystemColors(CheckState state, bool enabled)
+    {
+        Sta.Run(() =>
+        {
+            var previous = OpsisTokens.HighContrastOverride;
+            try
+            {
+                OpsisTokens.HighContrastOverride = true;
+                using var box = new FlatCheckBox
+                {
+                    Text = "Option", ThreeState = true, CheckState = state, Enabled = enabled
+                };
+                using var form = Sta.Host(box);
+                using var bmp = Sta.Render(box);
+                var b = box.BoxBounds;
+                var fill = state == CheckState.Unchecked ? SystemColors.Window :
+                    enabled ? SystemColors.Highlight : SystemColors.GrayText;
+                Assert.Equal(fill.ToArgb(), bmp.GetPixel(b.Left + 3, b.Top + 3).ToArgb());
+                Assert.Equal(SystemColors.Window.ToArgb(), bmp.GetPixel(bmp.Width - 1, bmp.Height - 1).ToArgb());
+                if (state == CheckState.Indeterminate)
+                {
+                    var mark = enabled ? SystemColors.HighlightText : SystemColors.Window;
+                    Assert.Equal(mark.ToArgb(), bmp.GetPixel(b.Left + b.Width / 2, b.Top + b.Height / 2).ToArgb());
+                }
+            }
+            finally { OpsisTokens.HighContrastOverride = previous; }
+        });
+    }
+
     [Fact]
     public void IndeterminateDrawsADashOnTheAccent()
     {

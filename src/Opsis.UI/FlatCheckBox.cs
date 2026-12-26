@@ -65,19 +65,33 @@ public class FlatCheckBox : CheckBox, IScaledControl
         var t = OpsisTheme.Current;
         var g = e.Graphics;
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        FlatDraw.ClearBackdrop(g, this);
+        var highContrast = OpsisTokens.HighContrast;
+        if (highContrast) g.Clear(SystemColors.Window);
+        else FlatDraw.ClearBackdrop(g, this);
+        var foreground = highContrast
+            ? (Enabled ? SystemColors.WindowText : SystemColors.GrayText)
+            : (Enabled ? t.Text : t.TextMuted);
 
         var box = BoxBounds;
         var size = box.Width;
         var focusPad = Math.Max(2, (int)Math.Round(3 * ScaleFactor));
-        if (Focused && ShowFocusCues) FlatDraw.FocusRing(g, Rectangle.Inflate(box, focusPad, focusPad), (int)Math.Round(7 * ScaleFactor));
+        if (Focused && ShowFocusCues)
+            FlatDraw.FocusRing(g, Rectangle.Inflate(box, focusPad, focusPad),
+                (int)Math.Round(7 * ScaleFactor), highContrast ? foreground : t.Accent,
+                Math.Max(2f, 2f * ScaleFactor));
         using var path = FlatDraw.Rounded(box, FlatDraw.Radius((int)Math.Round(5 * ScaleFactor), ScaleFactor / 2f));
         var stroke = Math.Max(1.5f, 1.5f * ScaleFactor);
         if (CheckState != CheckState.Unchecked)
         {
-            using var fill = new SolidBrush(Enabled ? t.Accent : t.TextMuted);
+            var selectedFill = highContrast
+                ? (Enabled ? SystemColors.Highlight : SystemColors.GrayText)
+                : (Enabled ? t.Accent : t.TextMuted);
+            var mark = highContrast
+                ? (Enabled ? SystemColors.HighlightText : SystemColors.Window)
+                : FlatDraw.ReadableForeground(t.OnAccent, selectedFill);
+            using var fill = new SolidBrush(selectedFill);
             g.FillPath(fill, path);
-            using var tick = new Pen(t.OnAccent, Math.Max(2f, 2f * ScaleFactor)) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
+            using var tick = new Pen(mark, Math.Max(2f, 2f * ScaleFactor)) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
             if (CheckState == CheckState.Indeterminate)
                 g.DrawLine(tick, box.X + size * 0.26f, box.Y + size * 0.5f, box.X + size * 0.74f, box.Y + size * 0.5f);
             else
@@ -90,9 +104,9 @@ public class FlatCheckBox : CheckBox, IScaledControl
         }
         else
         {
-            using var fill = new SolidBrush(t.Background);
+            using var fill = new SolidBrush(highContrast ? SystemColors.Window : t.Background);
             g.FillPath(fill, path);
-            using var pen = new Pen(hot && Enabled ? t.Accent : t.TextMuted, stroke);
+            using var pen = new Pen(highContrast ? foreground : (hot && Enabled ? t.Accent : t.TextMuted), stroke);
             g.DrawPath(pen, path);
         }
 
@@ -101,9 +115,10 @@ public class FlatCheckBox : CheckBox, IScaledControl
             var rtl = RightToLeft == RightToLeft.Yes;
             var used = size + Gap + Inset;
             var textRect = rtl ? new Rectangle(0, 0, Math.Max(0, Width - used), Height) : new Rectangle(used, 0, Math.Max(0, Width - used), Height);
-            var flags = TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine;
+            var flags = TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis;
             if (rtl) flags |= TextFormatFlags.RightToLeft | TextFormatFlags.Right;
-            TextRenderer.DrawText(g, Text, Font, textRect, Enabled ? t.Text : t.TextMuted, flags);
+            if (textRect.Width > 0 && textRect.Height > 0)
+                TextRenderer.DrawText(g, Text, Font, textRect, foreground, flags);
         }
     }
 }
