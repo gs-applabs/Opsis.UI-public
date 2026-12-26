@@ -181,6 +181,14 @@ public class AdvancedSection : Panel
 {
     private readonly FlatButton header = new() { AutoSize = false, Cursor = Cursors.Hand };
     private readonly List<SettingsRow> rows = new();
+    // Search state belongs to this section; Control.Tag is reserved for consumers.
+    private readonly HashSet<Control> filteredOut = new();
+
+    internal void SetSearchMatch(Control control, bool match)
+    {
+        if (match) filteredOut.Remove(control);
+        else filteredOut.Add(control);
+    }
     private bool expanded;
     private string title = "";
     private bool customTitle;
@@ -249,14 +257,14 @@ public class AdvancedSection : Panel
         var y = h;
         foreach (var r in rows)
         {
-            r.Visible = expanded && r.Tag is not "filtered-out";
+            r.Visible = expanded && !filteredOut.Contains(r);
             if (!r.Visible) continue;
             r.Top = y; r.Left = 0;
             y += r.LayoutFor(width);
         }
         foreach (var c in extras)
         {
-            c.Visible = expanded && c.Tag is not "filtered-out";
+            c.Visible = expanded && !filteredOut.Contains(c);
             if (!c.Visible) continue;
             y += SettingsCard.PlaceControl(c, y, width, this) + SettingsMetrics.Space(1, this);
         }
@@ -378,13 +386,13 @@ public class SettingsCard : Panel
                 foreach (var extra in a.Extras)
                 {
                     var hitX = !searching || titleHit || ControlMatches(extra, query);
-                    extra.Tag = hitX ? null : "filtered-out";
+                    a.SetSearchMatch(extra, hitX);
                     if (hitX) { any = true; count++; }
                 }
                 foreach (var r2 in a.Rows)
                 {
                     var hit = !searching || titleHit || r2.Matches(query);
-                    r2.Tag = hit ? null : "filtered-out";
+                    a.SetSearchMatch(r2, hit);
                     if (hit) { any = true; count++; }
                 }
                 a.Visible = any || !searching;
