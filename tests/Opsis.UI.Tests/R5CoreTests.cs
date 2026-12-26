@@ -296,6 +296,27 @@ public class R5CoreTests
         Assert.Equal(PrintProblem.BadPageRange, SharedPrinting.Validate(ok with { Pages = "9" }, Queues, 3));
     }
 
+    [Theory]
+    [InlineData("blank")]
+    [InlineData("copies")]
+    [InlineData("margin")]
+    public void InvalidPrintApplyParametersFailBeforeChangingDocument(string problem)
+    {
+        using var document = new System.Drawing.Printing.PrintDocument();
+        document.DocumentName = "Existing document";
+        var before = document.PrinterSettings;
+        var request = new PrintRequest("Office");
+        request = problem switch
+        {
+            "blank" => request with { Queue = "" },
+            "copies" => request with { Copies = short.MaxValue + 1 },
+            _ => request with { MarginLeft = int.MaxValue, MarginRight = int.MaxValue }
+        };
+        Assert.ThrowsAny<ArgumentException>(() => SharedPrinting.Apply(request, document));
+        Assert.Same(before, document.PrinterSettings);
+        Assert.Equal("Existing document", document.DocumentName);
+    }
+
     [Fact]
     public void SystemQueuesCanBeListedWithoutPrinting() => Assert.All(new SystemPrintQueues().Refresh(), q => Assert.NotEmpty(q.Name));
 }

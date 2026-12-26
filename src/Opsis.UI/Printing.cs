@@ -111,23 +111,46 @@ public static class SharedPrinting
         if (queue is null) return PrintProblem.QueueRemoved;
         if (request.Copies < 1 || request.Copies > Math.Min(short.MaxValue, Math.Max(1, queue.MaxCopies))) return PrintProblem.BadCopies;
         if (request.Paper is not null && !queue.Papers.Contains(request.Paper)) return PrintProblem.UnknownPaper;
-        if (request.MarginLeft < 0 || request.MarginTop < 0 || request.MarginRight < 0 || request.MarginBottom < 0
-            || (long)request.MarginLeft + request.MarginRight > 700 || (long)request.MarginTop + request.MarginBottom > 900) return PrintProblem.BadMargins;
+        if (!ValidMargins(request)) return PrintProblem.BadMargins;
         return ParsePages(request.Pages, pageCount) is null ? PrintProblem.BadPageRange : PrintProblem.None;
     }
 
-    /// <summary>Puts a validated request on the app's own document. The app then previews it, or prints after the user says so.</summary>
+    private static bool ValidMargins(PrintRequest request) =>
+        request.MarginLeft >= 0 && request.MarginTop >= 0 && request.MarginRight >= 0 && request.MarginBottom >= 0 &&
+        (long)request.MarginLeft + request.MarginRight <= 700 && (long)request.MarginTop + request.MarginBottom <= 900;
+
+    /// <summary>Puts a validated request on the app's own document. Rechecks the selected
+    /// queue and paper before changing the document. Throws if the selection is no longer
+    /// available; never silently substitutes a printer, paper or copy count. The app then
+    /// previews it, or prints after the user says so.</summary>
     public static void Apply(PrintRequest request, PrintDocument document)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(document);
+        if (string.IsNullOrWhiteSpace(request.Queue)) throw new ArgumentException("A printer queue must be selected.", nameof(request));
+        if (request.Copies < 1 || request.Copies > short.MaxValue) throw new ArgumentOutOfRangeException(nameof(request), "Invalid copy count.");
+        if (!ValidMargins(request)) throw new ArgumentOutOfRangeException(nameof(request), "Invalid margins.");
+
+        // Resolve current driver capabilities without modifying the caller's document.
+        // Queue removal and driver changes can occur after the UI's Validate call.
+        var selected = new PrinterSettings { PrinterName = request.Queue };
+        if (!selected.IsValid) throw new InvalidPrinterException(selected);
+        if (request.Copies > Math.Max(1, selected.MaximumCopies))
+            throw new ArgumentOutOfRangeException(nameof(request), "Copies exceed the printer's current limit.");
+        PaperSize? paper = null;
+        if (request.Paper is not null)
+        {
+            foreach (PaperSize size in selected.PaperSizes)
+                if (size.PaperName == request.Paper) { paper = size; break; }
+            if (paper is null) throw new ArgumentException("The selected paper is no longer available.", nameof(request));
+        }
+
+        // Retain unrelated application-owned printer and page settings.
         document.PrinterSettings.PrinterName = request.Queue;
-        document.PrinterSettings.Copies = (short)Math.Clamp(request.Copies, 1, short.MaxValue);
+        document.PrinterSettings.Copies = (short)request.Copies;
         document.DefaultPageSettings.Landscape = request.Landscape;
         document.DefaultPageSettings.Margins = new Margins(request.MarginLeft, request.MarginRight, request.MarginTop, request.MarginBottom);
-        if (request.Paper is null) return;
-        foreach (PaperSize size in document.PrinterSettings.PaperSizes)
-            if (size.PaperName == request.Paper) { document.DefaultPageSettings.PaperSize = size; break; }
+        if (paper is not null) document.DefaultPageSettings.PaperSize = paper;
     }
 }
 
