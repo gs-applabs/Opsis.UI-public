@@ -132,6 +132,7 @@ internal static class Program
         CheckLostAndReleasedFallback(style);
         CheckReentrantBindingCallbacks(style);
         CheckDisposalDuringCallbacks(style);
+        CheckWindowTransitions(style);
 
         renderer.Dispose();
         Check(!renderer.TryRecover(), "disposed device cannot resurrect");
@@ -288,6 +289,60 @@ internal static class Program
                 Application.DoEvents();
                 Check(!renderer.IsReady && !binding.Active, "queued callbacks cannot resurrect disposed renderer");
             }
+        }
+        finally
+        {
+            Opsis.UI.GlassEnvironment.HighContrastOverride = oldContrast;
+            Opsis.UI.GlassEnvironment.TransparencyEnabledOverride = oldTransparency;
+            Opsis.UI.GlassEnvironment.MachineTierOverride = oldTier;
+            Opsis.UI.GlassEnvironment.RuntimeLimitsProvider = oldLimits;
+        }
+    }
+
+
+    static void CheckWindowTransitions(CompositionGlassStyle style)
+    {
+        var oldContrast = Opsis.UI.GlassEnvironment.HighContrastOverride;
+        var oldTransparency = Opsis.UI.GlassEnvironment.TransparencyEnabledOverride;
+        var oldTier = Opsis.UI.GlassEnvironment.MachineTierOverride;
+        var oldLimits = Opsis.UI.GlassEnvironment.RuntimeLimitsProvider;
+        try
+        {
+            Opsis.UI.GlassEnvironment.HighContrastOverride = () => false;
+            Opsis.UI.GlassEnvironment.TransparencyEnabledOverride = () => true;
+            Opsis.UI.GlassEnvironment.MachineTierOverride = () => Opsis.UI.GlassTier.High;
+            Opsis.UI.GlassEnvironment.RuntimeLimitsProvider = () => new();
+            var state = Opsis.UI.GlassState.Resolve(Opsis.UI.GlassSettings.CreateSignature());
+            using var renderer = new CompositionGlassRenderer(allowSoftware: true);
+            using var form = new Form { Size = new Size(240, 160), ShowInTaskbar = false };
+            using var binding = new CompositionPaneBinding(form, renderer, () => state, _ => style, () => true);
+            form.Show();
+            Check(binding.Sync(), "window transition fixture active");
+            void CheckGeometry(string label)
+            {
+                Check(binding.Active && renderer.PaneCount == 1, label + ": one active pane");
+                Check(renderer.Diagnostics.SurfacePixels == (long)form.Bounds.Width * form.Bounds.Height,
+                    label + ": native surface matches actual window bounds");
+            }
+            CheckGeometry("initial");
+            form.Size = new Size(360, 240);
+            Application.DoEvents();
+            CheckGeometry("resize");
+            form.Hide();
+            Application.DoEvents();
+            Check(!binding.Active && renderer.PaneCount == 0 && renderer.Diagnostics.SurfacePixels == 0,
+                "hide releases surface and restores foreground");
+            form.Show();
+            Application.DoEvents();
+            CheckGeometry("show");
+            form.WindowState = FormWindowState.Minimized;
+            Application.DoEvents();
+            Check(form.WindowState == FormWindowState.Minimized, "fixture entered minimized state");
+            Check(!binding.Active && renderer.PaneCount == 0 && renderer.Diagnostics.SurfacePixels == 0,
+                "minimize releases surface and restores foreground");
+            form.WindowState = FormWindowState.Normal;
+            Application.DoEvents();
+            CheckGeometry("restore");
         }
         finally
         {
