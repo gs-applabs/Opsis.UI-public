@@ -78,6 +78,66 @@ public class R5CoreTests
     }
 
     [Fact]
+    public void ShortcutSwapAndCycleSurviveASettingsRoundTrip()
+    {
+        CommandRegistry Make()
+        {
+            var registry = new CommandRegistry();
+            foreach (var (id, key) in new[] { ("app.a.b", 'K'), ("app.b.c", 'J'), ("app.c.d", 'Q') })
+                registry.Register(Command(id, id, key: new Shortcut(HotkeyModifiers.Ctrl, key)));
+            return registry;
+        }
+        var original = Make();
+        Assert.Equal(BindResult.Bound, original.Bind("app.a.b", null));
+        Assert.Equal(BindResult.Bound, original.Bind("app.c.d", new Shortcut(HotkeyModifiers.Ctrl, 'K')));
+        Assert.Equal(BindResult.Bound, original.Bind("app.b.c", new Shortcut(HotkeyModifiers.Ctrl, 'Q')));
+        Assert.Equal(BindResult.Bound, original.Bind("app.a.b", new Shortcut(HotkeyModifiers.Ctrl, 'J')));
+        var restored = Make();
+        Assert.Empty(restored.ImportOverrides(original.ExportOverrides()));
+        foreach (var c in original.All)
+            Assert.Equal(original.ShortcutOf(c.Id), restored.ShortcutOf(c.Id));
+    }
+
+    [Fact]
+    public void InvalidOverrideFallbackCannotCreateADuplicateShortcut()
+    {
+        var registry = new CommandRegistry();
+        registry.Register(Command("app.a.b", "A", key: new Shortcut(HotkeyModifiers.Ctrl, 'K')));
+        registry.Register(Command("app.b.c", "B", key: new Shortcut(HotkeyModifiers.Ctrl, 'J')));
+        registry.Register(Command("app.c.d", "C"));
+        var skipped = registry.ImportOverrides(new Dictionary<string, string>
+        {
+            ["app.a.b"] = $"{Ctrl}:74", ["app.b.c"] = $"{Ctrl}:0", ["app.c.d"] = null!
+        });
+        Assert.Equal(3, skipped.Count);
+        Assert.Equal(new Shortcut(HotkeyModifiers.Ctrl, 'K'), registry.ShortcutOf("app.a.b"));
+        Assert.Equal(new Shortcut(HotkeyModifiers.Ctrl, 'J'), registry.ShortcutOf("app.b.c"));
+        Assert.Null(registry.ShortcutOf("app.c.d"));
+    }
+
+    [Theory]
+    [InlineData(16, 75)]
+    [InlineData(2, 0)]
+    [InlineData(2, 65536)]
+    public void InvalidNativeShortcutCodesAreNotAccepted(int modifiers, int key)
+    {
+        var registry = new CommandRegistry();
+        registry.Register(Command("app.a.b", "A"));
+        Assert.Equal(BindResult.Reserved, registry.Bind("app.a.b", new Shortcut((HotkeyModifiers)modifiers, key)));
+    }
+
+    [Fact]
+    public void RegistrationCannotIntroduceConflictingDefaultsWhileAKeyIsOverridden()
+    {
+        var registry = new CommandRegistry();
+        var key = new Shortcut(HotkeyModifiers.Ctrl, 'K');
+        registry.Register(Command("app.a.b", "A", key: key));
+        registry.Bind("app.a.b", null);
+        Assert.Throws<InvalidOperationException>(() => registry.Register(Command("app.b.c", "B", key: key)));
+        Assert.Single(registry.All);
+    }
+
+    [Fact]
     public void EventsNeedConsentAndAreDeliveredOnce()
     {
         var type = new LocalEventType<int>("tests.number");

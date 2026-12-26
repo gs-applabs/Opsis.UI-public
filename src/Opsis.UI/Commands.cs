@@ -40,6 +40,10 @@ public sealed class CommandRegistry
         if (commands.TryGetValue(command.Id, out var other)) throw new InvalidOperationException($"'{command.Id}' is already owned by {other.Owner}.");
         if (command.DefaultShortcut is { } s && Check(command.Id, s) is var r and not BindResult.Bound)
             throw new InvalidOperationException($"Default shortcut {s} of '{command.Id}' is refused: {r}.");
+        // Defaults must also be unique when saved overrides are cleared.
+        if (command.DefaultShortcut is { } defaultKey &&
+            commands.Values.Any(existing => existing.DefaultShortcut == defaultKey))
+            throw new InvalidOperationException($"Default shortcut {defaultKey} is already assigned.");
         commands.Add(command.Id, command);
     }
 
@@ -60,10 +64,19 @@ public sealed class CommandRegistry
 
     private BindResult Check(string id, Shortcut s)
     {
+        var validity = CheckChord(s);
+        if (validity != BindResult.Bound) return validity;
+        return commands.Keys.Any(other => other != id && ShortcutOf(other) == s) ? BindResult.InUse : BindResult.Bound;
+    }
+
+    private static BindResult CheckChord(Shortcut s)
+    {
+        if (((int)s.Modifiers & ~15) != 0 || s.VirtualKey is < 1 or > 254)
+            return BindResult.Reserved;
         var functionKey = s.VirtualKey is >= 0x70 and <= 0x87;
         if ((s.Modifiers & (HotkeyModifiers.Ctrl | HotkeyModifiers.Alt)) == 0 && !functionKey) return BindResult.NeedsModifier;
         if (s.Modifiers.HasFlag(HotkeyModifiers.Win) || ReservedHotkeys.Check(s.Modifiers, s.VirtualKey) is not null) return BindResult.Reserved;
-        return commands.Keys.Any(other => other != id && ShortcutOf(other) == s) ? BindResult.InUse : BindResult.Bound;
+        return BindResult.Bound;
     }
 
     /// <summary>The user's changes only, for the app's settings file. An empty text means "no shortcut".</summary>
@@ -74,21 +87,41 @@ public sealed class CommandRegistry
     public IReadOnlyList<string> ImportOverrides(IReadOnlyDictionary<string, string> saved)
     {
         ArgumentNullException.ThrowIfNull(saved);
-        var skipped = new List<string>();
-        overrides.Clear();
-        // removals first, so a chord freed by one command can be taken by another
-        foreach (var (id, text) in saved.OrderBy(p => p.Value.Length == 0 ? 0 : 1).ThenBy(p => p.Key, StringComparer.Ordinal))
+        var skipped = new SortedSet<string>(StringComparer.Ordinal);
+        var proposed = new Dictionary<string, Shortcut?>(StringComparer.Ordinal);
+        foreach (var (id, text) in saved)
         {
-            Shortcut? shortcut = null;
-            if (text.Length > 0)
-            {
-                var parts = text.Split(':');
-                if (parts.Length != 2 || !int.TryParse(parts[0], out var m) || !int.TryParse(parts[1], out var vk) || m is < 0 or > 15) { skipped.Add(id); continue; }
-                shortcut = new Shortcut((HotkeyModifiers)m, vk);
-            }
-            if (Bind(id, shortcut) != BindResult.Bound) skipped.Add(id);
+            if (!commands.ContainsKey(id) || text is null) { skipped.Add(id); continue; }
+            if (text.Length == 0) { proposed[id] = null; continue; }
+            var parts = text.Split(':');
+            if (parts.Length != 2 || !int.TryParse(parts[0], out var m) || !int.TryParse(parts[1], out var vk))
+            { skipped.Add(id); continue; }
+            var chord = new Shortcut((HotkeyModifiers)m, vk);
+            if (CheckChord(chord) != BindResult.Bound) { skipped.Add(id); continue; }
+            proposed[id] = chord;
         }
-        return skipped;
+
+        // Resolve the complete proposed assignment, not individual imports.
+        // This permits swaps and cycles. Conflicting proposed entries fall
+        // back to their defaults; recheck because that can expose a conflict.
+        while (true)
+        {
+            var collisions = commands.Values
+                .Select(c => (c.Id, Chord: proposed.TryGetValue(c.Id, out var s) ? s : c.DefaultShortcut))
+                .Where(x => x.Chord.HasValue).GroupBy(x => x.Chord)
+                .Where(g => g.Count() > 1).SelectMany(g => g)
+                .Select(x => x.Id).Where(proposed.ContainsKey).Distinct().ToArray();
+            if (collisions.Length == 0) break;
+            foreach (var id in collisions)
+            {
+                proposed.Remove(id);
+                skipped.Add(id);
+            }
+        }
+
+        overrides.Clear();
+        foreach (var pair in proposed) overrides.Add(pair.Key, pair.Value);
+        return skipped.ToArray();
     }
 
     /// <summary>Commands matching every word of <paramref name="query"/> in title, keywords or id; accents and case are ignored (Greek too).</summary>
