@@ -88,11 +88,13 @@ public sealed class OpsisNoticeBanner : Panel
     private void ApplyTheme()
     {
         var t = OpsisTheme.Current;
-        BackColor = t.Surface;
-        headingLabel.BackColor = t.Surface;
-        headingLabel.ForeColor = t.Text;
-        messageLabel.BackColor = t.Surface;
-        messageLabel.ForeColor = t.TextMuted;
+        bool contrast = OpsisTokens.HighContrast;
+        var surface = contrast ? SystemColors.Window : t.Surface;
+        BackColor = surface;
+        headingLabel.BackColor = surface;
+        headingLabel.ForeColor = contrast ? SystemColors.WindowText : FlatDraw.ReadableForeground(t.Text, surface);
+        messageLabel.BackColor = surface;
+        messageLabel.ForeColor = contrast ? SystemColors.WindowText : FlatDraw.ReadableForeground(t.TextMuted, surface);
         dismiss.AccessibleName = OpsisStrings.T("ui.close");
         UpdateHeadingFont();
         LayoutChildren();
@@ -110,39 +112,48 @@ public sealed class OpsisNoticeBanner : Panel
 
     private void LayoutChildren()
     {
-        if (IsDisposed) return;
+        if (IsDisposed || Disposing || headingLabel is null || messageLabel is null || action is null || dismiss is null) return;
         var scale = DeviceDpi / 96f;
-        var margin = (int)Math.Round(14 * scale);
-        var gap = (int)Math.Round(7 * scale);
-        var buttonHeight = Math.Max(26, (int)Math.Round(30 * scale));
-        var dismissWidth = canDismiss ? buttonHeight : 0;
-        var actionWidth = actionText.Length == 0 ? 0 : Math.Min((int)Math.Round(150 * scale),
-            Math.Max((int)Math.Round(68 * scale),
-                TextRenderer.MeasureText(actionText, action.Font).Width + (int)Math.Round(16 * scale)));
-        var maxActionsWidth = Math.Max(0, Width - 2 * margin - (int)Math.Round(100 * scale));
-        if (dismissWidth + actionWidth + (actionWidth > 0 && canDismiss ? gap : 0) > maxActionsWidth)
-            actionWidth = 0; // narrow widths: keep heading readable; the host can expose the action separately
-
-        action.Visible = actionWidth > 0;
-        dismiss.Visible = canDismiss;
-        var rightButtons = dismissWidth + actionWidth + (actionWidth > 0 && canDismiss ? gap : 0);
+        int margin = Math.Min((int)Math.Round(14 * scale), ClientSize.Width / 4);
+        int gap = Math.Max(1, (int)Math.Round(7 * scale));
+        int available = Math.Max(0, ClientSize.Width - 2 * margin);
+        int buttonHeight = Math.Min(Math.Max(26, (int)Math.Round(30 * scale)), Math.Max(0, ClientSize.Height - 2 * gap));
+        int dismissWidth = canDismiss ? Math.Min(buttonHeight, available) : 0;
+        int actionWidth = actionText.Length == 0 ? 0 : Math.Min((int)Math.Round(150 * scale),
+            Math.Max((int)Math.Round(68 * scale), TextRenderer.MeasureText(actionText, action.Font).Width + (int)Math.Round(16 * scale)));
+        int between = actionWidth > 0 && dismissWidth > 0 ? gap : 0;
+        actionWidth = Math.Min(actionWidth, Math.Max(0, available - dismissWidth - between));
+        if (actionWidth == 0) between = 0;
+        int buttonsWidth = dismissWidth + actionWidth + between;
+        // Never silently remove a configured action at narrow widths.
+        // Instead move the buttons below the text and bound them to the host.
+        bool footer = buttonsWidth > 0 && available - buttonsWidth - gap < (int)Math.Round(100 * scale);
         var rtl = RightToLeft == RightToLeft.Yes;
-        var textX = rtl ? margin + rightButtons + (rightButtons > 0 ? gap : 0) : margin;
-        var textWidth = Math.Max(1, Width - margin * 2 - rightButtons - (rightButtons > 0 ? gap : 0));
-        var titleH = Math.Max(22, (int)Math.Round(24 * scale));
+        int textX = rtl && !footer && buttonsWidth > 0 ? margin + buttonsWidth + gap : margin;
+        int textWidth = Math.Max(0, available - (!footer && buttonsWidth > 0 ? buttonsWidth + gap : 0));
+        int textBottom = Math.Max(gap, ClientSize.Height - gap - (footer ? buttonHeight + gap : 0));
+        int titleH = Math.Min(Math.Max(22, (int)Math.Round(24 * scale)), Math.Max(0, textBottom - gap));
         headingLabel.SetBounds(textX, gap, textWidth, titleH);
-        messageLabel.SetBounds(textX, gap + titleH, textWidth, Math.Max(1, Height - gap * 2 - titleH));
+        messageLabel.SetBounds(textX, gap + titleH, textWidth, Math.Max(0, textBottom - gap - titleH));
         headingLabel.TextAlign = rtl ? ContentAlignment.MiddleRight : ContentAlignment.MiddleLeft;
         messageLabel.TextAlign = rtl ? ContentAlignment.TopRight : ContentAlignment.TopLeft;
 
-        var bx = rtl ? margin : Width - margin - rightButtons;
+        action.Visible = actionWidth > 0 && buttonHeight > 0;
+        dismiss.Visible = dismissWidth > 0 && buttonHeight > 0;
+        int bx = rtl ? margin : ClientSize.Width - margin - buttonsWidth;
+        int by = footer ? Math.Max(0, ClientSize.Height - gap - buttonHeight) : (ClientSize.Height - buttonHeight) / 2;
         if (actionWidth > 0)
         {
-            action.SetBounds(bx, (Height - buttonHeight) / 2, actionWidth, buttonHeight);
-            bx += actionWidth + (canDismiss ? gap : 0);
+            action.SetBounds(bx, by, actionWidth, buttonHeight);
+            bx += actionWidth + between;
         }
-        if (canDismiss)
-            dismiss.SetBounds(bx, (Height - buttonHeight) / 2, dismissWidth, buttonHeight);
+        if (dismissWidth > 0) dismiss.SetBounds(bx, by, dismissWidth, buttonHeight);
+    }
+
+    protected override void OnDpiChangedAfterParent(EventArgs e)
+    {
+        base.OnDpiChangedAfterParent(e);
+        LayoutChildren();
     }
 
     protected override void OnSizeChanged(EventArgs e) { base.OnSizeChanged(e); LayoutChildren(); }
@@ -157,7 +168,7 @@ public sealed class OpsisNoticeBanner : Panel
     {
         base.OnPaint(e);
         var t = OpsisTheme.Current;
-        var color = SystemInformation.HighContrast ? t.Text : severity switch
+        var color = OpsisTokens.HighContrast ? SystemColors.WindowText : severity switch
         {
             StatusSeverity.Success => Color.FromArgb(72, 190, 120),
             StatusSeverity.Warning => Color.FromArgb(240, 170, 50),
@@ -165,7 +176,7 @@ public sealed class OpsisNoticeBanner : Panel
             _ => t.Accent
         };
         using var edge = new SolidBrush(color);
-        using var frame = new Pen(t.Border);
+        using var frame = new Pen(OpsisTokens.HighContrast ? SystemColors.WindowText : t.Border);
         var line = Math.Max(3, (int)Math.Round(4 * DeviceDpi / 96f));
         e.Graphics.FillRectangle(edge, RightToLeft == RightToLeft.Yes ? Width - line : 0, 0, line, Height);
         e.Graphics.DrawRectangle(frame, 0, 0, Math.Max(0, Width - 1), Math.Max(0, Height - 1));

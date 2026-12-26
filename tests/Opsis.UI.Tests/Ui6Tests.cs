@@ -293,6 +293,56 @@ public sealed class Ui6VisualControlsTests
         });
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void NarrowNoticeRetainsActionAndDismissWithoutOverlap(bool rtl)
+    {
+        Sta.Run(() =>
+        {
+            using var notice = new OpsisNoticeBanner
+            {
+                Size = new Size(180, 120), Heading = "Important", Message = "Details",
+                ActionText = "Open information", RightToLeft = rtl ? RightToLeft.Yes : RightToLeft.No
+            };
+            using var form = Sta.Host(notice);
+            var buttons = notice.Controls.OfType<FlatButton>().ToArray();
+            Assert.Equal(2, buttons.Length);
+            Assert.All(buttons, b => { Assert.True(b.Visible); Assert.True(notice.ClientRectangle.Contains(b.Bounds)); });
+            Assert.False(buttons[0].Bounds.IntersectsWith(buttons[1].Bounds));
+            foreach (var label in notice.Controls.OfType<Label>())
+                Assert.All(buttons, b => Assert.False(label.Bounds.IntersectsWith(b.Bounds)));
+            int invoked = 0;
+            notice.ActionRequested += (_, _) => invoked++;
+            buttons.Single(b => b.Text == notice.ActionText).PerformClick();
+            Assert.Equal(1, invoked);
+            notice.Size = new Size(460, 94);
+            Assert.All(buttons, b => Assert.True(b.Visible));
+        });
+    }
+
+    [Fact]
+    public void NoticeHighContrastUsesSystemColors()
+    {
+        Sta.Run(() =>
+        {
+            var previous = OpsisTokens.HighContrastOverride;
+            try
+            {
+                OpsisTokens.HighContrastOverride = true;
+                using var notice = new OpsisNoticeBanner { Heading = "Alert", Message = "Details" };
+                using var form = Sta.Host(notice);
+                Assert.Equal(SystemColors.Window, notice.BackColor);
+                Assert.All(notice.Controls.OfType<Label>(), l =>
+                {
+                    Assert.Equal(SystemColors.Window, l.BackColor);
+                    Assert.Equal(SystemColors.WindowText, l.ForeColor);
+                });
+            }
+            finally { OpsisTokens.HighContrastOverride = previous; }
+        });
+    }
+
     [Fact]
     public void NonDismissableNoticeStaysVisible()
     {
