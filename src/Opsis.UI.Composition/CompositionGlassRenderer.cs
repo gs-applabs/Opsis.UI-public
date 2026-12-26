@@ -115,7 +115,7 @@ public sealed class CompositionGlassRenderer : IDisposable
         {
             bool first = !deviceLost;
             deviceLost = true;
-            if (first) DeviceLost?.Invoke();
+            if (first) NotifyAll(DeviceLost);
         }
         return hr >= 0;
     }
@@ -221,12 +221,26 @@ public sealed class CompositionGlassRenderer : IDisposable
     private void ReleaseDevice()
     {
         // A throwing subscriber must not leak panes or the device.
-        try { Releasing?.Invoke(); }
+        try { NotifyAll(Releasing); }
         finally
         {
             foreach (var pane in panes.ToArray()) pane.Dispose();
             if (device != IntPtr.Zero) { Native.DestroyDevice(device); device = IntPtr.Zero; }
         }
+    }
+
+    // Each binding owns its own foreground fallback. One consumer's failure
+    // must not prevent the remaining consumers from restoring their surfaces.
+    private static void NotifyAll(Action? notification)
+    {
+        if (notification is null) return;
+        List<Exception>? errors = null;
+        foreach (Action handler in notification.GetInvocationList())
+        {
+            try { handler(); }
+            catch (Exception ex) { (errors ??= new()).Add(ex); }
+        }
+        if (errors is not null) throw new AggregateException("Composition lifetime notification failed.", errors);
     }
 
     private static class Native
