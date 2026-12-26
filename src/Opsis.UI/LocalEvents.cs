@@ -24,6 +24,7 @@ public sealed class LocalEventHub
     private readonly LinkedList<(string Type, string Publisher, string Id, object Event)> history = new();
     private readonly HashSet<(string Publisher, string Id)> seen = new();
     private readonly int historyLimit;
+    private long revocationEpoch;
 
     /// <param name="consent">Asked once per (party, capability, event type); the user's answer.</param>
     /// <param name="historyLimit">How many past events can be replayed and de-duplicated.</param>
@@ -41,10 +42,23 @@ public sealed class LocalEventHub
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(party);
         ArgumentException.ThrowIfNullOrWhiteSpace(type);
-        lock (gate) if (granted.Contains((party, capability, type))) return true;
+        var permission = (party, capability, type);
+        long epoch;
+        lock (gate)
+        {
+            if (granted.Contains(permission)) return true;
+            epoch = revocationEpoch;
+        }
+        // Never hold the hub lock across an application consent callback.
         if (!consent(party, capability, type)) return false;
-        lock (gate) granted.Add((party, capability, type));
-        return true;
+        lock (gate)
+        {
+            // A revocation while consent was being evaluated invalidates
+            // that pending decision. A fresh request may ask again.
+            if (epoch != revocationEpoch) return false;
+            granted.Add(permission);
+            return true;
+        }
     }
 
     /// <summary>Takes the permission back; an existing subscription stops receiving.</summary>
@@ -52,6 +66,7 @@ public sealed class LocalEventHub
     {
         lock (gate)
         {
+            revocationEpoch++;
             granted.Remove((party, capability, type));
             if (capability == EventCapability.Subscribe) subscriptions.RemoveAll(s => s.Party == party && s.Type == type);
         }
@@ -66,6 +81,7 @@ public sealed class LocalEventHub
         List<Subscription> targets;
         lock (gate)
         {
+            if (!granted.Contains((publisher, EventCapability.Publish, type.Name))) return PublishResult.Denied;
             if (!seen.Add((publisher, happened.Id))) return PublishResult.Duplicate;
             history.AddLast((type.Name, publisher, happened.Id, happened));
             while (history.Count > historyLimit)
@@ -90,6 +106,7 @@ public sealed class LocalEventHub
         List<object> past;
         lock (gate)
         {
+            if (!granted.Contains((subscriber, EventCapability.Subscribe, type.Name))) return null;
             past = replay ? history.Where(h => h.Type == type.Name).Select(h => h.Event).ToList() : new List<object>();
             subscriptions.Add(subscription);
         }
@@ -99,8 +116,21 @@ public sealed class LocalEventHub
 
     private void Deliver(Subscription to, object happened)
     {
+        // A previous callback can revoke or dispose a later target in the
+        // delivery snapshot. Do not start that callback after revocation.
+        // An already admitted/in-flight callback is not forcibly interrupted.
+        lock (gate)
+            if (!subscriptions.Contains(to) ||
+                !granted.Contains((to.Party, EventCapability.Subscribe, to.Type))) return;
         try { to.Handle(happened); }
-        catch (Exception ex) { HandlerFailed?.Invoke(to.Party, ex); }
+        catch (Exception ex)
+        {
+            // Diagnostics must not prevent delivery to other subscribers.
+            if (HandlerFailed is { } observers)
+                foreach (Action<string, Exception> observer in observers.GetInvocationList())
+                    try { observer(to.Party, ex); }
+                    catch (Exception) { /* isolate failure reporting */ }
+        }
     }
 
     private sealed class Subscription(string party, string type, Action<object> handle, LocalEventHub hub) : IDisposable

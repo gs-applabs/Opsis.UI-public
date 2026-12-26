@@ -105,6 +105,62 @@ public class R5CoreTests
         mine.Dispose();
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void EventRevocationOrDisposalDuringDeliverySkipsLaterSnapshotTargets(bool revoke)
+    {
+        var type = new LocalEventType<int>("tests.revoke");
+        var hub = new LocalEventHub((_, _, _) => true);
+        IDisposable? later = null;
+        using var first = hub.Subscribe("first", type, _ =>
+        {
+            if (revoke) hub.Revoke("later", EventCapability.Subscribe, type.Name);
+            else later!.Dispose();
+        });
+        int deliveries = 0;
+        later = hub.Subscribe("later", type, _ => deliveries++);
+        using (later)
+        {
+            Assert.Equal(PublishResult.Delivered,
+                hub.Publish("publisher", type, new LocalEvent<int>("1", DateTimeOffset.UnixEpoch, 1)));
+            Assert.Equal(0, deliveries);
+        }
+    }
+
+    [Theory]
+    [InlineData(EventCapability.Publish)]
+    [InlineData(EventCapability.Subscribe)]
+    public void ConsentDecisionCannotReinstateARevocationDuringTheCallback(EventCapability capability)
+    {
+        var type = new LocalEventType<int>("tests.consent");
+        LocalEventHub? hub = null;
+        hub = new LocalEventHub((party, requested, name) =>
+        {
+            if (requested == capability) hub!.Revoke(party, requested, name);
+            return true;
+        });
+        if (capability == EventCapability.Publish)
+            Assert.Equal(PublishResult.Denied, hub.Publish("app", type, new LocalEvent<int>("1", DateTimeOffset.UnixEpoch, 1)));
+        else
+            Assert.Null(hub.Subscribe("app", type, _ => throw new Exception("Revoked subscription ran")));
+    }
+
+    [Fact]
+    public void FailingEventDiagnosticsCannotStopOtherSubscribers()
+    {
+        var type = new LocalEventType<int>("tests.failure");
+        var hub = new LocalEventHub((_, _, _) => true);
+        hub.HandlerFailed += (_, _) => throw new InvalidOperationException("diagnostic failed");
+        int reported = 0, delivered = 0;
+        hub.HandlerFailed += (_, _) => reported++;
+        using var broken = hub.Subscribe("broken", type, _ => throw new InvalidOperationException("subscriber failed"));
+        using var healthy = hub.Subscribe("healthy", type, _ => delivered++);
+        Assert.Equal(PublishResult.Delivered, hub.Publish("publisher", type, new LocalEvent<int>("1", DateTimeOffset.UnixEpoch, 1)));
+        Assert.Equal(1, reported);
+        Assert.Equal(1, delivered);
+    }
+
     [Fact]
     public void DensityAndTextScaleAreIndependentAndClamped()
     {
