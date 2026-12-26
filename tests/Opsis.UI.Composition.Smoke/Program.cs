@@ -130,6 +130,8 @@ internal static class Program
         }
         Check(renderer.TryRecover(), "healthy recovery is a no-op");
         CheckLostAndReleasedFallback(style);
+        CheckReentrantBindingCallbacks(style);
+
         renderer.Dispose();
         Check(!renderer.TryRecover(), "disposed device cannot resurrect");
         Console.WriteLine("PASS native composition lifecycle; no visual/readback or hardware performance certification.");
@@ -176,6 +178,58 @@ internal static class Program
             Check(failureReported, "subscriber failure is reported after notification fanout");
             Check(!one.Active && !two.Active && restored == 4 && renderer.PaneCount == 0, "renderer disposal restores all foregrounds even if one subscriber fails");
             Check(!one.Sync() && !two.Sync(), "no resurrection after dispose");
+        }
+        finally
+        {
+            Opsis.UI.GlassEnvironment.HighContrastOverride = oldContrast;
+            Opsis.UI.GlassEnvironment.TransparencyEnabledOverride = oldTransparency;
+            Opsis.UI.GlassEnvironment.MachineTierOverride = oldTier;
+            Opsis.UI.GlassEnvironment.RuntimeLimitsProvider = oldLimits;
+        }
+    }
+
+
+    static void CheckReentrantBindingCallbacks(CompositionGlassStyle style)
+    {
+        using var renderer = new CompositionGlassRenderer(allowSoftware: true);
+        var oldContrast = Opsis.UI.GlassEnvironment.HighContrastOverride;
+        var oldTransparency = Opsis.UI.GlassEnvironment.TransparencyEnabledOverride;
+        var oldTier = Opsis.UI.GlassEnvironment.MachineTierOverride;
+        var oldLimits = Opsis.UI.GlassEnvironment.RuntimeLimitsProvider;
+        try
+        {
+            Opsis.UI.GlassEnvironment.HighContrastOverride = () => false;
+            Opsis.UI.GlassEnvironment.TransparencyEnabledOverride = () => true;
+            Opsis.UI.GlassEnvironment.MachineTierOverride = () => Opsis.UI.GlassTier.High;
+            Opsis.UI.GlassEnvironment.RuntimeLimitsProvider = () => new();
+            var state = Opsis.UI.GlassState.Resolve(Opsis.UI.GlassSettings.CreateSignature());
+            using var form = new Form { Size = new Size(200, 120), ShowInTaskbar = false };
+            bool enabled = true;
+            using var binding = new CompositionPaneBinding(form, renderer, () => state, _ => style, () => enabled);
+            form.Show();
+            Check(binding.Sync(), "initial binding active");
+            Action<bool> reenter = active =>
+            {
+                if (active) return;
+                enabled = true;
+                Check(!binding.Sync(), "release callback cannot reenter sync");
+            };
+            binding.ActiveChanged += reenter;
+            enabled = false;
+            Check(!binding.Sync() && !binding.Active && renderer.PaneCount == 0, "release remains complete");
+            binding.ActiveChanged -= reenter;
+            Action<bool> throwing = active =>
+            {
+                if (active) throw new InvalidOperationException("activation callback failure");
+            };
+            binding.ActiveChanged += throwing;
+            bool failed = false;
+            try { binding.Sync(); }
+            catch (InvalidOperationException ex) when (ex.Message == "activation callback failure") { failed = true; }
+            Check(failed && !binding.Active && renderer.PaneCount == 0, "activation failure restores fallback");
+            binding.ActiveChanged -= throwing;
+            binding.ActiveChanged += active => { if (active) binding.Dispose(); };
+            Check(!binding.Sync() && !binding.Active && renderer.PaneCount == 0, "activation callback disposal cannot report success");
         }
         finally
         {
