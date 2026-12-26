@@ -642,9 +642,67 @@ public sealed class MotionSpringTests
         });
     }
 
+    [Theory]
+    [InlineData("disable")]
+    [InlineData("hide")]
+    [InlineData("dispose")]
+    [InlineData("reverse")]
+    public void MouseEnterCallbackCannotRestartAnInvalidatedHover(string action)
+    {
+        Sta.Run(() =>
+        {
+            var previous = OpsisMotion.EnabledOverride;
+            var baseline = OpsisMotion.ActiveCount;
+            using var button = new HoverButton();
+            try
+            {
+                OpsisMotion.EnabledOverride = true;
+                button.MouseEnter += (_, _) =>
+                {
+                    switch (action)
+                    {
+                        case "disable": button.Enabled = false; break;
+                        case "hide": button.Visible = false; break;
+                        case "dispose": button.Dispose(); break;
+                        case "reverse": button.LeaveHover(); break;
+                    }
+                };
+                button.EnterHover();
+                OpsisMotion.Step(16);
+                Assert.Equal(0f, button.HoverAmount);
+                Assert.Equal(baseline, OpsisMotion.ActiveCount);
+            }
+            finally { OpsisMotion.EnabledOverride = previous; }
+        });
+    }
+
+    [Fact]
+    public void HandleRecreationClearsHoverAndReleasesTimer()
+    {
+        Sta.Run(() =>
+        {
+            var previous = OpsisMotion.EnabledOverride;
+            var baseline = OpsisMotion.ActiveCount;
+            using var button = new HoverButton();
+            try
+            {
+                OpsisMotion.EnabledOverride = true;
+                _ = button.Handle;
+                button.EnterHover();
+                OpsisMotion.Step(16);
+                Assert.True(button.HoverAmount > 0);
+                button.RecreateNativeHandle();
+                Assert.Equal(0f, button.HoverAmount);
+                Assert.Equal(baseline, OpsisMotion.ActiveCount);
+            }
+            finally { OpsisMotion.EnabledOverride = previous; }
+        });
+    }
+
     private sealed class HoverButton : FlatButton
     {
         public void EnterHover() => OnMouseEnter(EventArgs.Empty);
         public void LeaveHover() => OnMouseLeave(EventArgs.Empty);
+        public void RecreateNativeHandle() => RecreateHandle();
     }
 }

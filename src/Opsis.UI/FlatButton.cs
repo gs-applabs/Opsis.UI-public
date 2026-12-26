@@ -56,22 +56,39 @@ public class FlatButton : Button, IScaledControl
         return new Size(text.Width + Padding.Horizontal, Math.Max((int)Math.Round(32 * ScaleFactor), text.Height + Padding.Vertical));
     }
 
-    protected override void OnMouseEnter(EventArgs e) { base.OnMouseEnter(e); hot = true; hover.SpringTo(1f, OpsisTokens.DurationFast); }
-    protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); hot = false; hover.SpringTo(0f, OpsisTokens.DurationFast); }
+    private bool CanAnimateHover => !IsDisposed && !Disposing && Enabled && Visible;
+
+    protected override void OnMouseEnter(EventArgs e)
+    {
+        // The native event invokes application handlers synchronously. A
+        // handler may hide, disable, dispose or reverse this hover.
+        hot = true;
+        base.OnMouseEnter(e);
+        if (hot && CanAnimateHover) hover.SpringTo(1f, OpsisTokens.DurationFast);
+    }
+    protected override void OnMouseLeave(EventArgs e)
+    {
+        hot = false;
+        base.OnMouseLeave(e);
+        if (!hot && CanAnimateHover) hover.SpringTo(0f, OpsisTokens.DurationFast);
+    }
     protected override void OnEnabledChanged(EventArgs e)
     {
         base.OnEnabledChanged(e);
+        if (IsDisposed || Disposing) return;
         if (!Enabled) { hot = false; hover.Snap(0); }
         Invalidate();
     }
     protected override void OnVisibleChanged(EventArgs e)
     {
         base.OnVisibleChanged(e);
-        if (!Visible) { hot = false; hover.Snap(0); }
+        if (!IsDisposed && !Disposing && !Visible) { hot = false; hover.Snap(0); }
     }
     protected override void OnHandleDestroyed(EventArgs e)
     {
-        hover.Stop();
+        hot = false;
+        // Handle recreation must not keep the previous hover colour.
+        hover.Snap(0);
         base.OnHandleDestroyed(e);
     }
     protected override void OnGotFocus(EventArgs e) { base.OnGotFocus(e); Invalidate(); }
@@ -79,7 +96,7 @@ public class FlatButton : Button, IScaledControl
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) hover.Stop();
+        if (disposing) { hot = false; hover.Stop(); }
         base.Dispose(disposing);
     }
 
@@ -90,6 +107,7 @@ public class FlatButton : Button, IScaledControl
         g.SmoothingMode = SmoothingMode.AntiAlias;
         FlatDraw.ClearBackdrop(g, this);
 
+        if (Width <= 1 || Height <= 1) return;
         var rect = new Rectangle(0, 0, Width - 1, Height - 1);
         using var path = FlatDraw.Rounded(rect, Math.Min(Height / 2, FlatDraw.Radius(Height / 2, ScaleFactor)));
         var filled = kind != ButtonKind.Secondary;
@@ -115,7 +133,7 @@ public class FlatButton : Button, IScaledControl
             : FlatDraw.ReadableForeground(t.Text, fill);
         if (highContrast)
             color = !Enabled ? SystemColors.GrayText : filled ? SystemColors.HighlightText : SystemColors.WindowText;
-        var flags = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine;
+        var flags = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis;
         if (RightToLeft == RightToLeft.Yes) flags |= TextFormatFlags.RightToLeft;
         TextRenderer.DrawText(g, Text, Font, rect, color, flags);
         if (Focused && ShowFocusCues)
