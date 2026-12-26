@@ -107,10 +107,29 @@ public sealed class SettingsStore<T> where T : class, new()
     {
         var dir = System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(Path));
         if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-        var tmp = Path + ".tmp";
-        File.WriteAllText(tmp, node.ToJsonString(Options));
-        if (File.Exists(Path)) File.Replace(tmp, Path, Path + ".bak");
-        else File.Move(tmp, Path);
+        // Each writer owns its staging file. Separate store instances (or
+        // processes) must not truncate or move another writer's temporary data.
+        var tmp = Path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        bool created = false;
+        try
+        {
+            using (var stream = new FileStream(tmp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                created = true;
+                using var writer = new StreamWriter(stream);
+                writer.Write(node.ToJsonString(Options));
+            }
+            if (File.Exists(Path)) File.Replace(tmp, Path, Path + ".bak");
+            else File.Move(tmp, Path);
+        }
+        finally
+        {
+            if (created)
+            {
+                try { File.Delete(tmp); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            }
+        }
     }
 
     private void Quarantine()

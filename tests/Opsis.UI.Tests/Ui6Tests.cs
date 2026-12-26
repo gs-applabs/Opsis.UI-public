@@ -502,6 +502,46 @@ public sealed class MotionSpringTests
         });
     }
 
+    [Theory]
+    [InlineData(80, 7)]
+    [InlineData(200, 16)]
+    [InlineData(500, 33)]
+    public void RestingSpringApproachesTargetWithoutOvershoot(int response, int step)
+    {
+        Sta.Run(() =>
+        {
+            var previous = OpsisMotion.EnabledOverride;
+            var tween = new Tween();
+            try
+            {
+                OpsisMotion.EnabledOverride = true;
+                tween.SpringTo(1, response);
+                float last = tween.Value;
+                for (int elapsed = 0; elapsed < response * 2 + step; elapsed += step)
+                {
+                    OpsisMotion.Step(step);
+                    Assert.InRange(tween.Value, last, 1f);
+                    last = tween.Value;
+                }
+                Assert.Equal(1f, tween.Value);
+                Assert.False(tween.Running);
+                tween.SpringTo(0, response);
+                OpsisMotion.Step(step);
+                float current = tween.Value;
+                tween.To(0.5f, 100);
+                Assert.Equal(current, tween.Value);
+                OpsisMotion.Step(100);
+                Assert.Equal(0.5f, tween.Value);
+                Assert.False(tween.Running);
+            }
+            finally
+            {
+                tween.Stop();
+                OpsisMotion.EnabledOverride = previous;
+            }
+        });
+    }
+
     private sealed class HoverButton : FlatButton
     {
         public void EnterHover() => OnMouseEnter(EventArgs.Empty);
