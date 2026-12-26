@@ -542,6 +542,106 @@ public sealed class MotionSpringTests
         });
     }
 
+    [Fact]
+    public void InvalidInputsDoNotCancelOrPoisonExistingTransition()
+    {
+        Sta.Run(() =>
+        {
+            var previous = OpsisMotion.EnabledOverride;
+            var tween = new Tween();
+            try
+            {
+                OpsisMotion.EnabledOverride = true;
+                tween.SpringTo(1, 200);
+                OpsisMotion.Step(20);
+                var visible = tween.Value;
+                foreach (var bad in new[] { float.NaN, float.PositiveInfinity, float.NegativeInfinity })
+                {
+                    Assert.Throws<ArgumentOutOfRangeException>(() => tween.To(bad, 100));
+                    Assert.Throws<ArgumentOutOfRangeException>(() => tween.Snap(bad));
+                    Assert.Throws<ArgumentOutOfRangeException>(() => tween.Loop(100, false, bad));
+                    Assert.Throws<ArgumentOutOfRangeException>(() => tween.SpringTo(bad, 100));
+                    Assert.Equal(visible, tween.Value);
+                    Assert.Equal(1f, tween.Target);
+                    Assert.True(tween.Running);
+                }
+                OpsisMotion.Step(20);
+                Assert.True(tween.Value > visible);
+            }
+            finally { tween.Stop(); OpsisMotion.EnabledOverride = previous; }
+        });
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void FiniteExtremeEndpointsNeverProduceNonfiniteFrames(bool useSpring)
+    {
+        Sta.Run(() =>
+        {
+            var previous = OpsisMotion.EnabledOverride;
+            var tween = new Tween();
+            try
+            {
+                OpsisMotion.EnabledOverride = true;
+                tween.Snap(-float.MaxValue);
+                if (useSpring) tween.SpringTo(float.MaxValue, 200);
+                else tween.To(float.MaxValue, 200);
+                for (int i = 0; i < 50; i++)
+                {
+                    OpsisMotion.Step(10);
+                    Assert.True(float.IsFinite(tween.Value));
+                }
+                Assert.Equal(float.MaxValue, tween.Value);
+                Assert.False(tween.Running);
+            }
+            finally { tween.Stop(); OpsisMotion.EnabledOverride = previous; }
+        });
+    }
+
+    [Fact]
+    public void SeededMixedTransitionsRetainFiniteValuesAndReleaseTheHub()
+    {
+        Sta.Run(() =>
+        {
+            var previous = OpsisMotion.EnabledOverride;
+            var baseline = OpsisMotion.ActiveCount;
+            var tweens = Enumerable.Range(0, 40).Select(_ => new Tween()).ToArray();
+            var rng = new Random(260126);
+            try
+            {
+                for (int i = 0; i < 2000; i++)
+                {
+                    OpsisMotion.EnabledOverride = i % 23 != 0;
+                    var tween = tweens[rng.Next(tweens.Length)];
+                    float value = rng.Next(-100, 101) / 10f;
+                    int duration = rng.Next(1, 401);
+                    switch (rng.Next(6))
+                    {
+                        case 0: tween.SpringTo(value, duration); break;
+                        case 1: tween.To(value, duration); break;
+                        case 2: tween.Loop(duration, i % 2 == 0, value); break;
+                        case 3: tween.Snap(value); break;
+                        case 4: tween.Stop(); break;
+                        default: tween.SpringTo(tween.Target, duration); break;
+                    }
+                    OpsisMotion.Step(rng.Next(0, 101));
+                    Assert.All(tweens, t => Assert.True(float.IsFinite(t.Value)));
+                    Assert.Equal(baseline + tweens.Count(t => t.Running), OpsisMotion.ActiveCount);
+                }
+                OpsisMotion.EnabledOverride = false;
+                OpsisMotion.Step(1);
+                Assert.All(tweens, t => Assert.False(t.Running));
+                Assert.Equal(baseline, OpsisMotion.ActiveCount);
+            }
+            finally
+            {
+                foreach (var tween in tweens) tween.Stop();
+                OpsisMotion.EnabledOverride = previous;
+            }
+        });
+    }
+
     private sealed class HoverButton : FlatButton
     {
         public void EnterHover() => OnMouseEnter(EventArgs.Empty);

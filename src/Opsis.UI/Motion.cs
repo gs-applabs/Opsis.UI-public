@@ -142,6 +142,7 @@ public sealed class Tween
     /// <summary>Starts a smooth move to <paramref name="to"/> in <paramref name="ms"/> milliseconds, from the current value (so a reversed hover is smooth, not a jump).</summary>
     public void To(float to, int ms)
     {
+        RequireFinite(to, nameof(to));
         bool wasLooping = loop || spring;
         loop = spring = false;
         springVelocity = 0;
@@ -161,7 +162,7 @@ public sealed class Tween
     /// </summary>
     public void SpringTo(float to, int responseMs)
     {
-        if (!float.IsFinite(to)) throw new ArgumentOutOfRangeException(nameof(to));
+        RequireFinite(to, nameof(to));
         if (!OpsisMotion.Enabled || responseMs <= 0 || !float.IsFinite(Value)) { Snap(to); return; }
         responseMs = Math.Min(responseMs, 60000);
         if (spring && Running && target == to && duration == responseMs) return;
@@ -184,6 +185,7 @@ public sealed class Tween
     /// <summary>Jumps to a value with no animation.</summary>
     public void Snap(float to)
     {
+        RequireFinite(to, nameof(to));
         Stop();
         loop = spring = false;
         springVelocity = 0;
@@ -194,6 +196,7 @@ public sealed class Tween
     /// <summary>Repeats 0 -> 1 forever (marquee), or 0 -> 1 -> 0 with <paramref name="pingPong"/> (pulse). With animations off it stays at <paramref name="staticValue"/>.</summary>
     public void Loop(int ms, bool pingPong, float staticValue)
     {
+        RequireFinite(staticValue, nameof(staticValue));
         if (!OpsisMotion.Enabled) { Snap(staticValue); return; }
         Generation++;
         loopStaticValue = staticValue;
@@ -230,7 +233,7 @@ public sealed class Tween
         if (!OpsisMotion.Enabled)
         {
             Value = loop ? loopStaticValue : target;
-            spring = false;
+            loop = spring = false;
             springVelocity = 0;
             Running = false;
             Changed?.Invoke();
@@ -251,9 +254,20 @@ public sealed class Tween
         elapsed = (int)Math.Min(total, duration);
         var t = (float)elapsed / duration;
         if (t >= 1f) { Value = target; Running = false; Changed?.Invoke(); return Running; }
-        Value = from + (target - from) * Ease(t);
+        // The difference between two finite float endpoints can exceed float.MaxValue.
+        // Evaluate that exceptional interval in double precision; keep legacy rounding otherwise.
+        var delta = target - from;
+        var eased = Ease(t);
+        Value = float.IsFinite(delta)
+            ? from + delta * eased
+            : (float)((double)from + ((double)target - from) * eased);
         Changed?.Invoke();
         return true;
+    }
+
+    private static void RequireFinite(float value, string name)
+    {
+        if (!float.IsFinite(value)) throw new ArgumentOutOfRangeException(name);
     }
 
     private bool AdvanceSpring(int ms)
