@@ -101,6 +101,36 @@ public sealed class Shared043Tests
         Assert.Equal(0, page.ApplyFilter("zzz"));
         Assert.Equal(2, page.ApplyFilter(""));
     });
+    [Fact]
+    public void AdvancedSearchPreservesConsumerTagsAndDoesNotInterpretThemAsFilterState() => Sta.Run(() =>
+    {
+        using var card = new SettingsCard { Width = 800 };
+        var section = new AdvancedSection();
+        var consumerTag = new object();
+        var row = new SettingsRow { Title = "Audio", Tag = consumerTag };
+        var extra = Toggle("Display");
+        extra.Tag = "filtered-out"; // valid consumer data, not a search flag
+        section.Add(row);
+        section.AddControl(extra);
+        card.Add(section);
+        Assert.Equal(1, card.ApplyFilter("Audio"));
+        card.LayoutFor(800);
+        Assert.True(row.Visible);
+        Assert.False(extra.Visible);
+        Assert.Same(consumerTag, row.Tag);
+        Assert.Equal("filtered-out", extra.Tag);
+        Assert.Equal(1, card.ApplyFilter("Display"));
+        card.LayoutFor(800);
+        Assert.False(row.Visible);
+        Assert.True(extra.Visible);
+        Assert.Equal(2, card.ApplyFilter(""));
+        card.LayoutFor(800);
+        Assert.True(row.Visible);
+        Assert.True(extra.Visible);
+        Assert.Same(consumerTag, row.Tag);
+        Assert.Equal("filtered-out", extra.Tag);
+    });
+
 }
 
 [Collection("strings")]
