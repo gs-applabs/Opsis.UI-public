@@ -39,6 +39,7 @@ public static class OpsisMotion
         private Tween?[] items = new Tween?[16];
         private int count;
         private Tween?[] frame = new Tween?[16];
+        private ulong[] frameGenerations = new ulong[16];
         private bool stepping;
         private System.Windows.Forms.Timer? timer;
         private long last;
@@ -67,6 +68,7 @@ public static class OpsisMotion
 
         private void TickNow()
         {
+            if (stepping) return;
             var now = Stopwatch.GetTimestamp();
             var dt = (int)((now - last) * 1000 / Stopwatch.Frequency);
             last = now;
@@ -82,12 +84,20 @@ public static class OpsisMotion
             var frameCount = count;
             try
             {
-                if (frame.Length < frameCount) Array.Resize(ref frame, items.Length);
+                if (frame.Length < frameCount)
+                {
+                    Array.Resize(ref frame, items.Length);
+                    Array.Resize(ref frameGenerations, items.Length);
+                }
                 Array.Copy(items, frame, frameCount);
+                for (var i = 0; i < frameCount; i++)
+                    frameGenerations[i] = frame[i]!.Generation;
                 for (var i = frameCount - 1; i >= 0; i--)
                 {
                     var t = frame[i];
-                    if (t == null || !t.Running) continue;
+                    // A callback may restart a tween that has not yet been visited.
+                    // Its new transition begins on the next frame, not this one.
+                    if (t == null || !t.Running || t.Generation != frameGenerations[i]) continue;
                     if (!t.Advance(ms)) Remove(t);
                 }
             }
@@ -107,6 +117,7 @@ public sealed class Tween
     private int duration, elapsed;
     private bool loop, pingPong, forward = true;
     private float loopStaticValue;
+    internal ulong Generation { get; private set; }
 
     /// <summary>Called after every change of <see cref="Value"/> (usually <c>Invalidate</c>).</summary>
     public Action? Changed { get; set; }
@@ -126,6 +137,7 @@ public sealed class Tween
         // A loop may already have the same target but a different duration,
         // phase and direction. A finite transition must start from its visible value.
         if (!wasLooping && to == target && (Running || Value == to)) return;
+        Generation++;
         from = Value; target = to; duration = ms; elapsed = 0;
         Start();
     }
@@ -134,6 +146,7 @@ public sealed class Tween
     public void Snap(float to)
     {
         Stop();
+        loop = false;
         from = target = Value = to;
         Changed?.Invoke();
     }
@@ -142,6 +155,7 @@ public sealed class Tween
     public void Loop(int ms, bool pingPong, float staticValue)
     {
         if (!OpsisMotion.Enabled) { Snap(staticValue); return; }
+        Generation++;
         loopStaticValue = staticValue;
         loop = true; this.pingPong = pingPong; forward = true;
         from = 0; target = 1; duration = Math.Max(1, ms); elapsed = 0; Value = 0;
@@ -151,6 +165,7 @@ public sealed class Tween
     public void Stop()
     {
         if (!Running) return;
+        Generation++;
         Running = false;
         OpsisMotion.Unregister(this);
     }
