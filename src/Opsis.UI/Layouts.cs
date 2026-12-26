@@ -56,25 +56,38 @@ public sealed class LayoutProfile
 
     public void Capture(params Control[] panels)
     {
+        ArgumentNullException.ThrowIfNull(panels);
+        var next = new Dictionary<string, PanelState>(StringComparer.Ordinal);
+        // Validate and capture the entire batch before changing the profile.
+        // Names are stable identities, so ambiguous names cannot overwrite one another.
         foreach (var p in panels)
         {
-            if (string.IsNullOrEmpty(p.Name)) throw new ArgumentException("A saved panel needs a Name.", nameof(panels));
+            if (p is null || p.IsDisposed || string.IsNullOrWhiteSpace(p.Name))
+                throw new ArgumentException("A saved panel needs a live control and a Name.", nameof(panels));
+            if (next.ContainsKey(p.Name))
+                throw new ArgumentException("Saved panel names must be unique.", nameof(panels));
             var size = p is SplitContainer s ? s.SplitterDistance : p.Dock is DockStyle.Left or DockStyle.Right ? p.Width : p.Height;
-            Panels[p.Name] = new PanelState
+            var previouslyVisible = Panels is null || !Panels.TryGetValue(p.Name, out var old) || old is null || old.Visible;
+            next.Add(p.Name, new PanelState
             {
                 // Control.Visible is false for everything on a window that is not shown, so keep what was set.
-                Visible = p.Parent is null || p.Parent.Visible ? p.Visible : !Panels.TryGetValue(p.Name, out var old) || old.Visible,
-                Size = (int)Math.Round(size * 96f / p.DeviceDpi),
+                Visible = p.Parent is null || p.Parent.Visible ? p.Visible : previouslyVisible,
+                Size = (int)Math.Round(size * 96f / Math.Max(1, p.DeviceDpi)),
                 Dock = p.Dock,
-            };
+            });
         }
+        Panels ??= new Dictionary<string, PanelState>(StringComparer.Ordinal);
+        foreach (var pair in next) Panels[pair.Key] = pair.Value;
     }
 
     public void Restore(params Control[] panels)
     {
+        ArgumentNullException.ThrowIfNull(panels);
+        if (Panels is null) return;
         foreach (var p in panels)
         {
-            if (!Panels.TryGetValue(p.Name, out var state)) continue;
+            if (p is null || p.IsDisposed || string.IsNullOrWhiteSpace(p.Name) ||
+                !Panels.TryGetValue(p.Name, out var state) || state is null) continue;
             var size = (int)Math.Round(Math.Clamp(state.Size, 0, 10000) * p.DeviceDpi / 96f);
             if (p is SplitContainer split)
             {
@@ -86,7 +99,13 @@ public sealed class LayoutProfile
                 if (state.Dock is DockStyle.Left or DockStyle.Right or DockStyle.Top or DockStyle.Bottom) p.Dock = state.Dock;
                 var horizontal = p.Dock is DockStyle.Left or DockStyle.Right;
                 if (p.Parent is { } parent) size = Math.Min(size, horizontal ? parent.ClientSize.Width : parent.ClientSize.Height);
-                if (size > 0) { if (horizontal) p.Width = size; else p.Height = size; }
+                // Fill and undocked controls are sized by their host. A
+                // persisted edge-panel dimension must never resize them.
+                if (size > 0 && p.Dock is DockStyle.Left or DockStyle.Right or DockStyle.Top or DockStyle.Bottom)
+                {
+                    if (horizontal) p.Width = size;
+                    else p.Height = size;
+                }
             }
             p.Visible = state.Visible;
         }

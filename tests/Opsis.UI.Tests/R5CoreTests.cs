@@ -267,6 +267,55 @@ public class R5CoreTests
     });
 
     [Fact]
+    public void LayoutCaptureRejectsAmbiguousNamesWithoutPartialMutation() => Sta.Run(() =>
+    {
+        using var first = new Panel { Name = "side", Dock = DockStyle.Left, Width = 100 };
+        using var duplicate = new Panel { Name = "side", Dock = DockStyle.Right, Width = 200 };
+        using var unnamed = new Panel();
+        var profile = new LayoutProfile();
+        profile.Panels["side"] = new PanelState { Size = 30, Dock = DockStyle.Left };
+        var original = profile.Panels["side"];
+        Assert.Throws<ArgumentException>(() => profile.Capture(first, duplicate));
+        Assert.Same(original, profile.Panels["side"]);
+        Assert.Throws<ArgumentException>(() => profile.Capture(first, unnamed));
+        Assert.Same(original, profile.Panels["side"]);
+        Assert.Single(profile.Panels);
+    });
+
+    [Fact]
+    public void LayoutRestoreSkipsMalformedSavedEntriesAndRetainsOtherPanels() => Sta.Run(() =>
+    {
+        using var invalid = new Panel { Name = "invalid", Dock = DockStyle.Left, Width = 80 };
+        using var valid = new Panel { Name = "valid", Dock = DockStyle.Right, Width = 120 };
+        using var form = Sta.Host(invalid, valid);
+        var profile = new LayoutProfile();
+        profile.Panels["invalid"] = null!;
+        profile.Panels["valid"] = new PanelState { Dock = DockStyle.Right, Size = 65, Visible = true };
+        int before = invalid.Width;
+        profile.Restore(invalid, valid);
+        Assert.Equal(before, invalid.Width);
+        Assert.Equal((int)Math.Round(65 * valid.DeviceDpi / 96f), valid.Width);
+        profile.Panels = null!;
+        profile.Restore(invalid, valid);
+        profile.Capture(valid);
+        Assert.Single(profile.Panels);
+    });
+
+    [Theory]
+    [InlineData(DockStyle.Fill)]
+    [InlineData(DockStyle.None)]
+    public void LayoutRestoreDoesNotResizeHostOwnedGeometry(DockStyle dock) => Sta.Run(() =>
+    {
+        using var panel = new Panel { Name = "content", Dock = dock, Size = new Size(200, 150) };
+        var profile = new LayoutProfile();
+        profile.Panels["content"] = new PanelState { Dock = dock, Size = 10, Visible = true };
+        var original = panel.Size;
+        profile.Restore(panel);
+        Assert.Equal(original, panel.Size);
+        Assert.Equal(dock, panel.Dock);
+    });
+
+    [Fact]
     public void InspectorReportsMissingNamesAndUnreadableText() => Sta.Run(() =>
     {
         var bad = new Label { Text = "faint", ForeColor = Color.FromArgb(40, 40, 40), BackColor = Color.Black };
