@@ -18,6 +18,7 @@ internal static class Program
         VerifyResourceReplacement();
         VerifyExtendedControls();
         VerifySelectionTemplates();
+        VerifyFormattedComboSelection();
         VerifyDensityAndInspection();
         VerifyPeerlessInspectionRoot();
         VerifyLiveControlDensity();
@@ -244,6 +245,37 @@ internal static class Program
                 throw new Exception("Selection template/state contract failed: " + theme);
         }
         Console.WriteLine("Selection templates and list state: PASS");
+    }
+
+    private static void VerifyFormattedComboSelection()
+    {
+        var host = new Border();
+        using var scope = new ThemeScope(host);
+        var combo = new ComboBox
+        {
+            Style = (Style)host.FindResource("OpsisWpfComboBox"),
+            ItemsSource = new[] { 7, 42 },
+            ItemStringFormat = "{0:000}",
+            SelectedIndex = 0
+        };
+        host.Child = combo;
+        foreach (var theme in new[] { "dark", "light", "signatureglass", "contrast" })
+        {
+            scope.Apply(theme);
+            for (int index = 0; index < 2; index++)
+            {
+                combo.SelectedIndex = index;
+                host.Measure(new Size(300, 60));
+                host.Arrange(new Rect(0, 0, 300, 60));
+                host.UpdateLayout();
+                combo.ApplyTemplate();
+                if (combo.Template.FindName("SelectionContent", combo) is not ContentPresenter presenter ||
+                    presenter.ContentStringFormat != combo.ItemStringFormat ||
+                    !Equals(presenter.Content, combo.SelectedItem))
+                    throw new Exception("Formatted selection lost its value or format: " + theme);
+            }
+        }
+        Console.WriteLine("Formatted combo selection: PASS");
     }
 
     private static void VerifyLiveControlDensity()
