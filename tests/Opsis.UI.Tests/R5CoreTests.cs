@@ -236,6 +236,54 @@ public class R5CoreTests
     }
 
     [Fact]
+    public void HugePrintSelectionsRemainIndexableWithoutExpandingEveryPage()
+    {
+        var all = SharedPrinting.ParsePages("", int.MaxValue)!;
+        Assert.Equal(int.MaxValue, all.Count);
+        Assert.Equal(1, all[0]);
+        Assert.Equal(int.MaxValue, all[int.MaxValue - 1]);
+        Assert.Equal(new[] { 1, 2, 3 }, all.Take(3));
+        Assert.Throws<ArgumentOutOfRangeException>(() => all[-1]);
+        Assert.Throws<ArgumentOutOfRangeException>(() => all[int.MaxValue]);
+        var sparse = SharedPrinting.ParsePages("2147483646-2147483647,3-5,1-4,5", int.MaxValue)!;
+        Assert.Equal(new[] { 1, 2, 3, 4, 5, int.MaxValue - 1, int.MaxValue }, sparse.ToArray());
+        var merged = SharedPrinting.ParsePages("1-2147483646,2147483647", int.MaxValue)!;
+        Assert.Equal(int.MaxValue, merged.Count);
+        Assert.Equal(int.MaxValue, merged[int.MaxValue - 1]);
+        Assert.Equal(PrintProblem.None, SharedPrinting.Validate(new PrintRequest("Office"), Queues, int.MaxValue));
+    }
+
+    [Fact]
+    public void NullPageSelectionCannotSilentlyAuthorizeAllPages()
+    {
+        Assert.Null(SharedPrinting.ParsePages(null, 10));
+        Assert.Equal(PrintProblem.BadPageRange, SharedPrinting.Validate(
+            new PrintRequest("Office") { Pages = null! }, Queues, 10));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ExtremeMarginsCannotWrapIntoValidTotals(bool horizontal)
+    {
+        var request = new PrintRequest("Office");
+        request = horizontal
+            ? request with { MarginLeft = int.MaxValue, MarginRight = int.MaxValue }
+            : request with { MarginTop = int.MaxValue, MarginBottom = int.MaxValue };
+        Assert.Equal(PrintProblem.BadMargins, SharedPrinting.Validate(request, Queues, 1));
+    }
+
+    [Fact]
+    public void CopyCountCannotExceedNativePrinterSettingsRepresentation()
+    {
+        var queues = new[] { new PrintQueueInfo("Office", true, new[] { "A4" }, int.MaxValue) };
+        Assert.Equal(PrintProblem.None, SharedPrinting.Validate(
+            new PrintRequest("Office") { Copies = short.MaxValue }, queues, 1));
+        Assert.Equal(PrintProblem.BadCopies, SharedPrinting.Validate(
+            new PrintRequest("Office") { Copies = short.MaxValue + 1 }, queues, 1));
+    }
+
+    [Fact]
     public void PrintRequestsAreCheckedAgainstTheQueuesThatExistNow()
     {
         var ok = new PrintRequest("Office") { Paper = "A4" };

@@ -35,17 +35,70 @@ public static class SharedPrinting
     /// <summary>"1-3, 5" to sorted page numbers within 1..<paramref name="pageCount"/>; empty text is every page; null is not a valid range.</summary>
     public static IReadOnlyList<int>? ParsePages(string? text, int pageCount)
     {
-        if (pageCount < 1) return null;
-        if (string.IsNullOrWhiteSpace(text)) return Enumerable.Range(1, pageCount).ToArray();
-        var pages = new SortedSet<int>();
+        if (pageCount < 1 || text is null) return null;
+        if (string.IsNullOrWhiteSpace(text)) return new PageSelection([(1, pageCount)]);
+        var ranges = new List<(int First, int Last)>();
         foreach (var part in text.Split(','))
         {
             var ends = part.Split('-');
             if (ends.Length > 2 || !int.TryParse(ends[0].Trim(), out var from) || !int.TryParse(ends[^1].Trim(), out var to)
                 || from < 1 || to < from || to > pageCount) return null;
-            for (var p = from; p <= to; p++) pages.Add(p);
+            ranges.Add((from, to));
         }
-        return pages.ToArray();
+        ranges.Sort((a, b) => a.First.CompareTo(b.First));
+        var merged = new List<(int First, int Last)>();
+        foreach (var range in ranges)
+        {
+            if (merged.Count == 0 || range.First > (long)merged[^1].Last + 1)
+                merged.Add(range);
+            else
+                merged[^1] = (merged[^1].First, Math.Max(merged[^1].Last, range.Last));
+        }
+        return new PageSelection(merged);
+    }
+
+    // Store disjoint intervals, not a separate allocation for every page.
+    // Indexing and Count stay compatible with IReadOnlyList<int>, including
+    // documents whose last valid page is Int32.MaxValue.
+    private sealed class PageSelection : IReadOnlyList<int>
+    {
+        private readonly (int First, int Last)[] ranges;
+        private readonly int[] ends;
+
+        internal PageSelection(IEnumerable<(int First, int Last)> ranges)
+        {
+            this.ranges = ranges.ToArray();
+            ends = new int[this.ranges.Length];
+            int total = 0;
+            for (int i = 0; i < this.ranges.Length; i++)
+            {
+                total = checked(total + (this.ranges[i].Last - this.ranges[i].First + 1));
+                ends[i] = total;
+            }
+        }
+
+        public int Count => ends.Length == 0 ? 0 : ends[^1];
+
+        public int this[int index]
+        {
+            get
+            {
+                if ((uint)index >= (uint)Count) throw new ArgumentOutOfRangeException(nameof(index));
+                int i = Array.BinarySearch(ends, index + 1);
+                if (i < 0) i = ~i;
+                int previous = i == 0 ? 0 : ends[i - 1];
+                return ranges[i].First + (index - previous);
+            }
+        }
+
+        public IEnumerator<int> GetEnumerator()
+        {
+            foreach (var (first, last) in ranges)
+                for (long page = first; page <= last; page++)
+                    yield return (int)page;
+        }
+
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
     /// <summary>Checks the request against the queues as they are now (call <see cref="IPrintQueueSource.Refresh"/> right before).</summary>
@@ -56,10 +109,10 @@ public static class SharedPrinting
         if (queues.Count == 0) return PrintProblem.NoPrinters;
         var queue = queues.FirstOrDefault(q => q.Name == request.Queue);
         if (queue is null) return PrintProblem.QueueRemoved;
-        if (request.Copies < 1 || request.Copies > Math.Max(1, queue.MaxCopies)) return PrintProblem.BadCopies;
+        if (request.Copies < 1 || request.Copies > Math.Min(short.MaxValue, Math.Max(1, queue.MaxCopies))) return PrintProblem.BadCopies;
         if (request.Paper is not null && !queue.Papers.Contains(request.Paper)) return PrintProblem.UnknownPaper;
         if (request.MarginLeft < 0 || request.MarginTop < 0 || request.MarginRight < 0 || request.MarginBottom < 0
-            || request.MarginLeft + request.MarginRight > 700 || request.MarginTop + request.MarginBottom > 900) return PrintProblem.BadMargins;
+            || (long)request.MarginLeft + request.MarginRight > 700 || (long)request.MarginTop + request.MarginBottom > 900) return PrintProblem.BadMargins;
         return ParsePages(request.Pages, pageCount) is null ? PrintProblem.BadPageRange : PrintProblem.None;
     }
 
