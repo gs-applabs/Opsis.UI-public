@@ -166,8 +166,15 @@ internal static class Program
             Application.DoEvents(); // posted syncs: release, restore foreground, then reattach on a new device
             Check(restored == 2, $"device loss restored both foregrounds, got {restored}");
             Check(renderer.IsReady && one.Active && two.Active && renderer.PaneCount == 2, "both bindings reattached after recovery");
-            renderer.Dispose();
-            Check(!one.Active && !two.Active && restored == 4 && renderer.PaneCount == 0, "renderer disposal restores foregrounds first");
+            one.ActiveChanged += active => { if (!active) throw new InvalidOperationException("test subscriber failure"); };
+            bool failureReported = false;
+            try { renderer.Dispose(); }
+            catch (AggregateException ex)
+            {
+                failureReported = ex.InnerExceptions.Any(e => e is InvalidOperationException && e.Message == "test subscriber failure");
+            }
+            Check(failureReported, "subscriber failure is reported after notification fanout");
+            Check(!one.Active && !two.Active && restored == 4 && renderer.PaneCount == 0, "renderer disposal restores all foregrounds even if one subscriber fails");
             Check(!one.Sync() && !two.Sync(), "no resurrection after dispose");
         }
         finally
