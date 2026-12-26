@@ -62,12 +62,14 @@ public class FlatSlider : Control, IScaledControl
         Invalidate();
     }
 
+    private bool CanInteract => !IsDisposed && !Disposing && Enabled && Visible;
+
     private void UserSet(long newValue)
     {
-        if (!Enabled || IsDisposed) return;
+        if (!CanInteract) return;
         var before = value;
         Value = (int)Math.Clamp(newValue, (long)minimum, maximum);
-        if (value != before) Scroll?.Invoke(this, EventArgs.Empty);
+        if (value != before && CanInteract) Scroll?.Invoke(this, EventArgs.Empty);
     }
 
     public int Value
@@ -117,22 +119,22 @@ public class FlatSlider : Control, IScaledControl
 
     protected override void OnMouseEnter(EventArgs e)
     {
+        hot = true;
         base.OnMouseEnter(e);
-        hot = Enabled;
-        hover.To(hot ? 1f : 0f, OpsisTokens.DurationFast);
+        if (hot && CanInteract) hover.To(1f, OpsisTokens.DurationFast);
     }
 
     protected override void OnMouseLeave(EventArgs e)
     {
-        base.OnMouseLeave(e);
         hot = false;
-        hover.To(0f, OpsisTokens.DurationFast);
+        base.OnMouseLeave(e);
+        if (!hot && CanInteract) hover.To(0f, OpsisTokens.DurationFast);
     }
 
     protected override void OnVisibleChanged(EventArgs e)
     {
         base.OnVisibleChanged(e);
-        if (!Visible) { EndDrag(); hot = false; hover.Snap(0); }
+        if (!Visible && !IsDisposed && !Disposing) { EndDrag(); hot = false; hover.Snap(0); }
     }
 
     protected override void OnHandleDestroyed(EventArgs e)
@@ -144,7 +146,7 @@ public class FlatSlider : Control, IScaledControl
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) { hover.Changed = null; hover.Stop(); }
+        if (disposing) { dragging = hot = false; hover.Changed = null; hover.Stop(); }
         base.Dispose(disposing);
     }
 
@@ -154,7 +156,7 @@ public class FlatSlider : Control, IScaledControl
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
-        if (!Enabled || IsDisposed || !Focused || e.Handled || e.Control || e.Alt) return;
+        if (!CanInteract || !Focused || e.Handled || e.Control || e.Alt) return;
         var big = largeChange > 0 ? largeChange : Math.Max(1L, ((long)maximum - minimum) / 10);
         var left = Rtl ? 1 : -1;
         long? next = e.KeyCode switch
@@ -176,7 +178,7 @@ public class FlatSlider : Control, IScaledControl
 
     protected override void OnMouseWheel(MouseEventArgs e)
     {
-        if (!Focused || !Enabled)
+        if (!CanInteract || !Focused)
         {
             base.OnMouseWheel(e);        // not focused: the page keeps scrolling
             return;
@@ -190,19 +192,26 @@ public class FlatSlider : Control, IScaledControl
     protected override void OnMouseDown(MouseEventArgs e)
     {
         base.OnMouseDown(e);
-        if (!Enabled || IsDisposed || e.Button != MouseButtons.Left) return;
+        if (!CanInteract || e.Button != MouseButtons.Left) return;
         Focus();
-        if (!Enabled || IsDisposed) return;
+        if (!CanInteract || !IsHandleCreated) return;
         Capture = true;
+        // Focus and capture changes can synchronously hide, disable or
+        // dispose the control. Do not start a stale drag in that case.
+        if (!CanInteract || !IsHandleCreated)
+        {
+            if (!IsDisposed && !Disposing && IsHandleCreated && Capture) Capture = false;
+            return;
+        }
         dragging = Capture;
         if (dragging) UserSet(ValueFromX(e.X));
-        Invalidate();
+        if (!IsDisposed && !Disposing) Invalidate();
     }
 
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);
-        if (dragging && Capture && Enabled) UserSet(ValueFromX(e.X));
+        if (dragging && CanInteract && IsHandleCreated && Capture) UserSet(ValueFromX(e.X));
     }
 
     protected override void OnMouseUp(MouseEventArgs e)
@@ -215,13 +224,13 @@ public class FlatSlider : Control, IScaledControl
     {
         if (!dragging) return;
         dragging = false;
-        if (Capture) Capture = false;
-        Invalidate();
+        if (!IsDisposed && !Disposing && IsHandleCreated && Capture) Capture = false;
+        if (!IsDisposed && !Disposing) Invalidate();
     }
 
     protected override void OnMouseCaptureChanged(EventArgs e)
     {
-        if (!Capture && dragging) { dragging = false; Invalidate(); }
+        if (dragging && (!IsHandleCreated || !Capture)) { dragging = false; Invalidate(); }
         base.OnMouseCaptureChanged(e);
     }
 
@@ -237,10 +246,11 @@ public class FlatSlider : Control, IScaledControl
         var t = OpsisTheme.Current;
         var g = e.Graphics;
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        FlatDraw.ClearBackdrop(g, this);
+        bool contrast = OpsisTokens.HighContrast;
+        if (contrast) g.Clear(SystemColors.Window);
+        else FlatDraw.ClearBackdrop(g, this);
 
         if (Width <= 0 || Height <= 0) return;
-        bool contrast = OpsisTokens.HighContrast;
         var surface = contrast ? SystemColors.Window : t.Surface;
         var trackColor = contrast ? SystemColors.WindowText : t.Border;
         var accent = contrast ? (Enabled ? SystemColors.Highlight : SystemColors.GrayText)

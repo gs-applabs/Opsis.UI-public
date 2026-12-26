@@ -176,6 +176,64 @@ public class FlatSliderTests
 
     private static Probe Make() { var s = new Probe { Width = 200 }; s.SetRange(0, 100); return s; }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void MouseDownCallbackCannotStartDragAfterInvalidation(bool dispose)
+    {
+        Sta.Run(() =>
+        {
+            using var slider = Make();
+            using var form = Sta.Host(slider);
+            slider.Value = 20;
+            int scrolls = 0;
+            slider.Scroll += (_, _) => scrolls++;
+            slider.MouseDown += (_, _) =>
+            {
+                if (dispose) slider.Dispose();
+                else slider.Visible = false;
+            };
+            slider.Down(180);
+            Assert.Equal(20, slider.Value);
+            Assert.Equal(0, scrolls);
+            if (!dispose) Assert.False(slider.Capture);
+        });
+    }
+
+    [Fact]
+    public void ValueChangedDisposalSuppressesStaleScrollNotification()
+    {
+        Sta.Run(() =>
+        {
+            using var slider = Make();
+            using var form = Sta.Host(slider);
+            int scrolls = 0;
+            slider.Scroll += (_, _) => scrolls++;
+            slider.ValueChanged += (_, _) => slider.Dispose();
+            slider.Down(180);
+            Assert.True(slider.IsDisposed);
+            Assert.Equal(0, scrolls);
+        });
+    }
+
+    [Fact]
+    public void HighContrastSliderUsesSystemWindowBackdrop()
+    {
+        Sta.Run(() =>
+        {
+            var previous = OpsisTokens.HighContrastOverride;
+            try
+            {
+                OpsisTokens.HighContrastOverride = true;
+                using var slider = Make();
+                using var form = Sta.Host(slider);
+                using var bitmap = Sta.Render(slider);
+                Assert.Equal(SystemColors.Window.ToArgb(), bitmap.GetPixel(bitmap.Width - 1, 0).ToArgb());
+            }
+            finally { OpsisTokens.HighContrastOverride = previous; }
+        });
+    }
+
     [Fact]
     public void MouseDownTakesTheFocus()
     {
