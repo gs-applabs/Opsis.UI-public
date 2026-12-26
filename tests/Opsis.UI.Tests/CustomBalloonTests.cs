@@ -34,6 +34,30 @@ public sealed class CustomBalloonTests
     }
 
     [Fact]
+    public void InformationalActionKeepsBalloonOpenAndRejectsNestedActivation()
+    {
+        Sta.Run(() =>
+        {
+            using var icon = (Icon)SystemIcons.Information.Clone();
+            int calls = 0;
+            using var presenter = new CustomBalloonPresenter();
+            FlatButton? actionButton = null;
+            var actions = new[] { new NotificationAction("Notes", () =>
+            {
+                calls++;
+                actionButton!.PerformClick();
+            }) { CloseOnInvoke = false } };
+            Assert.True(presenter.TryShow(new NotificationMessage("notes:1", "Update", "Notes"), "Application", icon, actions));
+            var window = Application.OpenForms.OfType<CustomBalloonPresenter.BalloonWindow>().Single();
+            static IEnumerable<Control> Children(Control c) => c.Controls.Cast<Control>().SelectMany(child => new[] { child }.Concat(Children(child)));
+            actionButton = Children(window).OfType<FlatButton>().Single(b => b.Text == "Notes");
+            actionButton.PerformClick();
+            Assert.Equal(1, calls);
+            Assert.True(presenter.IsShowing);
+        });
+    }
+
+    [Fact]
     public void DismissAndDisposeDoNotInvokeApplicationActionsOrDisposeBorrowedIcon()
     {
         Sta.Run(() =>

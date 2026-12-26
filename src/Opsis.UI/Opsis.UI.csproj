@@ -16,6 +16,7 @@
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Opsis.UI.Tests" />
     <!-- the common translations travel inside the DLL: Opsis.UI.Locales.common.<code>.json -->
     <!-- WithCulture="false": "common.en.json" would otherwise be taken for a satellite-assembly resource of the culture "en" -->
     <EmbeddedResource Include="Locales\common.*.json" WithCulture="false" LogicalName="Opsis.UI.Locales.%(Filename)%(Extension)" />

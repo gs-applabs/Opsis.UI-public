@@ -49,6 +49,8 @@ public sealed class NotificationRouter
         if (string.IsNullOrWhiteSpace(message.EventId) || message.EventId.Length > 512 ||
             string.IsNullOrWhiteSpace(message.Title) || string.IsNullOrWhiteSpace(message.Body))
             throw new ArgumentException("A notification requires a stable event identity, title and body.", nameof(message));
+        if (!Enum.IsDefined(message.Severity))
+            throw new ArgumentOutOfRangeException(nameof(message), "Invalid severity.");
         var presenter = channel switch
         {
             NotificationChannel.Custom => custom,
@@ -58,8 +60,10 @@ public sealed class NotificationRouter
 
         lock (gate)
         {
-            if (accepted.Contains(message.EventId) || pending.Contains(message.EventId))
-                return NotificationResult.Duplicate;
+            if (accepted.Contains(message.EventId)) return NotificationResult.Duplicate;
+            // An in-flight presentation has not been accepted yet. A host
+            // must not persist a seen marker on the strength of this result.
+            if (pending.Contains(message.EventId)) return NotificationResult.Unavailable;
             // Do not admit unbounded concurrent presentations.
             if (pending.Count >= historyLimit) return NotificationResult.Unavailable;
             pending.Add(message.EventId);

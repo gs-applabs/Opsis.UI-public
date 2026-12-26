@@ -46,13 +46,33 @@ public sealed class NotificationTests
         var router = new NotificationRouter(2);
         Assert.Equal(NotificationResult.Accepted, router.Present(Message("a"), NotificationChannel.Custom, _ =>
         {
-            Assert.Equal(NotificationResult.Duplicate, router.Present(Message("a"), NotificationChannel.WindowsBalloon, _ => throw new Exception(), _ => throw new Exception()));
+            Assert.Equal(NotificationResult.Unavailable, router.Present(Message("a"), NotificationChannel.WindowsBalloon, _ => throw new Exception(), _ => throw new Exception()));
             return true;
         }, _ => throw new Exception()));
         Assert.Equal(NotificationResult.Accepted, router.Present(Message("b"), NotificationChannel.Custom, _ => true, _ => false));
         Assert.Equal(NotificationResult.Accepted, router.Present(Message("c"), NotificationChannel.Custom, _ => true, _ => false));
         Assert.Equal(NotificationResult.Duplicate, router.Present(Message("b"), NotificationChannel.Custom, _ => throw new Exception(), _ => false));
         Assert.Equal(NotificationResult.Accepted, router.Present(Message("a"), NotificationChannel.Custom, _ => true, _ => false));
+    }
+
+    [Fact]
+    public void PendingPresentationCannotBeMistakenForAnAcceptedDuplicate()
+    {
+        var router = new NotificationRouter();
+        Assert.Equal(NotificationResult.Unavailable, router.Present(Message(), NotificationChannel.Custom, _ =>
+        {
+            Assert.Equal(NotificationResult.Unavailable, router.Present(Message(), NotificationChannel.WindowsBalloon, _ => false, _ => throw new Exception()));
+            return false;
+        }, _ => throw new Exception()));
+        Assert.Equal(NotificationResult.Accepted, router.Present(Message(), NotificationChannel.WindowsBalloon, _ => false, _ => true));
+    }
+
+    [Fact]
+    public void InvalidSeverityCannotReachEitherPresenter()
+    {
+        var router = new NotificationRouter();
+        Assert.Throws<ArgumentOutOfRangeException>(() => router.Present(Message() with { Severity = (NotificationSeverity)99 },
+            NotificationChannel.Custom, _ => throw new Exception(), _ => throw new Exception()));
     }
 
     [Fact]

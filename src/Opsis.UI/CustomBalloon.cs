@@ -1,7 +1,11 @@
 namespace Opsis.UI;
 
 /// <summary>Host-owned action: never interpret notification text as a command or URL.</summary>
-public sealed record NotificationAction(string Label, Action Invoke, bool Primary = false);
+public sealed record NotificationAction(string Label, Action Invoke, bool Primary = false)
+{
+    /// <summary>For informational actions (e.g. release notes) the host may keep the balloon open.</summary>
+    public bool CloseOnInvoke { get; init; } = true;
+}
 
 /// <summary>
 /// One shared themed custom balloon per application, on its existing UI thread.
@@ -103,6 +107,7 @@ public sealed class CustomBalloonPresenter : IDisposable
         private readonly IDisposable? live;
         private Font? titleFont;
         private readonly int actionRows;
+        private bool invokingAction;
 
         public BalloonWindow(NotificationMessage message, string applicationName, Icon icon,
             NotificationAction[] actions, Screen screen)
@@ -147,11 +152,20 @@ public sealed class CustomBalloonPresenter : IDisposable
                     AutoSize = false, Dock = DockStyle.Fill, Margin = new Padding(3), TabIndex = i };
                 button.Click += (_, _) =>
                 {
-                    if (IsDisposed || Disposing) return;
-                    Close();
-                    // A non-modal notification never performs an action on
-                    // close/dismiss. Only the explicit application button does.
-                    action.Invoke();
+                    if (IsDisposed || Disposing || invokingAction) return;
+                    invokingAction = true;
+                    try
+                    {
+                        if (action.CloseOnInvoke)
+                        {
+                            Close();
+                            // A host may cancel closing. Do not execute a
+                            // destructive action while dismissal is refused.
+                            if (!IsDisposed && Visible) return;
+                        }
+                        action.Invoke();
+                    }
+                    finally { invokingAction = false; }
                 };
                 footer.Controls.Add(button, i % 2, i / 2);
             }
