@@ -24,6 +24,17 @@ class UnifiedVersionTests(unittest.TestCase):
             self.assertEqual(hashlib.sha256((ROOT / path).read_bytes()).hexdigest(), digest)
         self.assertEqual(json.loads((ROOT / "design/opsis-ui6-tokens.json").read_bytes())["designVersion"], version())
 
+    def test_css_density_uses_existing_semantic_tokens(self):
+        css = (ROOT / "design/opsis-ui6.css").read_text(encoding="utf-8")
+        owner = (ROOT / "src/Opsis.UI/Layouts.cs").read_text(encoding="utf-8")
+        for token in ("space-s", "space-m", "space-l", "control-height", "text-scale"):
+            self.assertIn("--opsis-" + token + ":", owner)
+            self.assertIn("var(--opsis-" + token + ",", css)
+        self.assertIn("min-block-size: var(--opsis-control-height, auto)", css)
+        self.assertIn(".opsis-ui6-reading-text { font-size:", css)
+        self.assertIn("@media (forced-colors: active)", css)
+        self.assertIn("@media (prefers-reduced-motion: reduce)", css)
+
     def test_reject_stale_product_and_changed_abi(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)

@@ -3,7 +3,7 @@
   "designVersion": "0.7.0",
   "files": {
     "design/opsis-ui6-tokens.json": "677f8492eb57f5e4d3dcaae982ccc3af9ec210bbb31a0c2d913d24a148e42dbf",
-    "design/opsis-ui6.css": "1a7b018b755b97a540d8835b1a1e2d969e914968631ab5cdaa0b576a57126b30",
+    "design/opsis-ui6.css": "294e9ca94320cee5e266a0cc3f18a1f90579c3fb754ea4d9aa040966361df285",
     "design/wpf/opsis-ui6-contrast.xaml": "8eafe98ae664e64fc46ab66af2fc0968b0bc795b851279be1be5a3ae0464df70",
     "design/wpf/opsis-ui6-dark.xaml": "d9689fefe7479c0fb9f21d240baab8046ebfb7283ea68682c5c545fa4c2029eb",
     "design/wpf/opsis-ui6-dawn.xaml": "c84ee4dcefe56109325deb4db4bb6e72f4889a3b23269d2ca61cf5416bdc0f8b",

@@ -139,8 +139,9 @@ public static class ScopeDensity
         Validate(spaceLarge, nameof(spaceLarge), false);
         Validate(controlHeight, nameof(controlHeight), true);
         Validate(textScale, nameof(textScale), true);
-        // WPF FontSize must be positive, finite and no greater than 35791.
-        if (24 * textScale > 35791 || 18 * textScale <= 0)
+        // Ask the framework itself; do not assume future WPF font limits.
+        if (!System.Windows.Controls.TextBlock.FontSizeProperty.IsValidValue(24 * textScale) ||
+            !System.Windows.Controls.TextBlock.FontSizeProperty.IsValidValue(18 * textScale))
             throw new ArgumentOutOfRangeException(nameof(textScale));
         owner.Resources["OpsisSpaceS"] = spaceSmall;
         owner.Resources["OpsisSpaceM"] = spaceMedium;
