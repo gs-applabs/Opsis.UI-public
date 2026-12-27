@@ -28,3 +28,9 @@ Removed three compiler warnings (an unused field and two nullability mismatches 
 ## 0.6.0
 
 First publication of the library source in this repository. Earlier development history is not included.
+
+## R5 — Reconcile exclusive notification routing into both UI toolkits
+
+One shared router source, with WinForms and WPF namespace compatibility. Original exact distribution is unchanged and does not contain this API. New source candidate requires new binary identities and serial acceptance.
+
+<!-- R5-CONTINUITY {"id":"R5-UI070-SHARED-NOTIFICATION-RECONCILE-20261227","baseline":"c5968a1b7942c087a4270c72eca8f852528e7a06","requirements":["CORE-04","CORE-05"],"existing":"Source 63d2ef0 introduced a WinForms notification router on a different history. Exact candidate 78baa56/c5968a1 predates the API; Kombos fb74fb7 fails CS0234 against it (run 52056663573).","delta":"Use one toolkit-independent router source linked into both assemblies with the established public namespaces. Retain the original WinForms adapter and tests, add WPF STA smoke coverage. No fallback or second presentation mechanism.","paths":["src/Opsis.UI.Wpf/Opsis.UI.Wpf.csproj","src/Opsis.UI/Opsis.UI.csproj","tests/Opsis.UI.Wpf.Smoke/Program.cs","src/Shared/NotificationRouter.cs","src/Opsis.UI/Notifications.cs","tests/Opsis.UI.Tests/NotificationTests.cs"],"preserve":["Frozen ABI 0.1.0.0 and 0.6.1.0, product version 0.7.0","Original delivery and evidence as historical, no replacement of certified files","Host-owned preferences, persistent deduplication and tray icon"],"tests":"Existing eight WinForms regression cases restored plus WPF shared admission smoke, not executed.","limitations":"New binaries require independent certification; no production pin or stable package promotion. Native display and all consumers still need acceptance."} -->

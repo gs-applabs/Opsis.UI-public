@@ -2,6 +2,7 @@
   <PropertyGroup>
     <TargetFramework>net11.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
+    <DefineConstants>$(DefineConstants);OPSIS_WPF_NOTIFICATION</DefineConstants>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <Version>$(OpsisUiVersion)</Version>
@@ -15,6 +16,7 @@
     <Description>Shared WPF design resources for the Opsis family.</Description>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../Shared/NotificationRouter.cs" Link="NotificationRouter.cs" />
     <Page Include="../../design/wpf/opsis-ui6-*.xaml" Link="Themes/%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

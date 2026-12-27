@@ -14,6 +14,7 @@ internal static class Program
     public static void Main()
     {
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        VerifyNotifications();
         VerifyScopes();
         VerifyResourceReplacement();
         VerifyExtendedControls();
@@ -24,6 +25,36 @@ internal static class Program
         ResourceAudit();
         app.Shutdown();
     }
+    private static void VerifyNotifications()
+    {
+        void Require(bool ok, string error) { if (!ok) throw new Exception(error); }
+        var router = new NotificationRouter(2);
+        NotificationMessage Message(string id) => new(id, "Update", "Version available");
+        int native = 0, custom = 0;
+        Require(router.Present(Message("a"), NotificationChannel.Custom,
+            _ => { custom++; return true; }, _ => { native++; return true; }) == NotificationResult.Accepted, "custom admission");
+        Require(router.Present(Message("a"), NotificationChannel.WindowsBalloon,
+            _ => { custom++; return true; }, _ => { native++; return true; }) == NotificationResult.Duplicate, "channel switch duplicate");
+        Require(custom == 1 && native == 0, "exclusive presentation");
+        Require(router.Present(Message("b"), NotificationChannel.WindowsBalloon,
+            _ => throw new Exception("unexpected fallback"), _ => false) == NotificationResult.Unavailable, "refusal");
+        Require(router.Present(Message("b"), NotificationChannel.WindowsBalloon,
+            _ => throw new Exception("unexpected fallback"), _ => { native++; return true; }) == NotificationResult.Accepted, "retry after refusal");
+        Require(router.Present(Message("c"), NotificationChannel.Custom, _ =>
+        {
+            Require(router.Present(Message("c"), NotificationChannel.WindowsBalloon, _ => false,
+                _ => throw new Exception("reentrant presentation")) == NotificationResult.Duplicate, "reentrant admission");
+            return true;
+        }, _ => false) == NotificationResult.Accepted, "third event");
+        Require(router.Present(Message("a"), NotificationChannel.Custom, _ => true, _ => false) == NotificationResult.Accepted,
+            "bounded history");
+        try { router.Present(Message("d"), NotificationChannel.Custom, _ => throw new InvalidOperationException("fixture"), _ => false); }
+        catch (InvalidOperationException) { }
+        Require(router.Present(Message("d"), NotificationChannel.Custom, _ => true, _ => false) == NotificationResult.Accepted,
+            "failed presentation can retry");
+        Console.WriteLine("Shared notification routing: PASS");
+    }
+
     private static void VerifyScopes()
     {
         var a = new Border();
