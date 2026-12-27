@@ -174,9 +174,14 @@ public sealed class CompositionPaneBinding : IDisposable
         if (!SetWindowPos(renderedWindow.Handle, hostHandle, bounds.X, bounds.Y, bounds.Width, bounds.Height,
             0x0010u | 0x0040u) || !StillOwnsPane() ||
             !PolicyPermits(current) || !StillOwnsPane()) { Release(); return false; }
+        bool wasActive = active;
         SetActive(true);
-        // ActiveChanged may synchronously dispose the binding.
-        return !disposed && active && pane is { IsAttached: true };
+        // Activation callbacks may hide the host or change its live policy
+        // while a nested Sync is suppressed by the reentrancy guard.
+        if (!active || !StillOwnsPane() ||
+            (!wasActive && (!CanRender(current) || !StillOwnsPane())))
+        { Release(); return false; }
+        return true;
     }
 
     /// <summary>Optional host-supplied crop of the wallpaper behind this form.
