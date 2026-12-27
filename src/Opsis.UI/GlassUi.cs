@@ -196,7 +196,12 @@ public static class GlassBackdrop
 /// </summary>
 public static class GlassManager
 {
-    private static readonly List<Form> Forms = new();
+    private sealed class Attachment
+    {
+        public readonly int ThreadId = Environment.CurrentManagedThreadId;
+        public int Epoch;
+    }
+    private static readonly Dictionary<Form, Attachment> Forms = new();
     private static GlassSettings settings = new();
     private static bool hooked;
     private static SynchronizationContext? ui;
@@ -237,9 +242,9 @@ public static class GlassManager
         var palette = OpsisThemes.TryGet(settings.BaseTheme) ?? OpsisPalette.Dark;
         if (ManageTheme) OpsisTheme.Use(State.Active ? new GlassTheme(palette, settings, State) : palette);
         else OpsisTheme.NotifyChanged();
-        Form[] copy;
+        KeyValuePair<Form, Attachment>[] copy;
         lock (Forms) copy = Forms.ToArray();
-        foreach (var f in copy) ApplyTo(f);
+        foreach (var pair in copy) ApplyTo(pair.Key, pair.Value);
         Changed?.Invoke();
     }
 
@@ -247,12 +252,16 @@ public static class GlassManager
     public static void Attach(Form form)
     {
         ArgumentNullException.ThrowIfNull(form);
-        lock (Forms) { if (Forms.Contains(form)) return; Forms.Add(form); }
+        if (form.IsDisposed || form.Disposing) return;
+        if (form.InvokeRequired) throw new InvalidOperationException("Attach on the owning window thread.");
+        var attachment = new Attachment();
+        lock (Forms) { if (!Forms.TryAdd(form, attachment)) return; }
         ui ??= SynchronizationContext.Current;
         Hook();
         form.Disposed += OnDisposed;
         form.HandleCreated += OnHandleCreated;
-        ApplyTo(form);
+        form.HandleDestroyed += OnHandleDestroyed;
+        ApplyTo(form, attachment);
     }
 
     public static void Detach(Form form)
@@ -260,19 +269,47 @@ public static class GlassManager
         lock (Forms) { if (!Forms.Remove(form)) return; if (Forms.Count == 0) { Unhook(); ui = null; } }
         form.Disposed -= OnDisposed;
         form.HandleCreated -= OnHandleCreated;
+        form.HandleDestroyed -= OnHandleDestroyed;
         if (!form.IsDisposed && !form.Disposing && form.IsHandleCreated)
             GlassBackdrop.Apply(form, GlassState.Resolve(new GlassSettings()), OpsisTheme.Current.IsDark);
     }
 
     private static void OnDisposed(object? sender, EventArgs e) { if (sender is Form f) Detach(f); }
-    private static void OnHandleCreated(object? sender, EventArgs e) { if (sender is Form f) ApplyTo(f); }
+    private static void OnHandleCreated(object? sender, EventArgs e) { if (sender is Form f) RefreshAttachedWindow(f); }
+    private static void OnHandleDestroyed(object? sender, EventArgs e)
+    {
+        if (sender is not Form f) return;
+        lock (Forms) if (Forms.TryGetValue(f, out var owner)) unchecked { owner.Epoch++; }
+    }
 
     public static int AttachedCount { get { lock (Forms) return Forms.Count; } }
 
-    private static void ApplyTo(Form f)
+    internal static void RefreshAttachedWindow(Form form)
     {
-        if (f.IsDisposed) return;
-        if (f.InvokeRequired) { try { f.BeginInvoke(new Action(() => ApplyTo(f))); } catch (InvalidOperationException) { } return; }
+        Attachment? attachment;
+        lock (Forms) Forms.TryGetValue(form, out attachment);
+        if (attachment != null) ApplyTo(form, attachment);
+    }
+
+    private static void ApplyTo(Form f, Attachment attachment, int? queuedEpoch = null)
+    {
+        int epoch;
+        lock (Forms)
+        {
+            if (!Forms.TryGetValue(f, out var live) || !ReferenceEquals(live, attachment)) return;
+            epoch = attachment.Epoch;
+            if (queuedEpoch.HasValue && queuedEpoch.Value != epoch) return;
+        }
+        if (f.IsDisposed || f.Disposing) return;
+        if (Environment.CurrentManagedThreadId != attachment.ThreadId)
+        {
+            // InvokeRequired can be false before a HWND exists; never create
+            // that HWND from a worker. Capture the attachment and generation.
+            if (!f.IsHandleCreated) return;
+            try { f.BeginInvoke(new Action(() => ApplyTo(f, attachment, epoch))); }
+            catch (InvalidOperationException) { }
+            return;
+        }
         GlassBackdrop.Apply(f, State, OpsisTheme.Current.IsDark);
     }
 

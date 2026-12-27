@@ -390,6 +390,27 @@ public sealed class GlassLayoutTests
         finally { GlassEnvironment.RuntimeLimitsProvider = oldLimits; GlassBackdrop.Recorder = null; }
     }));
 
+    [Fact]
+    public void QueuedWindowRefreshCannotTouchReattachedOwner() => WithEnv(true, false, true, GlassTier.High, () => Sta.Run(() =>
+    {
+        int writes = 0;
+        GlassBackdrop.Recorder = (_, _, _) => writes++;
+        using var form = new Form();
+        try
+        {
+            GlassManager.Apply(Glass());
+            GlassManager.Attach(form);
+            Task.Run(() => GlassManager.RefreshAttachedWindow(form)).GetAwaiter().GetResult();
+            GlassManager.Detach(form);
+            GlassManager.Attach(form);
+            int afterReattach = writes;
+            Application.DoEvents();
+            Assert.Equal(afterReattach, writes);
+            GlassManager.Detach(form);
+        }
+        finally { GlassManager.Detach(form); GlassBackdrop.Recorder = null; GlassManager.Apply(new GlassSettings()); }
+    }));
+
     // ---- panel
     [Fact]
     public void GlassPanelPaintsBuildsOneBoundedBlurAndDisposesIt() => WithEnv(true, false, true, GlassTier.High, () => Sta.Run(() =>
