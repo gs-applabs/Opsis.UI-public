@@ -79,6 +79,10 @@ public sealed class NotificationTests
     public void NativeBalloonRequiresExistingVisibleTrayIconAndBoundsUnicode()
     {
         Assert.False(WindowsBalloon.TryShow(null, Message()));
+        Assert.False(WindowsBalloon.TryShow(null, Message(), 5000));
+        Assert.Throws<ArgumentOutOfRangeException>(() => WindowsBalloon.TryShow(null, Message(), -1));
+        Assert.Equal("…", WindowsBalloon.BoundText("long", 1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => WindowsBalloon.BoundText("long", 0));
         Sta.Run(() =>
         {
             using var icon = new NotifyIcon();
