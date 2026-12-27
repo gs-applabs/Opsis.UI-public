@@ -2,6 +2,7 @@
   <PropertyGroup>
     <TargetFramework>net11.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
+    <DefineConstants>$(DefineConstants);OPSIS_WPF_NOTIFICATION_CORE</DefineConstants>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <Version>$(OpsisUiVersion)</Version>
@@ -16,5 +17,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Page Include="../../design/wpf/opsis-ui6-*.xaml" Link="Themes/%(Filename)%(Extension)" />
+    <!-- Framework-neutral notification admission, same source as WinForms. -->
+    <Compile Include="../Opsis.UI/NotificationRouter.cs" Link="NotificationRouter.cs" />
   </ItemGroup>
 </Project>

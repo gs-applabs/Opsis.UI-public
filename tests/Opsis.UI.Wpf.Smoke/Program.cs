@@ -14,6 +14,7 @@ internal static class Program
     public static void Main()
     {
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        VerifyNotificationRouter();
         VerifyScopes();
         VerifyResourceReplacement();
         VerifyHostMovedScope();
@@ -30,6 +31,27 @@ internal static class Program
         ResourceAudit();
         app.Shutdown();
     }
+    private static void VerifyNotificationRouter()
+    {
+        var router = new NotificationRouter(2);
+        var message = new NotificationMessage("release:1", "Release", "New version");
+        int custom = 0, native = 0;
+        bool Custom(NotificationMessage _) { custom++; return true; }
+        bool Native(NotificationMessage _) { native++; return true; }
+        if (router.Present(message, NotificationChannel.Custom, Custom, Native) != NotificationResult.Accepted ||
+            router.Present(message, NotificationChannel.WindowsBalloon, Custom, Native) != NotificationResult.Duplicate ||
+            custom != 1 || native != 0) throw new Exception("WPF channel deduplication failed.");
+        var retry = message with { EventId = "release:2" };
+        if (router.Present(retry, NotificationChannel.Custom, _ => false, Native) != NotificationResult.Unavailable ||
+            native != 0 || router.Present(retry, NotificationChannel.WindowsBalloon, Custom, Native) != NotificationResult.Accepted ||
+            native != 1 || custom != 1) throw new Exception("WPF notification retry or exclusivity failed.");
+        var nested = message with { EventId = "release:3" };
+        if (router.Present(nested, NotificationChannel.Custom, m =>
+            router.Present(m, NotificationChannel.WindowsBalloon, Custom, Native) == NotificationResult.Unavailable, Native)
+            != NotificationResult.Accepted || native != 1) throw new Exception("WPF reentrant admission failed.");
+        Console.WriteLine("Shared WPF notification admission: PASS");
+    }
+
     private static void VerifyScopes()
     {
         var a = new Border();
