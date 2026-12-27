@@ -17,6 +17,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../Shared/NotificationRouter.cs" Link="NotificationRouter.cs" />
+    <!-- Test the internal Unicode boundary helper without exposing another public API. -->
+    <InternalsVisibleTo Include="Opsis.UI.Tests" />
     <!-- the common translations travel inside the DLL: Opsis.UI.Locales.common.<code>.json -->
     <!-- WithCulture="false": "common.en.json" would otherwise be taken for a satellite-assembly resource of the culture "en" -->
     <EmbeddedResource Include="Locales\common.*.json" WithCulture="false" LogicalName="Opsis.UI.Locales.%(Filename)%(Extension)" />
