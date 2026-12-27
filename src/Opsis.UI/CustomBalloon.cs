@@ -30,6 +30,8 @@ public sealed class CustomBalloonPresenter : IDisposable
         if (string.IsNullOrWhiteSpace(applicationName) || string.IsNullOrWhiteSpace(message.Title) ||
             string.IsNullOrWhiteSpace(message.Body))
             throw new ArgumentException("Application name, title and body are required.");
+        if (!Enum.IsDefined(message.Severity))
+            throw new ArgumentOutOfRangeException(nameof(message), "Invalid severity.");
         if (presenting || IsShowing) return false;
         // Hold the admission guard before enumerating host-supplied actions,
         // disposing a hidden predecessor, or entering native Show callbacks.
@@ -90,12 +92,23 @@ public sealed class CustomBalloonPresenter : IDisposable
     internal static NotificationAction[] SnapshotActions(IReadOnlyList<NotificationAction>? actions)
     {
         if (actions is null) return [];
-        if (actions.Count > 4) throw new ArgumentException("At most four application actions are supported.", nameof(actions));
-        var snapshot = actions.ToArray();
-        if (snapshot.Length > 4 || snapshot.Any(a => a is null || string.IsNullOrWhiteSpace(a.Label) || a.Invoke is null) ||
-            snapshot.Count(a => a.Primary) > 1)
-            throw new ArgumentException("Actions require labels and callbacks, with at most one primary action.", nameof(actions));
-        return snapshot;
+        if (actions.Count is < 0 or > 4)
+            throw new ArgumentException("At most four application actions are supported.", nameof(actions));
+        // A host-supplied IReadOnlyList can report a small Count but enumerate
+        // indefinitely. Never materialize it unbounded on the presentation thread.
+        var snapshot = new List<NotificationAction>(4);
+        bool hasPrimary = false;
+        foreach (var action in actions)
+        {
+            if (snapshot.Count == 4)
+                throw new ArgumentException("At most four application actions are supported.", nameof(actions));
+            if (action is null || string.IsNullOrWhiteSpace(action.Label) || action.Invoke is null ||
+                (action.Primary && hasPrimary))
+                throw new ArgumentException("Actions require labels and callbacks, with at most one primary action.", nameof(actions));
+            hasPrimary |= action.Primary;
+            snapshot.Add(action);
+        }
+        return snapshot.ToArray();
     }
 
     internal static Rectangle Place(Rectangle workArea, Size desired, int gap)
