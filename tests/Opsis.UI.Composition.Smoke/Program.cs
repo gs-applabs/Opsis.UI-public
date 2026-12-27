@@ -275,6 +275,29 @@ internal static class Program
             enabled = false;
             Check(!binding.Sync() && !binding.Active && renderer.PaneCount == 0, "release remains complete");
             binding.ActiveChanged -= reenter;
+            var policyTransitions = new List<bool>();
+            Action<bool> disableOnActivation = active =>
+            {
+                policyTransitions.Add(active);
+                if (active)
+                {
+                    enabled = false;
+                    Check(!binding.Sync(), "activation callback cannot reenter sync");
+                }
+            };
+            binding.ActiveChanged += disableOnActivation;
+            Check(!binding.Sync() && !binding.Active && renderer.PaneCount == 0,
+                "activation callback opt-out restores fallback before returning");
+            Check(policyTransitions.SequenceEqual(new[] { true, false }),
+                "opt-out publishes one activation and one fallback");
+            binding.ActiveChanged -= disableOnActivation;
+            enabled = true;
+            Action<bool> hideOnActivation = active => { if (active) form.Hide(); };
+            binding.ActiveChanged += hideOnActivation;
+            Check(!binding.Sync() && !binding.Active && renderer.PaneCount == 0,
+                "activation callback hide releases native pane before returning");
+            binding.ActiveChanged -= hideOnActivation;
+            form.Show();
             Action<bool> throwing = active =>
             {
                 if (active) throw new InvalidOperationException("activation callback failure");
