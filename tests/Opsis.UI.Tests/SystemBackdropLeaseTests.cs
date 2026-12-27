@@ -84,6 +84,41 @@ public sealed class SystemBackdropLeaseTests
     }
 
     [Fact]
+    public void TierSwitchRetainsOriginalMaterialAndNeverWritesTwice()
+    {
+        var lease = new SystemBackdropLease();
+        int current = 0;
+        var writes = new List<int>();
+        bool Write(int value) { writes.Add(value); current = value; return true; }
+        lease.Refresh(2, current, Write, () => current);
+        Assert.Equal(2, lease.OwnedMaterial);
+        lease.Refresh(3, current, Write, () => current);
+        Assert.Equal(3, lease.OwnedMaterial);
+        lease.Refresh(3, current, Write, () => current);
+        lease.Refresh(null, current, Write, () => current);
+        Assert.Equal(new[] { 2, 3, 0 }, writes);
+        Assert.Null(lease.OwnedMaterial);
+    }
+
+    [Fact]
+    public void FailedTierSwitchRetainsPriorLease()
+    {
+        var lease = new SystemBackdropLease();
+        lease.Refresh(2, 1, _ => true, () => 2);
+        lease.Refresh(3, 2, _ => false, () => 2);
+        Assert.Equal(2, lease.OwnedMaterial);
+        lease.Refresh(null, 2, v => v == 1, () => 1);
+        Assert.False(lease.OwnsRequest);
+    }
+
+    [Fact]
+    public void InvalidRequestedMaterialCannotWrite()
+    {
+        var lease = new SystemBackdropLease();
+        Assert.Throws<ArgumentOutOfRangeException>(() => lease.Refresh(4, 1, _ => throw new Exception(), () => 1));
+    }
+
+    [Fact]
     public void MismatchedReadbackYieldsAndDoesNotRestore()
     {
         var lease = new SystemBackdropLease();
