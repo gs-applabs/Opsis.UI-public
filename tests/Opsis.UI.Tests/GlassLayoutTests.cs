@@ -197,7 +197,7 @@ public sealed class GlassLayoutTests
             using var form = new Form { TransparencyKey = Color.Magenta };
             var original = form.BackColor;
             Assert.False(GlassBackdrop.Apply(form, GlassState.Resolve(Glass()), true));
-            Assert.Equal(1, calls.Last());
+            Assert.Empty(calls); // no owned backdrop to remove
             Assert.Equal(original, form.BackColor);
         }
         finally { GlassBackdrop.Recorder = null; }
@@ -269,12 +269,14 @@ public sealed class GlassLayoutTests
             var original = form.BackColor;
             var state = GlassState.Resolve(Glass(tier.ToString()));
             var on = GlassBackdrop.Apply(form, state, dark: true);
-            Assert.Equal(expected, calls.Last(c => c.Attr == 38).Value);
+            if (expected == 1) Assert.DoesNotContain(calls, c => c.Attr == 38);
+            else Assert.Equal(expected, calls.Last(c => c.Attr == 38).Value);
             Assert.Equal(1, calls.Last(c => c.Attr == 20).Value);
             Assert.Equal(expected != 1, on);
             if (on) Assert.Equal(Color.Black, form.BackColor);
             GlassBackdrop.Apply(form, GlassState.Resolve(new GlassSettings { Mode = "Solid" }), dark: false);
-            Assert.Equal(1, calls.Last(c => c.Attr == 38).Value);
+            if (expected == 1) Assert.DoesNotContain(calls, c => c.Attr == 38);
+            else Assert.Equal(1, calls.Last(c => c.Attr == 38).Value);
             Assert.Equal(original, form.BackColor);
         }
         finally { GlassBackdrop.Recorder = null; }
@@ -291,13 +293,60 @@ public sealed class GlassLayoutTests
             GlassManager.Apply(new GlassSettings { Mode = "Solid" });
             GlassManager.Attach(form);
             var before = GlassManager.AttachedCount;
-            Assert.Equal(1, last);
+            Assert.Equal(-1, last); // inactive owner must not blindly clear a DWM attribute
             GlassManager.Apply(Glass());
             Assert.Equal(3, last);
             form.Dispose();
             Assert.Equal(before - 1, GlassManager.AttachedCount);
         }
         finally { GlassBackdrop.Recorder = null; GlassManager.Apply(new GlassSettings()); }
+    }));
+
+    [Fact]
+    public void PrimaryAndSecondaryShareOneMaterialOwner() => WithEnv(true, false, true, GlassTier.High, () => Sta.Run(() =>
+    {
+        var writes = new List<int>();
+        GlassBackdrop.Recorder = (_, a, v) => { if (a == 38) writes.Add(v); };
+        try
+        {
+            using var form = new Form { BackColor = Color.White };
+            _ = form.Handle;
+            Assert.True(GlassBackdrop.ApplySecondary(form, true));
+            Assert.True(GlassBackdrop.Apply(form, GlassState.Resolve(Glass("Medium")), true));
+            Assert.False(GlassBackdrop.ApplySecondary(form, false));
+            Assert.Equal(new[] { 3, 2 }, writes);
+            Assert.False(GlassBackdrop.Apply(form, GlassState.Resolve(new GlassSettings()), false));
+            Assert.Equal(new[] { 3, 2, 1 }, writes);
+            Assert.Equal(Color.White, form.BackColor);
+        }
+        finally { GlassBackdrop.Recorder = null; }
+    }));
+
+    [Fact]
+    public void PrimaryRespectsForeignMaterialAndMissingReadback() => WithEnv(true, false, true, GlassTier.High, () => Sta.Run(() =>
+    {
+        var writes = new List<int>();
+        int? observed = 4;
+        GlassBackdrop.Recorder = (_, a, v) => { if (a == 38) { writes.Add(v); observed = v; } };
+        GlassBackdrop.ReadOverride = _ => observed;
+        try
+        {
+            using var form = new Form { BackColor = Color.White };
+            var state = GlassState.Resolve(Glass());
+            Assert.False(GlassBackdrop.Apply(form, state, true));
+            observed = null;
+            Assert.False(GlassBackdrop.Apply(form, state, true));
+            Assert.Empty(writes);
+            Assert.Equal(Color.White, form.BackColor);
+            observed = 0;
+            Assert.True(GlassBackdrop.Apply(form, state, true));
+            observed = 4; // another owner changed the material
+            Assert.False(GlassBackdrop.Apply(form, state, true));
+            Assert.False(GlassBackdrop.Apply(form, GlassState.Resolve(new GlassSettings()), false));
+            Assert.Equal(new[] { 3 }, writes);
+            Assert.Equal(Color.White, form.BackColor);
+        }
+        finally { GlassBackdrop.ReadOverride = null; GlassBackdrop.Recorder = null; }
     }));
 
     // ---- panel

@@ -13,36 +13,142 @@ namespace Opsis.UI;
 public static class GlassBackdrop
 {
     private const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20, DWMWA_WINDOW_CORNER_PREFERENCE = 33, DWMWA_SYSTEMBACKDROP_TYPE = 38;
-    private static readonly ConditionalWeakTable<Form, StrongBox<Color>> OldBack = new();
+    private sealed class WindowLease
+    {
+        public readonly SystemBackdropLease Material = new();
+        public bool Primary, Busy, Extended;
+        public Color? BeforeColor;
+        public int RecordedMaterial = 1;
+    }
+    private static readonly ConditionalWeakTable<Form, WindowLease> Windows = new();
 
     /// <summary>For tests: records the attribute calls instead of making them. (hwnd, attribute, value)</summary>
     public static Action<IntPtr, int, int>? Recorder { get; set; }
+    internal static Func<IntPtr, int?>? ReadOverride { get; set; }
 
-    /// <summary>Applies the backdrop of <paramref name="state"/> to <paramref name="form"/> (or removes it). Returns true when a system backdrop is on.</summary>
+    /// <summary>Applies the primary full-frame backdrop, retaining the exact
+    /// preceding material. Returns true only for confirmed owned material and frame extension.</summary>
     public static bool Apply(Form form, GlassState state, bool dark)
     {
         ArgumentNullException.ThrowIfNull(form);
+        ArgumentNullException.ThrowIfNull(state);
+        if (form.IsDisposed || form.Disposing) return false;
+        if (form.InvokeRequired) throw new InvalidOperationException("Use the owning window thread.");
         var hwnd = form.Handle;
         var kind = state.Active ? state.Backdrop : BackdropKind.None;
-        Set(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, dark ? 1 : 0);
-        Set(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, state.Active ? 2 : 0);
-        // 1 = none, 2 = Mica, 3 = Acrylic (transient)
-        // A layered form cannot reliably combine opacity / colour-key with a system backdrop.
         if (form.Opacity < 1 || !form.TransparencyKey.IsEmpty) kind = BackdropKind.None;
-        var on = kind != BackdropKind.None && Set(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, kind == BackdropKind.Acrylic ? 3 : 2);
-        if (!on && kind == BackdropKind.Acrylic) on = Set(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, 2);
-        if (on && !Extend(hwnd, -1)) on = false;
-        if (!on) Set(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, 1);
-        if (on)
+        int? material = kind switch { BackdropKind.Mica => 2, BackdropKind.Acrylic => 3, _ => null };
+        return ApplyOwned(form, hwnd, material, primary: true, dark);
+    }
+
+    /// <summary>EPIFANEIA secondary-window material uses the same generation
+    /// and ownership table. It cannot replace or release a primary frame.</summary>
+    public static bool ApplySecondary(Form form, bool enabled)
+    {
+        ArgumentNullException.ThrowIfNull(form);
+        if (form.IsDisposed || form.Disposing || !form.IsHandleCreated) return false;
+        if (form.InvokeRequired) throw new InvalidOperationException("Use the owning window thread.");
+        bool permitted = enabled && GlassEnvironment.Windows11 && !GlassEnvironment.HighContrast &&
+            GlassEnvironment.TransparencyEnabled && !GlassEnvironment.RuntimeLimits.Suspend &&
+            form.Opacity == 1 && form.TransparencyKey.IsEmpty;
+        return ApplyOwned(form, form.Handle, permitted ? 3 : null, primary: false, dark: false);
+    }
+
+    private static void HandleDestroyed(object? sender, EventArgs e)
+    {
+        if (sender is not Form form) return;
+        form.HandleDestroyed -= HandleDestroyed;
+        if (!Windows.TryGetValue(form, out var owner)) return;
+        Windows.Remove(form);
+        owner.Material.Reset();
+        if (!form.IsDisposed && !form.Disposing && owner.BeforeColor is Color old && form.BackColor == Color.Black)
+            form.BackColor = old;
+    }
+
+    private static bool ApplyOwned(Form form, IntPtr hwnd, int? requested, bool primary, bool dark)
+    {
+        var owner = Windows.GetValue(form, _ =>
         {
-            if (!OldBack.TryGetValue(form, out _)) OldBack.Add(form, new StrongBox<Color>(form.BackColor));
-            form.BackColor = Color.Black;
-        }
-        else
+            form.HandleDestroyed += HandleDestroyed;
+            return new WindowLease();
+        });
+        if (owner.Busy) return false;
+        bool Current() => !form.IsDisposed && !form.Disposing && form.IsHandleCreated &&
+            form.Handle == hwnd && Windows.TryGetValue(form, out var live) && ReferenceEquals(live, owner);
+        int? Read() => !Current() ? null : ReadOverride is { } test ? test(hwnd) :
+            Recorder is not null ? owner.RecordedMaterial : ReadNative(hwnd);
+        bool Write(int value)
         {
-            if (OldBack.TryGetValue(form, out var old)) { form.BackColor = old.Value; OldBack.Remove(form); Extend(hwnd, 0); }
+            if (!Current() || !Set(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, value) || !Current()) return false;
+            owner.RecordedMaterial = value;
+            return true;
         }
-        return on;
+        owner.Busy = true;
+        try
+        {
+            if (primary)
+            {
+                if (!Current()) return false;
+                Set(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, dark ? 1 : 0);
+                if (!Current()) return false;
+                Set(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, requested.HasValue ? 2 : 0);
+                if (!Current()) return false;
+                // An inactive primary call does not release a secondary owner.
+                if (requested is null && !owner.Primary) return false;
+                if (requested.HasValue) owner.Primary = true;
+            }
+            else if (owner.Primary) return false;
+
+            owner.Material.Refresh(requested, Read(), Write, Read);
+            if (!Current()) return false;
+            // Keep the existing Acrylic -> Mica fallback for primary frames.
+            // Never use it to take over an explicit external material.
+            if (primary && requested == 3 && !owner.Material.Yielded &&
+                owner.Material.OwnedMaterial != 3)
+                owner.Material.Refresh(2, Read(), Write, Read);
+
+            bool on = Current() && requested.HasValue &&
+                owner.Material.OwnedMaterial is int owned && Read() == owned;
+            if (!primary) return on;
+            if (on && !owner.Extended)
+            {
+                owner.Extended = Extend(hwnd, -1);
+                if (!Current()) return false;
+                if (!owner.Extended)
+                {
+                    owner.Material.Refresh((int?)null, Read(), Write, Read);
+                    on = false;
+                }
+            }
+            if (!Current()) return false;
+            if (on)
+            {
+                owner.BeforeColor ??= form.BackColor;
+                if (form.BackColor != Color.Black) form.BackColor = Color.Black;
+                return Current();
+            }
+            // Restore only the frame/color this primary call actually acquired.
+            if (owner.Extended)
+            {
+                if (Extend(hwnd, 0)) owner.Extended = false;
+                if (!Current()) return false;
+            }
+            if (owner.BeforeColor is Color before)
+            {
+                owner.BeforeColor = null;
+                if (form.BackColor == Color.Black) form.BackColor = before;
+            }
+            if (Current() && requested is null && !owner.Material.OwnsRequest && !owner.Extended)
+                owner.Primary = false;
+            return false;
+        }
+        finally { owner.Busy = false; }
+    }
+
+    private static int? ReadNative(IntPtr hwnd)
+    {
+        try { return DwmGetWindowAttribute(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, out int value, sizeof(int)) >= 0 && value is >= 0 and <= 4 ? value : null; }
+        catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException) { return null; }
     }
 
     private static bool Set(IntPtr hwnd, int attribute, int value)
@@ -61,6 +167,7 @@ public static class GlassBackdrop
     }
 
     [StructLayout(LayoutKind.Sequential)] private struct Margins { public int Left, Right, Top, Bottom; }
+    [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr hwnd, int attr, out int value, int size);
     [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
     [DllImport("dwmapi.dll")] private static extern int DwmExtendFrameIntoClientArea(IntPtr hwnd, ref Margins margins);
 }
