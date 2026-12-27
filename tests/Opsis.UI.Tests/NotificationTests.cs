@@ -94,4 +94,20 @@ public sealed class NotificationTests
         Assert.Equal(new string('x', 61) + "…", WindowsBalloon.BoundText(new string('x', 61) + "\U0001F600" + "end", 63));
         Assert.Equal(255, WindowsBalloon.BoundText(new string('x', 300), 255).Length);
     }
+
+    [Theory]
+    [InlineData("a\u0301bc", 2, "…")]
+    [InlineData("a\u0301bc", 3, "a\u0301…")]
+    [InlineData("x\U0001F1EC\U0001F1F7end", 5, "x…")]
+    [InlineData("x\U0001F1EC\U0001F1F7end", 6, "x\U0001F1EC\U0001F1F7…")]
+    [InlineData("x\U0001F469\u200D\U0001F4BBend", 6, "x…")]
+    [InlineData("x\U0001F469\u200D\U0001F4BBend", 7, "x\U0001F469\u200D\U0001F4BB…")]
+    [InlineData("a\u2708\uFE0Fbc", 3, "a…")]
+    [InlineData("a\u2708\uFE0Fbc", 4, "a\u2708\uFE0F…")]
+    public void NativeBalloonPreservesCompleteTextElements(string input, int limit, string expected)
+    {
+        var actual = WindowsBalloon.BoundText(input, limit);
+        Assert.Equal(expected, actual);
+        Assert.True(actual.Length <= limit);
+    }
 }
