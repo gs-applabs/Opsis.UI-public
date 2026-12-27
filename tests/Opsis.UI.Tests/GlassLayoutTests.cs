@@ -411,6 +411,48 @@ public sealed class GlassLayoutTests
         finally { GlassManager.Detach(form); GlassBackdrop.Recorder = null; GlassManager.Apply(new GlassSettings()); }
     }));
 
+    [Fact]
+    public void CaptionUsesSharedLeaseAndTracksDpiExtentWithoutRewritingMaterial() => WithEnv(true, false, true, GlassTier.High, () => Sta.Run(() =>
+    {
+        var writes = new List<int>();
+        var extents = new List<int>();
+        GlassBackdrop.Recorder = (_, a, v) => { if (a == 38) writes.Add(v); };
+        GlassBackdrop.ExtendOverride = (_, extent) => { extents.Add(extent); return true; };
+        try
+        {
+            using var form = new Form { BackColor = Color.White };
+            _ = form.Handle;
+            Assert.True(GlassBackdrop.ApplyCaption(form, 3, 32));
+            Assert.True(GlassBackdrop.ApplyCaption(form, 3, 48));
+            Assert.False(GlassBackdrop.ApplySecondary(form, true));
+            Assert.False(GlassBackdrop.Apply(form, GlassState.Resolve(Glass()), true));
+            Assert.Equal(Color.White, form.BackColor); // caption painting belongs to the host
+            Assert.False(GlassBackdrop.ApplyCaption(form, null, 0));
+            Assert.Equal(new[] { 3, 1 }, writes);
+            Assert.Equal(new[] { 32, 48, 0 }, extents);
+            Assert.True(GlassBackdrop.ApplySecondary(form, true));
+        }
+        finally { GlassBackdrop.ExtendOverride = null; GlassBackdrop.Recorder = null; }
+    }));
+
+    [Fact]
+    public void RejectedCaptionExtentRollsBackOwnedMaterial() => WithEnv(true, false, true, GlassTier.High, () => Sta.Run(() =>
+    {
+        var writes = new List<int>();
+        GlassBackdrop.Recorder = (_, a, v) => { if (a == 38) writes.Add(v); };
+        GlassBackdrop.ExtendOverride = (_, _) => false;
+        try
+        {
+            using var form = new Form { BackColor = Color.White };
+            _ = form.Handle;
+            Assert.False(GlassBackdrop.ApplyCaption(form, 3, 32));
+            Assert.Equal(new[] { 3, 1 }, writes);
+            Assert.Equal(Color.White, form.BackColor);
+            Assert.Throws<ArgumentOutOfRangeException>(() => GlassBackdrop.ApplyCaption(form, 3, 1025));
+        }
+        finally { GlassBackdrop.ExtendOverride = null; GlassBackdrop.Recorder = null; }
+    }));
+
     // ---- panel
     [Fact]
     public void GlassPanelPaintsBuildsOneBoundedBlurAndDisposesIt() => WithEnv(true, false, true, GlassTier.High, () => Sta.Run(() =>

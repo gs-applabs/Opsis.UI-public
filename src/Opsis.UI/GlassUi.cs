@@ -16,7 +16,8 @@ public static class GlassBackdrop
     private sealed class WindowLease
     {
         public readonly SystemBackdropLease Material = new();
-        public bool Primary, Busy, Extended;
+        public bool Primary, Caption, Busy;
+        public int? FrameExtent;
         public Color? BeforeColor;
         public int RecordedMaterial = 1;
     }
@@ -25,6 +26,7 @@ public static class GlassBackdrop
     /// <summary>For tests: records the attribute calls instead of making them. (hwnd, attribute, value)</summary>
     public static Action<IntPtr, int, int>? Recorder { get; set; }
     internal static Func<IntPtr, int?>? ReadOverride { get; set; }
+    internal static Func<IntPtr, int, bool>? ExtendOverride { get; set; }
 
     /// <summary>Applies the primary full-frame backdrop, retaining the exact
     /// preceding material. Returns true only for confirmed owned material and frame extension.</summary>
@@ -66,6 +68,26 @@ public static class GlassBackdrop
         return ApplyOwned(form, form.Handle, material, primary: false, dark: false);
     }
 
+    /// <summary>Apply a top-only material to an opted-in custom caption.
+    /// The caller retains its foreground painting. Null releases this caption's
+    /// request without touching an independent full-frame or secondary owner.</summary>
+    public static bool ApplyCaption(Form form, int? material, int top)
+    {
+        ArgumentNullException.ThrowIfNull(form);
+        if (material is not (null or 2 or 3)) throw new ArgumentOutOfRangeException(nameof(material));
+        if (top < 0 || top > 1024) throw new ArgumentOutOfRangeException(nameof(top));
+        if (form.IsDisposed || form.Disposing || !form.IsHandleCreated) return false;
+        if (form.InvokeRequired) throw new InvalidOperationException("Use the owning window thread.");
+        var limits = GlassEnvironment.RuntimeLimits;
+        if (!GlassEnvironment.Windows11 || GlassEnvironment.HighContrast ||
+            !GlassEnvironment.TransparencyEnabled || limits.Suspend ||
+            limits.MaximumTier == GlassTier.Low ||
+            (material == 3 && limits.MaximumTier == GlassTier.Medium) ||
+            form.Opacity != 1 || !form.TransparencyKey.IsEmpty) material = null;
+        if (form.IsDisposed || form.Disposing || !form.IsHandleCreated) return false;
+        return ApplyOwned(form, form.Handle, material, primary: false, dark: false, caption: true, frameTop: top);
+    }
+
     private static void HandleDestroyed(object? sender, EventArgs e)
     {
         if (sender is not Form form) return;
@@ -77,7 +99,8 @@ public static class GlassBackdrop
             form.BackColor = old;
     }
 
-    private static bool ApplyOwned(Form form, IntPtr hwnd, int? requested, bool primary, bool dark)
+    private static bool ApplyOwned(Form form, IntPtr hwnd, int? requested, bool primary, bool dark,
+        bool caption = false, int frameTop = -1)
     {
         var owner = Windows.GetValue(form, _ =>
         {
@@ -105,7 +128,7 @@ public static class GlassBackdrop
         {
             if (primary)
             {
-                if (!Current()) return false;
+                if (owner.Caption || !Current()) return false;
                 Set(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, dark ? 1 : 0);
                 if (!Current()) return false;
                 Set(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, requested.HasValue ? 2 : 0);
@@ -114,7 +137,12 @@ public static class GlassBackdrop
                 if (requested is null && !owner.Primary) return false;
                 if (requested.HasValue) owner.Primary = true;
             }
-            else if (owner.Primary) return false;
+            else if (caption)
+            {
+                if (owner.Primary || (requested is null && !owner.Caption)) return false;
+                if (requested.HasValue) owner.Caption = true;
+            }
+            else if (owner.Primary || owner.Caption) return false;
 
             owner.Material.Refresh(requested, Read(), Write, Read);
             if (!Current()) return false;
@@ -126,12 +154,13 @@ public static class GlassBackdrop
 
             bool on = Current() && requested.HasValue &&
                 owner.Material.OwnedMaterial is int owned && Read() == owned;
-            if (!primary) return on;
-            if (on && !owner.Extended)
+            if (!primary && !caption) return on;
+            if (on && owner.FrameExtent != frameTop)
             {
-                owner.Extended = Extend(hwnd, -1);
+                bool extended = Extend(hwnd, frameTop);
                 if (!Current()) return false;
-                if (!owner.Extended)
+                if (extended) owner.FrameExtent = frameTop;
+                else
                 {
                     owner.Material.Refresh((int?)null, Read(), Write, Read);
                     on = false;
@@ -140,14 +169,17 @@ public static class GlassBackdrop
             if (!Current()) return false;
             if (on)
             {
-                owner.BeforeColor ??= form.BackColor;
-                if (form.BackColor != Color.Black) form.BackColor = Color.Black;
+                if (primary)
+                {
+                    owner.BeforeColor ??= form.BackColor;
+                    if (form.BackColor != Color.Black) form.BackColor = Color.Black;
+                }
                 return Current();
             }
             // Restore only the frame/color this primary call actually acquired.
-            if (owner.Extended)
+            if (owner.FrameExtent.HasValue)
             {
-                if (Extend(hwnd, 0)) owner.Extended = false;
+                if (owner.FrameExtent == 0 || Extend(hwnd, 0)) owner.FrameExtent = null;
                 if (!Current()) return false;
             }
             if (owner.BeforeColor is Color before)
@@ -155,8 +187,11 @@ public static class GlassBackdrop
                 owner.BeforeColor = null;
                 if (form.BackColor == Color.Black) form.BackColor = before;
             }
-            if (Current() && requested is null && !owner.Material.OwnsRequest && !owner.Extended)
-                owner.Primary = false;
+            if (Current() && requested is null && !owner.Material.OwnsRequest && !owner.FrameExtent.HasValue)
+            {
+                if (primary) owner.Primary = false;
+                if (caption) owner.Caption = false;
+            }
             return false;
         }
         finally { owner.Busy = false; }
@@ -177,8 +212,11 @@ public static class GlassBackdrop
 
     private static bool Extend(IntPtr hwnd, int margin)
     {
+        if (ExtendOverride is { } test) return test(hwnd, margin);
         if (Recorder is not null) return true;
-        var m = new Margins { Left = margin, Right = margin, Top = margin, Bottom = margin };
+        var m = margin < 0
+            ? new Margins { Left = margin, Right = margin, Top = margin, Bottom = margin }
+            : new Margins { Top = margin };
         try { return DwmExtendFrameIntoClientArea(hwnd, ref m) >= 0; }
         catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException) { return false; }
     }
