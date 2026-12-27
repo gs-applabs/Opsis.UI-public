@@ -16,7 +16,7 @@ public sealed class CustomBalloonPresenter : IDisposable
 {
     private readonly int uiThread = Environment.CurrentManagedThreadId;
     private BalloonWindow? active;
-    private bool disposed;
+    private bool disposed, presenting;
 
     public bool IsShowing => active is { IsDisposed: false, Visible: true };
 
@@ -30,19 +30,30 @@ public sealed class CustomBalloonPresenter : IDisposable
         if (string.IsNullOrWhiteSpace(applicationName) || string.IsNullOrWhiteSpace(message.Title) ||
             string.IsNullOrWhiteSpace(message.Body))
             throw new ArgumentException("Application name, title and body are required.");
-        if (IsShowing) return false;
-        var snapshot = SnapshotActions(actions);
-        var screen = Screen.FromPoint(monitorAnchor ?? Cursor.Position);
-        var window = new BalloonWindow(message, applicationName, applicationIcon, snapshot, screen);
-        active = window;
-        window.FormClosed += (_, _) =>
-        {
-            if (ReferenceEquals(active, window)) active = null;
-        };
+        if (presenting || IsShowing) return false;
+        // Hold the admission guard before enumerating host-supplied actions,
+        // disposing a hidden predecessor, or entering native Show callbacks.
+        presenting = true;
+        BalloonWindow? window = null;
         try
         {
+            var snapshot = SnapshotActions(actions);
+            if (disposed) return false;
+            var predecessor = active;
+            active = null;
+            predecessor?.Dispose();
+            if (disposed) return false;
+            var screen = Screen.FromPoint(monitorAnchor ?? Cursor.Position);
+            window = new BalloonWindow(message, applicationName, applicationIcon, snapshot, screen);
+            if (disposed) { window.Dispose(); return false; }
+            active = window;
+            var owned = window;
+            owned.Disposed += (_, _) =>
+            {
+                if (ReferenceEquals(active, owned)) active = null;
+            };
             window.Show();
-            if (!window.IsDisposed && window.Visible) return true;
+            if (!disposed && ReferenceEquals(active, window) && !window.IsDisposed && window.Visible) return true;
             if (ReferenceEquals(active, window)) active = null;
             window.Dispose();
             return false;
@@ -50,9 +61,10 @@ public sealed class CustomBalloonPresenter : IDisposable
         catch
         {
             if (ReferenceEquals(active, window)) active = null;
-            window.Dispose();
+            window?.Dispose();
             throw;
         }
+        finally { presenting = false; }
     }
 
     private void VerifyThread()
@@ -80,7 +92,7 @@ public sealed class CustomBalloonPresenter : IDisposable
         if (actions is null) return [];
         if (actions.Count > 4) throw new ArgumentException("At most four application actions are supported.", nameof(actions));
         var snapshot = actions.ToArray();
-        if (snapshot.Any(a => a is null || string.IsNullOrWhiteSpace(a.Label) || a.Invoke is null) ||
+        if (snapshot.Length > 4 || snapshot.Any(a => a is null || string.IsNullOrWhiteSpace(a.Label) || a.Invoke is null) ||
             snapshot.Count(a => a.Primary) > 1)
             throw new ArgumentException("Actions require labels and callbacks, with at most one primary action.", nameof(actions));
         return snapshot;

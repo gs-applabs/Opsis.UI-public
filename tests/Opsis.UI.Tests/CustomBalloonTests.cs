@@ -84,6 +84,69 @@ public sealed class CustomBalloonTests
     }
 
     [Fact]
+    public void HiddenBalloonIsDisposedBeforeReplacement()
+    {
+        Sta.Run(() =>
+        {
+            using var icon = (Icon)SystemIcons.Information.Clone();
+            using var presenter = new CustomBalloonPresenter();
+            var message = new NotificationMessage("hidden:1", "Title", "Body");
+            Assert.True(presenter.TryShow(message, "Application", icon));
+            var first = Application.OpenForms.OfType<CustomBalloonPresenter.BalloonWindow>().Single();
+            first.Hide();
+            Assert.False(presenter.IsShowing);
+            Assert.True(presenter.TryShow(message with { EventId = "hidden:2" }, "Application", icon));
+            Assert.True(first.IsDisposed);
+            Assert.Single(Application.OpenForms.OfType<CustomBalloonPresenter.BalloonWindow>());
+        });
+    }
+
+    [Fact]
+    public void HostActionEnumerationCannotAdmitNestedBalloon()
+    {
+        Sta.Run(() =>
+        {
+            using var icon = (Icon)SystemIcons.Information.Clone();
+            using var presenter = new CustomBalloonPresenter();
+            var message = new NotificationMessage("outer:1", "Title", "Body");
+            bool? nested = null;
+            var actions = new CallbackActions(() => nested =
+                presenter.TryShow(message with { EventId = "inner:1" }, "Application", icon));
+            Assert.True(presenter.TryShow(message, "Application", icon, actions));
+            Assert.Equal(false, nested);
+            Assert.Single(Application.OpenForms.OfType<CustomBalloonPresenter.BalloonWindow>());
+        });
+    }
+
+    [Fact]
+    public void DisposalDuringActionEnumerationPreventsPresentation()
+    {
+        Sta.Run(() =>
+        {
+            using var icon = (Icon)SystemIcons.Information.Clone();
+            using var presenter = new CustomBalloonPresenter();
+            var actions = new CallbackActions(presenter.Dispose);
+            Assert.False(presenter.TryShow(new NotificationMessage("dispose:1", "Title", "Body"),
+                "Application", icon, actions));
+            Assert.False(presenter.IsShowing);
+            Assert.Empty(Application.OpenForms.OfType<CustomBalloonPresenter.BalloonWindow>());
+        });
+    }
+
+    private sealed class CallbackActions(Action callback) : IReadOnlyList<NotificationAction>
+    {
+        private readonly NotificationAction action = new("Notes", () => { });
+        public int Count => 1;
+        public NotificationAction this[int index] => index == 0 ? action : throw new ArgumentOutOfRangeException(nameof(index));
+        public IEnumerator<NotificationAction> GetEnumerator()
+        {
+            callback();
+            yield return action;
+        }
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+    }
+
+    [Fact]
     public void DismissAndDisposeDoNotInvokeApplicationActionsOrDisposeBorrowedIcon()
     {
         Sta.Run(() =>
