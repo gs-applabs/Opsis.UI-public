@@ -165,4 +165,61 @@ public sealed class CustomBalloonTests
             Assert.True(icon.Width > 0);
         });
     }
+
+    [Fact]
+    public void MisreportedActionCountCannotEnumerateBeyondLimit()
+    {
+        var actions = new MisreportedActions();
+        Assert.Throws<ArgumentException>(() => CustomBalloonPresenter.SnapshotActions(actions));
+        Assert.Equal(5, actions.Reads);
+        Assert.True(actions.EnumeratorDisposed);
+    }
+
+    [Fact]
+    public void FailedActionSnapshotDoesNotPreventNextPresentation()
+    {
+        Sta.Run(() =>
+        {
+            using var icon = (Icon)SystemIcons.Information.Clone();
+            using var presenter = new CustomBalloonPresenter();
+            var message = new NotificationMessage("bounded:1", "Title", "Body");
+            Assert.Throws<ArgumentException>(() => presenter.TryShow(message, "Application", icon, new MisreportedActions()));
+            Assert.False(presenter.IsShowing);
+            Assert.True(presenter.TryShow(message, "Application", icon));
+        });
+    }
+
+    [Fact]
+    public void DirectPresentationRejectsInvalidSeverity()
+    {
+        Sta.Run(() =>
+        {
+            using var icon = (Icon)SystemIcons.Information.Clone();
+            using var presenter = new CustomBalloonPresenter();
+            var message = new NotificationMessage("invalid:1", "Title", "Body", (NotificationSeverity)99);
+            Assert.Throws<ArgumentOutOfRangeException>(() => presenter.TryShow(message, "Application", icon));
+            Assert.False(presenter.IsShowing);
+        });
+    }
+
+    private sealed class MisreportedActions : IReadOnlyList<NotificationAction>
+    {
+        public int Reads { get; private set; }
+        public bool EnumeratorDisposed { get; private set; }
+        public int Count => 1;
+        public NotificationAction this[int index] => new("Action", () => { });
+        public IEnumerator<NotificationAction> GetEnumerator()
+        {
+            try
+            {
+                for (int i = 0; i < 6; i++)
+                {
+                    Reads++;
+                    yield return this[i];
+                }
+            }
+            finally { EnumeratorDisposed = true; }
+        }
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+    }
 }
