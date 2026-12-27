@@ -1,0 +1,48 @@
+{
+  "acceptanceArtifact": "17954818340",
+  "acceptanceArtifactSha256": "e2138532af739e3f6586940051cd0d4db5dc224f4a4772bb60922a393d8a103c",
+  "acceptanceRun": "52057591603",
+  "baseSource": "78baa56b34b8cc59a5ac1a4cb91dcda502a9bbb9",
+  "centralCommit": "f484e155d5df0fce530b80121af4ae894bcca01b",
+  "consumerReceipts": {
+    "Chronikologio-WPF": "0477c9efc3f50e73966f715d2289bfb5cbbac97e",
+    "ENFIA": "11d99faecb1e6a34ad2d1679f9b47763750e780a",
+    "GearWin": "dcc96a4c6b082c15ab6b1012c7e8203beb7ad2f0",
+    "HELLENIKA": "41ad752abbc098401b0d852a58485d80f11d93f7",
+    "Kombos": "fb74fb7b31f8360286e3f311b454d015e1e198c8",
+    "PGK": "77c41bdddd063336614c5f89eba3442ca985c346"
+  },
+  "fileVersion": "0.7.0.0",
+  "files": {
+    "LICENSE": "ac3d82b164fe4b08735edfe1f541abf24b94233877b0ba99b7545f3209457a67",
+    "Opsis.UI.Wpf.dll": "2361d9aa10c08faa7d6854e59b11920e846f85728e69803839940984b201fa51",
+    "Opsis.UI.dll": "1a0abf38ad63c0a3f3bf21ad08ef781cad621320c6d2e2669082027ee36a86f9",
+    "README.md": "297e0a5dc5baf12afc5bafaa6b692b8aa054453c836a0aec31bbf4198d61ce3c",
+    "design/opsis-ui6-manifest.json": "ff73b7bea8fb252bc168f894bdfb2e3691342e854731034ff59419c89fb73fc5",
+    "design/opsis-ui6-tokens.json": "677f8492eb57f5e4d3dcaae982ccc3af9ec210bbb31a0c2d913d24a148e42dbf",
+    "design/opsis-ui6.css": "1a7b018b755b97a540d8835b1a1e2d969e914968631ab5cdaa0b576a57126b30",
+    "design/wpf/opsis-ui6-contrast.xaml": "8eafe98ae664e64fc46ab66af2fc0968b0bc795b851279be1be5a3ae0464df70",
+    "design/wpf/opsis-ui6-dark.xaml": "d9689fefe7479c0fb9f21d240baab8046ebfb7283ea68682c5c545fa4c2029eb",
+    "design/wpf/opsis-ui6-dawn.xaml": "c84ee4dcefe56109325deb4db4bb6e72f4889a3b23269d2ca61cf5416bdc0f8b",
+    "design/wpf/opsis-ui6-forest.xaml": "fe844a6d3dc70a80b783498a7b4951682fd153d35311a09b588f6f75fdaebf95",
+    "design/wpf/opsis-ui6-light.xaml": "ae9af5445fd5efb32706e963ba91ac72667e6e77135ab9752384f3a36483d6b8",
+    "design/wpf/opsis-ui6-midnight.xaml": "c4e49272d95babb39351052196ec59a2c62a4b4774025ee9b5fdfb3a3ab26fc2",
+    "design/wpf/opsis-ui6-signatureglass.xaml": "66c1c23a0e3fbe64d6986e4b381018f22376330af601105334142c30d9a8ec9f"
+  },
+  "mediaSuiteRenderer": "NOT_TESTED_RUNTIME_VERSION_GATE_FAILED",
+  "physicalApplicationAcceptance": "NOT_TESTED",
+  "productionConsumerPins": "UNCHANGED",
+  "schema": 1,
+  "source": "d96d01df75d681255cb981ecb022971816c794ea",
+  "status": "stable-core-library",
+  "targetFramework": "net11.0-windows",
+  "tests": {
+    "notificationsIncluded": 8,
+    "winforms": 284,
+    "wpfRenderCaptures": 45,
+    "wpfSmokeMarkers": 8
+  },
+  "version": "0.7.0",
+  "winformsAbi": "0.1.0.0",
+  "wpfAbi": "0.6.1.0"
+}
