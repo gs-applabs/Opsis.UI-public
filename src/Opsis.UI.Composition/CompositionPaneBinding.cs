@@ -121,6 +121,9 @@ public sealed class CompositionPaneBinding : IDisposable
 
     private bool SyncCore()
     {
+        // Hidden, minimized or destroyed hosts do not need a state/style
+        // callback. In particular a host callback must not recreate its HWND.
+        if (!HasUsableHost) { Release(); return false; }
         var current = state();
         if (!CanRender(current))
         { Release(); return false; }
@@ -141,11 +144,20 @@ public sealed class CompositionPaneBinding : IDisposable
         var nextStyle = style(current);
         if (!CanRender(current) || pane is not { IsAttached: true } || window is null)
         { Release(); return false; }
+        var renderedPane = pane;
+        var renderedWindow = window;
+        var hostHandle = form.Handle;
+        int epoch = handleEpoch;
         var bounds = form.Bounds;
-        if (!pane.Render(bounds.Size, nextStyle)) { Release(); return false; }
-        // Insert immediately below the foreground form, without activation.
-        if (!SetWindowPos(window!.Handle, form.Handle, bounds.X, bounds.Y, bounds.Width, bounds.Height,
-            0x0010u | 0x0040u)) { Release(); return false; }
+        bool StillOwnsPane() => epoch == handleEpoch && HasUsableHost && renderer.IsReady &&
+            ReferenceEquals(pane, renderedPane) && renderedPane.IsAttached &&
+            ReferenceEquals(window, renderedWindow) && form.Handle == hostHandle;
+        if (!renderedPane.Render(bounds.Size, nextStyle) || !StillOwnsPane())
+        { Release(); return false; }
+        // Native positioning can dispatch window messages synchronously.
+        // Never publish activation for a pane/host released in those callbacks.
+        if (!SetWindowPos(renderedWindow.Handle, hostHandle, bounds.X, bounds.Y, bounds.Width, bounds.Height,
+            0x0010u | 0x0040u) || !StillOwnsPane()) { Release(); return false; }
         SetActive(true);
         // ActiveChanged may synchronously dispose the binding.
         return !disposed && active && pane is { IsAttached: true };

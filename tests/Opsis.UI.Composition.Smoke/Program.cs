@@ -131,6 +131,7 @@ internal static class Program
         Check(renderer.TryRecover(), "healthy recovery is a no-op");
         CheckLostAndReleasedFallback(style);
         CheckReentrantBindingCallbacks(style);
+        CheckHiddenHostSkipsCallbacks(style);
         CheckDisposalDuringCallbacks(style);
         CheckWindowTransitions(style);
 
@@ -193,6 +194,46 @@ internal static class Program
         }
     }
 
+
+    static void CheckHiddenHostSkipsCallbacks(CompositionGlassStyle style)
+    {
+        var oldContrast = Opsis.UI.GlassEnvironment.HighContrastOverride;
+        var oldTransparency = Opsis.UI.GlassEnvironment.TransparencyEnabledOverride;
+        var oldTier = Opsis.UI.GlassEnvironment.MachineTierOverride;
+        var oldLimits = Opsis.UI.GlassEnvironment.RuntimeLimitsProvider;
+        try
+        {
+            Opsis.UI.GlassEnvironment.HighContrastOverride = () => false;
+            Opsis.UI.GlassEnvironment.TransparencyEnabledOverride = () => true;
+            Opsis.UI.GlassEnvironment.MachineTierOverride = () => Opsis.UI.GlassTier.High;
+            Opsis.UI.GlassEnvironment.RuntimeLimitsProvider = () => new();
+            var state = Opsis.UI.GlassState.Resolve(Opsis.UI.GlassSettings.CreateSignature());
+            using var renderer = new CompositionGlassRenderer(allowSoftware: true);
+            using var form = new Form { Size = new Size(200, 120), ShowInTaskbar = false };
+            int reads = 0, styles = 0;
+            using var binding = new CompositionPaneBinding(form, renderer,
+                () => { reads++; return state; }, _ => { styles++; return style; }, () => true);
+            Check(!binding.Sync() && reads == 0 && styles == 0 && !form.IsHandleCreated,
+                "hidden initial host is not created by state/style callbacks");
+            form.Show();
+            Check(binding.Sync() && binding.Active && reads > 0 && styles > 0, "visible host renders");
+            form.Hide();
+            int stateReads = reads, styleReads = styles;
+            Check(!binding.Sync() && !binding.Active && renderer.PaneCount == 0,
+                "explicit hidden sync restores fallback");
+            Application.DoEvents();
+            Check(reads == stateReads && styles == styleReads, "hidden queued sync skips host callbacks");
+            form.Show();
+            Check(binding.Sync() && binding.Active && renderer.PaneCount == 1, "host resumes with one pane");
+        }
+        finally
+        {
+            Opsis.UI.GlassEnvironment.HighContrastOverride = oldContrast;
+            Opsis.UI.GlassEnvironment.TransparencyEnabledOverride = oldTransparency;
+            Opsis.UI.GlassEnvironment.MachineTierOverride = oldTier;
+            Opsis.UI.GlassEnvironment.RuntimeLimitsProvider = oldLimits;
+        }
+    }
 
     static void CheckReentrantBindingCallbacks(CompositionGlassStyle style)
     {
