@@ -34,8 +34,17 @@ public static class GlassBackdrop
         ArgumentNullException.ThrowIfNull(state);
         if (form.IsDisposed || form.Disposing) return false;
         if (form.InvokeRequired) throw new InvalidOperationException("Use the owning window thread.");
+        // A caller can retain a GlassState across a lock, contrast or power change.
+        // Recheck the live ceiling at the native boundary, without upgrading its tier.
+        var limits = GlassEnvironment.RuntimeLimits;
+        bool permitted = state.Active && GlassEnvironment.Windows11 &&
+            !GlassEnvironment.HighContrast && GlassEnvironment.TransparencyEnabled && !limits.Suspend;
+        var ceiling = limits.MaximumTier;
+        var kind = permitted && ceiling != GlassTier.Low ? state.Backdrop : BackdropKind.None;
+        if (kind == BackdropKind.Acrylic && ceiling == GlassTier.Medium) kind = BackdropKind.Mica;
+        if (form.IsDisposed || form.Disposing) return false;
         var hwnd = form.Handle;
-        var kind = state.Active ? state.Backdrop : BackdropKind.None;
+        if (form.IsDisposed || form.Disposing || !form.IsHandleCreated) return false;
         if (form.Opacity < 1 || !form.TransparencyKey.IsEmpty) kind = BackdropKind.None;
         int? material = kind switch { BackdropKind.Mica => 2, BackdropKind.Acrylic => 3, _ => null };
         return ApplyOwned(form, hwnd, material, primary: true, dark);
@@ -48,10 +57,13 @@ public static class GlassBackdrop
         ArgumentNullException.ThrowIfNull(form);
         if (form.IsDisposed || form.Disposing || !form.IsHandleCreated) return false;
         if (form.InvokeRequired) throw new InvalidOperationException("Use the owning window thread.");
+        var limits = GlassEnvironment.RuntimeLimits;
         bool permitted = enabled && GlassEnvironment.Windows11 && !GlassEnvironment.HighContrast &&
-            GlassEnvironment.TransparencyEnabled && !GlassEnvironment.RuntimeLimits.Suspend &&
+            GlassEnvironment.TransparencyEnabled && !limits.Suspend && limits.MaximumTier != GlassTier.Low &&
             form.Opacity == 1 && form.TransparencyKey.IsEmpty;
-        return ApplyOwned(form, form.Handle, permitted ? 3 : null, primary: false, dark: false);
+        if (form.IsDisposed || form.Disposing || !form.IsHandleCreated) return false;
+        int? material = permitted ? (limits.MaximumTier == GlassTier.Medium ? 2 : 3) : null;
+        return ApplyOwned(form, form.Handle, material, primary: false, dark: false);
     }
 
     private static void HandleDestroyed(object? sender, EventArgs e)
@@ -75,8 +87,13 @@ public static class GlassBackdrop
         if (owner.Busy) return false;
         bool Current() => !form.IsDisposed && !form.Disposing && form.IsHandleCreated &&
             form.Handle == hwnd && Windows.TryGetValue(form, out var live) && ReferenceEquals(live, owner);
-        int? Read() => !Current() ? null : ReadOverride is { } test ? test(hwnd) :
-            Recorder is not null ? owner.RecordedMaterial : ReadNative(hwnd);
+        int? Read()
+        {
+            if (!Current()) return null;
+            int? observed = ReadOverride is { } test ? test(hwnd) :
+                Recorder is not null ? owner.RecordedMaterial : ReadNative(hwnd);
+            return Current() ? observed : null;
+        }
         bool Write(int value)
         {
             if (!Current() || !Set(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, value) || !Current()) return false;

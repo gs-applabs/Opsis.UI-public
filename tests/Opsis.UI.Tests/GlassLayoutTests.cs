@@ -349,6 +349,47 @@ public sealed class GlassLayoutTests
         finally { GlassBackdrop.ReadOverride = null; GlassBackdrop.Recorder = null; }
     }));
 
+    [Fact]
+    public void StaleGlassStateCannotBypassLivePowerAndSessionCeilings() => WithEnv(true, false, true, GlassTier.High, () => Sta.Run(() =>
+    {
+        var oldLimits = GlassEnvironment.RuntimeLimitsProvider;
+        var writes = new List<int>();
+        GlassBackdrop.Recorder = (_, a, v) => { if (a == 38) writes.Add(v); };
+        try
+        {
+            GlassEnvironment.RuntimeLimitsProvider = () => new();
+            using var form = new Form { BackColor = Color.White };
+            var stale = GlassState.Resolve(Glass());
+            Assert.True(GlassBackdrop.Apply(form, stale, true));
+            GlassEnvironment.RuntimeLimitsProvider = () => new(GpuUnavailable: true);
+            Assert.True(GlassBackdrop.Apply(form, stale, true));
+            GlassEnvironment.RuntimeLimitsProvider = () => new(Locked: true);
+            Assert.False(GlassBackdrop.Apply(form, stale, true));
+            Assert.Equal(new[] { 3, 2, 1 }, writes);
+            Assert.Equal(Color.White, form.BackColor);
+        }
+        finally { GlassEnvironment.RuntimeLimitsProvider = oldLimits; GlassBackdrop.Recorder = null; }
+    }));
+
+    [Fact]
+    public void SecondaryMaterialHonorsLivePowerCeiling() => WithEnv(true, false, true, GlassTier.High, () => Sta.Run(() =>
+    {
+        var oldLimits = GlassEnvironment.RuntimeLimitsProvider;
+        var writes = new List<int>();
+        GlassBackdrop.Recorder = (_, a, v) => { if (a == 38) writes.Add(v); };
+        try
+        {
+            using var form = new Form();
+            _ = form.Handle;
+            GlassEnvironment.RuntimeLimitsProvider = () => new(GpuUnavailable: true);
+            Assert.True(GlassBackdrop.ApplySecondary(form, true));
+            GlassEnvironment.RuntimeLimitsProvider = () => new(BatterySaver: true);
+            Assert.False(GlassBackdrop.ApplySecondary(form, true));
+            Assert.Equal(new[] { 2, 1 }, writes);
+        }
+        finally { GlassEnvironment.RuntimeLimitsProvider = oldLimits; GlassBackdrop.Recorder = null; }
+    }));
+
     // ---- panel
     [Fact]
     public void GlassPanelPaintsBuildsOneBoundedBlurAndDisposesIt() => WithEnv(true, false, true, GlassTier.High, () => Sta.Run(() =>
