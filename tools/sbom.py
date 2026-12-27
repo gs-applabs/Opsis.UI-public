@@ -10,6 +10,8 @@ detects accidents and tampering with the files only while the SBOM itself comes 
 import hashlib
 import json
 import sys
+import re
+import zipfile
 from pathlib import Path
 
 
@@ -18,7 +20,56 @@ def digest(path):
 
 
 def files(folder):
-    return {p.relative_to(folder).as_posix(): digest(p) for p in sorted(folder.rglob("*")) if p.is_file()}
+    found = {}
+    for p in sorted(folder.rglob("*")):
+        if p.is_symlink():
+            raise SystemExit("Unsafe symbolic link: " + p.relative_to(folder).as_posix())
+        if p.is_file():
+            found[p.relative_to(folder).as_posix()] = digest(p)
+    return found
+
+
+def validate_manifest(folder, manifest, found):
+    listed = manifest.get("files")
+    if listed is None:
+        return
+    if not isinstance(listed, dict) or not all(
+        isinstance(n, str) and n and not n.startswith("/") and "\\" not in n and ":" not in n
+        and all(part not in ("", ".", "..") for part in n.split("/"))
+        and isinstance(h, str) and re.fullmatch(r"[a-fA-F0-9]{64}", h)
+        for n, h in listed.items()
+    ):
+        raise SystemExit("Invalid manifest file inventory")
+    wrong = sorted(n for n, h in listed.items() if n in found and found[n] != h.lower())
+    if wrong:
+        raise SystemExit("manifest.json disagrees with the files: " + ", ".join(wrong))
+    missing = set(listed) - found.keys()
+    if not missing:
+        return
+    # The existing exact delivery keeps design files inside the immutable
+    # unified ZIP, not as loose copies. Check those bytes instead of silently
+    # exempting missing manifest entries. Never extract the archive.
+    version = manifest.get("version")
+    if not isinstance(version, str) or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
+        raise SystemExit("Missing manifest files: " + ", ".join(sorted(missing)))
+    name = f"Opsis.UI-unified-{version}-development.zip"
+    if name not in found:
+        raise SystemExit("Missing manifest files: " + ", ".join(sorted(missing)))
+    try:
+        with zipfile.ZipFile(folder / name) as archive:
+            members = archive.infolist()
+            names = [entry.filename for entry in members]
+            if (len(names) != len(set(names)) or set(names) != set(listed) | {"manifest.json"}
+                or any(entry.is_dir() or entry.file_size > 32 * 1024 * 1024 for entry in members)
+                or sum(entry.file_size for entry in members) > 128 * 1024 * 1024):
+                raise SystemExit("Invalid unified ZIP inventory")
+            if archive.read("manifest.json") != (folder / "manifest.json").read_bytes():
+                raise SystemExit("Unified ZIP manifest differs")
+            for path, expected in listed.items():
+                if hashlib.sha256(archive.read(path)).hexdigest() != expected.lower():
+                    raise SystemExit("Unified ZIP member differs: " + path)
+    except (OSError, zipfile.BadZipFile, RuntimeError, NotImplementedError) as exc:
+        raise SystemExit("Invalid unified ZIP: " + str(exc)) from exc
 
 
 def create(folder):
@@ -27,11 +78,7 @@ def create(folder):
         raise SystemExit(f"{folder} has no files")
     manifest_file = folder / "manifest.json"
     manifest = json.loads(manifest_file.read_text(encoding="utf-8")) if manifest_file.is_file() else {}
-    listed = manifest.get("files")
-    if isinstance(listed, dict):
-        wrong = sorted(n for n, h in listed.items() if n in found and found[n] != h)
-        if wrong:
-            raise SystemExit("manifest.json disagrees with the files: " + ", ".join(wrong))
+    validate_manifest(folder, manifest, found)
     version = manifest.get("designVersion") or manifest.get("version") or "unknown"
     properties = [{"name": "opsis:signature", "value": "none"}]
     for key in ("source", "hostSource", "status", "physicalAcceptance"):
@@ -54,7 +101,14 @@ def create(folder):
 
 
 def verify(folder, sbom):
-    expected = {c["name"]: c["hashes"][0]["content"] for c in sbom["components"]}
+    expected = {}
+    for component in sbom["components"]:
+        name = component["name"]
+        hashes = component["hashes"]
+        if (name in expected or len(hashes) != 1 or hashes[0]["alg"] != "SHA-256"
+            or not re.fullmatch(r"[a-fA-F0-9]{64}", hashes[0]["content"])):
+            raise SystemExit("Invalid or duplicate SBOM component: " + name)
+        expected[name] = hashes[0]["content"].lower()
     found = files(folder)
     problems = [f"missing: {n}" for n in sorted(expected.keys() - found.keys())]
     problems += [f"unexpected: {n}" for n in sorted(found.keys() - expected.keys())]
