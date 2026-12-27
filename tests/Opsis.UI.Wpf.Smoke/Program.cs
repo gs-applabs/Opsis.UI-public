@@ -21,6 +21,7 @@ internal static class Program
         VerifySelectionTemplates();
         VerifyFormattedComboSelection();
         VerifyDensityAndInspection();
+        VerifyInspectorExport();
         VerifyPeerlessInspectionRoot();
         VerifyLiveControlDensity();
         VerifyRoleDensityAndHeadingScale();
@@ -429,6 +430,39 @@ internal static class Program
         }
         finally { window.Close(); }
         Console.WriteLine("Peerless view automation inspection: PASS");
+    }
+
+    private static void VerifyInspectorExport()
+    {
+        var root = new StackPanel();
+        using var scope = new ThemeScope(root);
+        var box = new PasswordBox { Password = "synthetic-password-never-export" };
+        System.Windows.Automation.AutomationProperties.SetName(box, "Password label");
+        root.Children.Add(box);
+        var window = new Window { Content = root, Width = 300, Height = 150,
+            ShowInTaskbar = false, Left = -32000, Top = -32000 };
+        try
+        {
+            window.Show();
+            window.UpdateLayout();
+            root.Resources["OpsisTextBrush"] = Brushes.Black;
+            root.Resources["OpsisBackgroundBrush"] = Brushes.Black;
+            var rows = AutomationInspector.InspectContrast(root);
+            if (rows.Count != 7 || rows.Single(r => r.Pair == "text/background").Readable != false)
+                throw new Exception("Insufficient contrast was not reported.");
+            root.Resources["OpsisBackgroundBrush"] = new SolidColorBrush(Colors.White) { Opacity = .5 };
+            if (AutomationInspector.InspectContrast(root).Single(r => r.Pair == "text/background").Readable != null)
+                throw new Exception("Translucent palette was incorrectly certified.");
+            string json = AutomationInspector.Export(root);
+            if (json.Contains(box.Password, StringComparison.Ordinal) || !json.Contains("Password label", StringComparison.Ordinal))
+                throw new Exception("Protected name/value contract failed.");
+            using var report = System.Text.Json.JsonDocument.Parse(json);
+            if (report.RootElement.GetProperty("Contrast").GetArrayLength() != 7 ||
+                report.RootElement.GetProperty("Schema").GetInt32() != 1)
+                throw new Exception("Inspector export schema failed.");
+            Console.WriteLine("WPF scoped inspection export: PASS");
+        }
+        finally { window.Close(); }
     }
 
     private static void VerifyDensityAndInspection()

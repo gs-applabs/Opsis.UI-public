@@ -1,4 +1,6 @@
+using System.Text.Json;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Media;
 using System.Windows.Media.Media3D;
@@ -11,6 +13,62 @@ public sealed record InspectedElement(string Path, string Type, string Name, str
 /// <summary>Developer tool: walks the automation peers of a view. Reads only.</summary>
 public static class AutomationInspector
 {
+    /// <summary>Contrast of an actual scoped resource pair. Null denotes a missing,
+    /// translucent or non-solid brush; that pair needs visual inspection.</summary>
+    public sealed record ScopedContrast(string Pair, double? Ratio, double Required, bool? Readable);
+
+    public static IReadOnlyList<ScopedContrast> InspectContrast(FrameworkElement root)
+    {
+        ArgumentNullException.ThrowIfNull(root);
+        root.Dispatcher.VerifyAccess();
+        (string Pair, string Fore, string Back, double Required)[] pairs =
+        [
+            ("text/background", "OpsisTextBrush", "OpsisBackgroundBrush", 4.5),
+            ("text/surface", "OpsisTextBrush", "OpsisSurfaceBrush", 4.5),
+            ("muted/background", "OpsisReadableMutedBrush", "OpsisBackgroundBrush", 4.5),
+            ("muted/surface", "OpsisReadableMutedBrush", "OpsisSurfaceBrush", 4.5),
+            ("focus/background", "OpsisFocusBrush", "OpsisBackgroundBrush", 3),
+            ("focus/surface", "OpsisFocusBrush", "OpsisSurfaceBrush", 3),
+            ("on-accent/accent", "OpsisOnAccentBrush", "OpsisAccentBrush", 4.5)
+        ];
+        static double? Luminance(object? resource)
+        {
+            if (resource is not SolidColorBrush brush || brush.Opacity != 1 || brush.Color.A != 255)
+                return null;
+            static double Linear(byte channel)
+            {
+                double value = channel / 255.0;
+                return value <= 0.04045 ? value / 12.92 : Math.Pow((value + 0.055) / 1.055, 2.4);
+            }
+            Color color = brush.Color;
+            return 0.2126 * Linear(color.R) + 0.7152 * Linear(color.G) + 0.0722 * Linear(color.B);
+        }
+        var result = new List<ScopedContrast>(pairs.Length);
+        foreach (var pair in pairs)
+        {
+            double? a = Luminance(root.TryFindResource(pair.Fore)), b = Luminance(root.TryFindResource(pair.Back));
+            double? ratio = a.HasValue && b.HasValue
+                ? (Math.Max(a.Value, b.Value) + 0.05) / (Math.Min(a.Value, b.Value) + 0.05) : null;
+            result.Add(new ScopedContrast(pair.Pair, ratio.HasValue ? Math.Round(ratio.Value, 2) : null,
+                pair.Required, ratio.HasValue ? ratio.Value >= pair.Required : null));
+        }
+        return result;
+    }
+
+    /// <summary>Opt-in local developer export; no file, network or global theme
+    /// mutation. Palette contrast is not a measurement of rendered glass or images.</summary>
+    public static string Export(UIElement root)
+    {
+        var elements = Inspect(root);
+        return JsonSerializer.Serialize(new
+        {
+            Schema = 1,
+            Controls = elements,
+            MissingNames = elements.Where(e => e.Focusable && string.IsNullOrWhiteSpace(e.Name)).Select(e => e.Path),
+            Contrast = root is FrameworkElement owner ? InspectContrast(owner) : Array.Empty<ScopedContrast>()
+        }, new JsonSerializerOptions { WriteIndented = true });
+    }
+
     public static IReadOnlyList<InspectedElement> Inspect(UIElement root)
     {
         ArgumentNullException.ThrowIfNull(root);
@@ -50,7 +108,12 @@ public static class AutomationInspector
         {
             var peer = item.Peer;
             if (!seen.Add(peer)) continue;
-            found.Add(new InspectedElement(item.Path, peer.GetClassName(), peer.GetName(),
+            // Never ask a protected peer to derive its name from editor data.
+            // The explicit UI Automation label remains available.
+            string name = peer.IsPassword()
+                ? peer is UIElementAutomationPeer elementPeer ? AutomationProperties.GetName(elementPeer.Owner) : string.Empty
+                : peer.GetName();
+            found.Add(new InspectedElement(item.Path, peer.GetClassName(), name,
                 peer.GetAutomationControlType().ToString(), peer.IsKeyboardFocusable(), peer.IsEnabled()));
             var children = peer.GetChildren();
             if (children is null) continue;

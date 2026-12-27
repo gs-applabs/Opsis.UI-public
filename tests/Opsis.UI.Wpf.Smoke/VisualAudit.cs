@@ -64,23 +64,13 @@ internal static class VisualAudit
         foreach (var theme in Themes)
         {
             scope.Apply(theme);
-            Color Get(string key) => ((SolidColorBrush)host.FindResource(key)).Color;
-            var bg = Get("OpsisBackgroundBrush");
-            var surface = Get("OpsisSurfaceBrush");
-            var fg = Get("OpsisTextBrush");
-            var muted = Get("OpsisReadableMutedBrush");
-            var focus = Get("OpsisFocusBrush");
-            if (!SystemParameters.HighContrast)
-            {
-                if (Math.Min(Ratio(fg,bg),Ratio(fg,surface)) < 4.5 ||
-                    Math.Min(Ratio(muted,bg),Ratio(muted,surface)) < 4.5 ||
-                    Math.Min(Ratio(focus,bg),Ratio(focus,surface)) < 3 ||
-                    Ratio(Get("OpsisOnAccentBrush"),Get("OpsisAccentBrush")) < 4.5)
-                    throw new Exception("Insufficient contrast: " + theme);
-            }
+            var contrast = AutomationInspector.InspectContrast(host);
+            if (!SystemParameters.HighContrast && (contrast.Count != 7 || contrast.Any(row => row.Readable != true)))
+                throw new Exception("Insufficient or unmeasured contrast: " + theme);
             host.Measure(new Size(width,height));
             host.Arrange(new Rect(0,0,width,height));
             host.UpdateLayout();
+            File.WriteAllText(Path.Combine(output, $"{theme}-inspection.json"), AutomationInspector.Export(host));
             secondTab.ApplyTemplate();
             if (secondTab.Template.FindName("SelectedMarker",secondTab) is not Border marker || marker.Visibility != Visibility.Visible)
                 throw new Exception("Selected tab indicator missing: " + theme);
@@ -110,14 +100,5 @@ internal static class VisualAudit
         }
         if (captures != Themes.Length * Dpis.Length) throw new Exception("Incomplete visual audit.");
         Console.WriteLine($"Visual audit: {captures} render captures and contrast/automation PASS");
-    }
-    private static double Ratio(Color a, Color b)
-    {
-        static double L(Color c)
-        {
-            static double Linear(byte v) { double s = v / 255.0; return s <= .04045 ? s / 12.92 : Math.Pow((s+.055)/1.055,2.4); }
-            return .2126*Linear(c.R)+.7152*Linear(c.G)+.0722*Linear(c.B);
-        }
-        return (Math.Max(L(a),L(b))+.05)/(Math.Min(L(a),L(b))+.05);
     }
 }
