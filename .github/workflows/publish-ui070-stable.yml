@@ -1,0 +1,67 @@
+name: Publish stable OPSIS.UI 0.7.0 core library
+on:
+  push:
+    branches: ['release/0.7.0']
+    paths: ['.github/workflows/publish-ui070-stable.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: publish-opsis-ui-070-stable
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/release/0.7.0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify original Windows receipts and stage exact release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/gs-applabs/gs-applabs/actions/runs/52057591603 --jq .head_sha)" = f484e155d5df0fce530b80121af4ae894bcca01b
+          test "$(gh api repos/gs-applabs/gs-applabs/actions/runs/52057591603 --jq .status)" = completed
+          gh api repos/gs-applabs/gs-applabs/actions/runs/52057591603/jobs > jobs.json
+          python - <<'PY'
+          import json
+          jobs=json.load(open("jobs.json"))["jobs"]
+          assert len(jobs)==1 and jobs[0]["name"]=="serial-windows"
+          steps={s["name"]:s["conclusion"] for s in jobs[0]["steps"]}
+          for step in ("Rebuild and certify reconciled WinForms and WPF provider","Stage one UI DLL and check the shared plugin contract","Build and test the consumers","Load both plugins in the real host","Serial WPF consumer acceptance on exact current sources"):
+              assert steps[step]=="success", step
+          assert steps["Media Suite existing design adapter and renderer tests"]=="failure"
+          PY
+          test "$(gh api repos/gs-applabs/gs-applabs/actions/artifacts/17954818340 --jq .workflow_run.id)" = 52057591603
+          gh api repos/gs-applabs/gs-applabs/actions/artifacts/17954818340/zip > ci-evidence.zip
+          python tools/package-stable-ui070.py ci-evidence.zip delivery/unified-0.7.0-exact/Opsis.UI-unified-0.7.0-development.zip stable-assets
+          (cd stable-assets && sha256sum -c *.sha256)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stable-ui070-verified-payload
+          path: stable-assets/
+          if-no-files-found: error
+      - name: Publish stable version with verified assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view v0.7.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo 'Release or draft already exists; refusing to overwrite.'
+            exit 1
+          fi
+          if git ls-remote --exit-code origin refs/tags/v0.7.0 >/dev/null 2>&1; then
+            echo 'Tag already exists; refusing to overwrite.'
+            exit 1
+          fi
+          gh release create v0.7.0 stable-assets/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'OPSIS.UI 0.7.0 — stable core library (.NET 11)' --notes-file distribution/0.7.0/README.md --draft
+          gh release download v0.7.0 --repo "$GITHUB_REPOSITORY" --pattern '*' --dir release-readback
+          for file in stable-assets/*; do cmp "$file" "release-readback/${file##*/}"; done
+          gh release edit v0.7.0 --repo "$GITHUB_REPOSITORY" --draft=false --latest
+          gh release view v0.7.0 --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,tagName,url,assets

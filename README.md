@@ -8,7 +8,7 @@ Shared flat WinForms controls (checkbox, toggle, slider, button, combo, tabs, wi
 
 ## Unified public development
 
-This repository is the intended single public source of truth for Opsis.UI. The integration branch combines the existing public WinForms candidate, WPF candidate and cinematic R&D; it is not a certified release. Existing binary pins, ABI and releases remain unchanged until exact consumer gates pass. Do not fork the renderer or publish a candidate from the integration branch. The previous private development repository is retained until all open work, history and release evidence have been reconciled.
+This is the public source of truth for Opsis.UI. The owner-authorized 0.7.0 stable core release uses the exact tested WinForms and WPF binaries and canonical design exports. See [release scope and evidence](distribution/0.7.0/README.md). Application production pins and physical acceptance remain separate; optional composition and cinematic R&D are not represented as fully accepted application features. The previous private development repository remains retained under the existing owner hold.
 
 ## Build and test
 
