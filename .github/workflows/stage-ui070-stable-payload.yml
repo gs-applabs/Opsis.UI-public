@@ -1,0 +1,46 @@
+name: Preserve published OPSIS.UI 0.7.0 payload for offline consumer references
+on:
+  push:
+    branches: ['release/0.7.0-payload']
+    paths: ['.github/workflows/stage-ui070-stable-payload.yml']
+permissions:
+  contents: write
+concurrency:
+  group: stage-ui070-stable-payload
+  cancel-in-progress: false
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify published stable release and preserve exact bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release view v0.7.0 --json isDraft,isPrerelease,tagName --jq 'select(.isDraft==false and .isPrerelease==false and .tagName=="v0.7.0") | .tagName' | grep -Fx v0.7.0
+          gh release download v0.7.0 --pattern 'Opsis.UI-0.7.0-net11.zip' --pattern 'manifest.json' --dir published
+          echo '2d06faf031eac240bb044aa0045a1faec55a3303a1d27f9f925b3ebcd8738252  published/Opsis.UI-0.7.0-net11.zip' | sha256sum -c -
+          echo '8d123f2b0f8f2373a7501ccdb262cd0e4b8954e96c9d497de7ca8abd6606b4b9  published/manifest.json' | sha256sum -c -
+          python - <<'PY'
+          import hashlib,json,pathlib,zipfile
+          root=pathlib.Path('distribution/0.7.0/exact')
+          root.mkdir(parents=True,exist_ok=False)
+          with zipfile.ZipFile('published/Opsis.UI-0.7.0-net11.zip') as z:
+              m=json.loads(z.read('manifest.json'))
+              assert m['status']=='stable-core-library' and m['source']=='d96d01df75d681255cb981ecb022971816c794ea'
+              for n,h in m['files'].items():
+                  data=z.read(n)
+                  assert hashlib.sha256(data).hexdigest()==h,n
+                  if n in ('Opsis.UI.dll','Opsis.UI.Wpf.dll','LICENSE') or n.startswith('design/'):
+                      p=root/n
+                      p.parent.mkdir(parents=True,exist_ok=True)
+                      p.write_bytes(data)
+              assert z.read('manifest.json')==pathlib.Path('published/manifest.json').read_bytes()
+              (root/'manifest.json').write_bytes(z.read('manifest.json'))
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f distribution/0.7.0/exact
+          git commit -m 'Preserve exact stable 0.7.0 offline consumer payload [skip ci]'
+          git push origin HEAD:release/0.7.0-payload
