@@ -3,6 +3,13 @@
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
   <!-- Default retained unless the owning view publishes its density preference. -->
   <sys:Double x:Key="OpsisControlHeight">36</sys:Double>
+  <sys:Double x:Key="OpsisNavigationHeight">40</sys:Double>
+  <sys:Double x:Key="OpsisChoiceHeight">32</sys:Double>
+  <sys:Double x:Key="OpsisListRowHeight">30</sys:Double>
+  <sys:Double x:Key="OpsisTabHeight">34</sys:Double>
+  <sys:Double x:Key="OpsisSliderHeight">30</sys:Double>
+  <sys:Double x:Key="OpsisPageHeadingSize">24</sys:Double>
+  <sys:Double x:Key="OpsisSectionHeadingSize">18</sys:Double>
   <!-- Explicit opt-in; never restyle native controls globally. -->
   <Style x:Key="OpsisWpfKeyboardFocus" TargetType="Control">
     <Setter Property="Template">
@@ -54,7 +61,7 @@
     <Setter Property="HorizontalContentAlignment" Value="Left"/>
     <Setter Property="Padding" Value="12,9"/>
     <Setter Property="BorderBrush" Value="Transparent"/>
-    <Setter Property="MinHeight" Value="40"/>
+    <Setter Property="MinHeight" Value="{DynamicResource OpsisNavigationHeight}"/>
   </Style>
   <Style x:Key="OpsisWpfTextBox" TargetType="TextBox">
     <Setter Property="UseLayoutRounding" Value="True"/>
@@ -76,7 +83,7 @@
     <Setter Property="FocusVisualStyle" Value="{StaticResource OpsisWpfKeyboardFocus}"/>
     <Setter Property="Foreground" Value="{DynamicResource OpsisTextBrush}"/>
     <Setter Property="Padding" Value="6,4"/>
-    <Setter Property="MinHeight" Value="32"/>
+    <Setter Property="MinHeight" Value="{DynamicResource OpsisChoiceHeight}"/>
     <Setter Property="VerticalContentAlignment" Value="Center"/>
   </Style>
   <Style x:Key="OpsisWpfRadioButton" TargetType="RadioButton">
@@ -85,7 +92,7 @@
     <Setter Property="FocusVisualStyle" Value="{StaticResource OpsisWpfKeyboardFocus}"/>
     <Setter Property="Foreground" Value="{DynamicResource OpsisTextBrush}"/>
     <Setter Property="Padding" Value="6,4"/>
-    <Setter Property="MinHeight" Value="32"/>
+    <Setter Property="MinHeight" Value="{DynamicResource OpsisChoiceHeight}"/>
     <Setter Property="VerticalContentAlignment" Value="Center"/>
   </Style>
   <Style x:Key="OpsisWpfToggle" TargetType="ToggleButton">
@@ -211,7 +218,7 @@
     <Setter Property="Background" Value="Transparent"/>
     <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
     <Setter Property="VerticalContentAlignment" Value="Center"/>
-    <Setter Property="MinHeight" Value="30"/>
+    <Setter Property="MinHeight" Value="{DynamicResource OpsisListRowHeight}"/>
     <Setter Property="Padding" Value="6,4"/>
     <Setter Property="Template">
       <Setter.Value>
@@ -255,7 +262,7 @@
     <Setter Property="Foreground" Value="{DynamicResource OpsisTextBrush}"/>
     <Setter Property="BorderBrush" Value="{DynamicResource OpsisBorderBrush}"/>
     <Setter Property="Padding" Value="12,7"/>
-    <Setter Property="MinHeight" Value="34"/>
+    <Setter Property="MinHeight" Value="{DynamicResource OpsisTabHeight}"/>
     <Setter Property="UseLayoutRounding" Value="True"/>
     <Setter Property="SnapsToDevicePixels" Value="True"/>
     <Setter Property="FocusVisualStyle" Value="{StaticResource OpsisWpfKeyboardFocus}"/>
@@ -315,7 +322,7 @@
     <Setter Property="SnapsToDevicePixels" Value="True"/>
     <Setter Property="FocusVisualStyle" Value="{StaticResource OpsisWpfKeyboardFocus}"/>
     <Setter Property="Foreground" Value="{DynamicResource OpsisAccentBrush}"/>
-    <Setter Property="MinHeight" Value="30"/>
+    <Setter Property="MinHeight" Value="{DynamicResource OpsisSliderHeight}"/>
     <Setter Property="IsMoveToPointEnabled" Value="True"/>
   </Style>
   <!-- Keep native vertical and indeterminate templates. The determinate
@@ -492,12 +499,12 @@
   </Style>
   <!-- Opt-in reading hierarchy; no implicit styles or font-family overrides. -->
   <Style x:Key="OpsisWpfPageHeading" TargetType="TextBlock" BasedOn="{StaticResource OpsisWpfTextBlock}">
-    <Setter Property="FontSize" Value="24"/>
+    <Setter Property="FontSize" Value="{DynamicResource OpsisPageHeadingSize}"/>
     <Setter Property="FontWeight" Value="SemiBold"/>
     <Setter Property="TextWrapping" Value="Wrap"/>
   </Style>
   <Style x:Key="OpsisWpfSectionHeading" TargetType="TextBlock" BasedOn="{StaticResource OpsisWpfTextBlock}">
-    <Setter Property="FontSize" Value="18"/>
+    <Setter Property="FontSize" Value="{DynamicResource OpsisSectionHeadingSize}"/>
     <Setter Property="FontWeight" Value="SemiBold"/>
     <Setter Property="TextWrapping" Value="Wrap"/>
   </Style>

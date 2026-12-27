@@ -76,11 +76,23 @@ public static class ScopeDensity
         Validate(spaceLarge, nameof(spaceLarge), false);
         Validate(controlHeight, nameof(controlHeight), true);
         Validate(textScale, nameof(textScale), true);
+        // WPF FontSize must be positive, finite and no greater than 35791.
+        if (24 * textScale > 35791 || 18 * textScale <= 0)
+            throw new ArgumentOutOfRangeException(nameof(textScale));
         owner.Resources["OpsisSpaceS"] = spaceSmall;
         owner.Resources["OpsisSpaceM"] = spaceMedium;
         owner.Resources["OpsisSpaceL"] = spaceLarge;
         owner.Resources["OpsisControlHeight"] = controlHeight;
         owner.Resources["OpsisTextScale"] = textScale;
+        // All interactive role heights follow the explicitly selected density.
+        // Without Apply, the styles retain their historical per-role defaults.
+        owner.Resources["OpsisNavigationHeight"] = controlHeight;
+        owner.Resources["OpsisChoiceHeight"] = controlHeight;
+        owner.Resources["OpsisListRowHeight"] = controlHeight;
+        owner.Resources["OpsisTabHeight"] = controlHeight;
+        owner.Resources["OpsisSliderHeight"] = controlHeight;
+        owner.Resources["OpsisPageHeadingSize"] = 24 * textScale;
+        owner.Resources["OpsisSectionHeadingSize"] = 18 * textScale;
     }
 
     private static void Validate(double value, string name, bool positive)

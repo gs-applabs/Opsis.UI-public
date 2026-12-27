@@ -23,6 +23,7 @@ internal static class Program
         VerifyDensityAndInspection();
         VerifyPeerlessInspectionRoot();
         VerifyLiveControlDensity();
+        VerifyRoleDensityAndHeadingScale();
         VerifyToggleAlignment();
         VisualAudit.Run();
         ResourceAudit();
@@ -351,6 +352,51 @@ internal static class Program
         if (button.MinHeight != 60 || textBox.MinHeight != 36 || toggle.MinHeight != 36)
             throw new Exception("Shared density must preserve explicit consumer overrides.");
         Console.WriteLine("Live shared control density: PASS");
+    }
+
+    private static void VerifyRoleDensityAndHeadingScale()
+    {
+        var host = new StackPanel();
+        using var scope = new ThemeScope(host);
+        (Control Control, string Key, double Default)[] roles =
+        [
+            (new Button(), "OpsisWpfNavigationButton", 40),
+            (new CheckBox(), "OpsisWpfCheckBox", 32),
+            (new RadioButton(), "OpsisWpfRadioButton", 32),
+            (new ListBoxItem(), "OpsisWpfListItem", 30),
+            (new TabItem(), "OpsisWpfTabItem", 34),
+            (new Slider(), "OpsisWpfSlider", 30),
+            (new ComboBox(), "OpsisWpfComboBox", 36),
+            (new PasswordBox(), "OpsisWpfPasswordBox", 36),
+            (new DatePicker(), "OpsisWpfDatePicker", 36)
+        ];
+        foreach (var role in roles)
+        {
+            role.Control.Style = (Style)host.FindResource(role.Key);
+            host.Children.Add(role.Control);
+        }
+        var page = new TextBlock { Text = "Page", Style = (Style)host.FindResource("OpsisWpfPageHeading") };
+        var section = new TextBlock { Text = "Section", Style = (Style)host.FindResource("OpsisWpfSectionHeading") };
+        host.Children.Add(page);
+        host.Children.Add(section);
+        foreach (var role in roles)
+            if (role.Control.MinHeight != role.Default) throw new Exception("Default changed: " + role.Key);
+        if (page.FontSize != 24 || section.FontSize != 18) throw new Exception("Heading defaults changed.");
+        ScopeDensity.Apply(host, 4, 8, 12, 48, 1.5);
+        scope.Apply("signatureglass");
+        foreach (var role in roles)
+            if (role.Control.MinHeight != 48) throw new Exception("Density not applied: " + role.Key);
+        if (page.FontSize != 36 || section.FontSize != 27) throw new Exception("Heading scale not applied.");
+        roles[0].Control.MinHeight = 64;
+        section.FontSize = 20;
+        ScopeDensity.Apply(host, 4, 8, 12, 28, 1);
+        if (roles[0].Control.MinHeight != 64 || section.FontSize != 20 || page.FontSize != 24)
+            throw new Exception("Local overrides must win over shared density.");
+        try { ScopeDensity.Apply(host, 4, 8, 12, 50, double.MaxValue); throw new Exception("Overflow accepted."); }
+        catch (ArgumentOutOfRangeException) { }
+        if (roles[1].Control.MinHeight != 28 || page.FontSize != 24)
+            throw new Exception("Rejected text scale changed resources.");
+        Console.WriteLine("Shared role density and heading scale: PASS");
     }
 
     private static void VerifyPeerlessInspectionRoot()
