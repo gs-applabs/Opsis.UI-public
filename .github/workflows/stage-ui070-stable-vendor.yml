@@ -1,0 +1,43 @@
+name: Stage exact published OPSIS.UI 0.7.0 consumer payload
+on:
+  push:
+    branches: ['release/0.7.0']
+    paths: ['.github/workflows/stage-ui070-stable-vendor.yml']
+permissions:
+  contents: write
+concurrency:
+  group: stage-ui070-stable-vendor
+  cancel-in-progress: false
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read back released archive and verify exact payload
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release view v0.7.0 --json isDraft,isPrerelease --jq '(.isDraft == false and .isPrerelease == false)' | grep -Fx true
+          gh release download v0.7.0 --pattern 'Opsis.UI-0.7.0-net11.zip' --pattern 'manifest.json' --dir readback
+          echo '2d06faf031eac240bb044aa0045a1faec55a3303a1d27f9f925b3ebcd8738252  readback/Opsis.UI-0.7.0-net11.zip' | sha256sum -c
+          echo '8d123f2b0f8f2373a7501ccdb262cd0e4b8954e96c9d497de7ca8abd6606b4b9  readback/manifest.json' | sha256sum -c
+          python - <<'PY'
+          import hashlib,json,pathlib,zipfile
+          root=pathlib.Path("distribution/0.7.0/vendor")
+          root.mkdir(parents=True,exist_ok=False)
+          m=json.loads(pathlib.Path("readback/manifest.json").read_bytes())
+          with zipfile.ZipFile("readback/Opsis.UI-0.7.0-net11.zip") as z:
+              assert z.read("manifest.json")==pathlib.Path("readback/manifest.json").read_bytes()
+              for name in ("Opsis.UI.dll","Opsis.UI.Wpf.dll","design/opsis-ui6.css"):
+                  b=z.read(name)
+                  assert hashlib.sha256(b).hexdigest()==m["files"][name]
+                  p=root/pathlib.Path(name).name
+                  p.write_bytes(b)
+              (root/"manifest.json").write_bytes(z.read("manifest.json"))
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add distribution/0.7.0/vendor
+          git commit -m 'Stage immutable stable 0.7.0 consumer payload [skip ci]'
+          git push origin HEAD:refs/heads/release/0.7.0
