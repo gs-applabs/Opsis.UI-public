@@ -225,6 +225,17 @@ internal static class Program
             Check(reads == stateReads && styles == styleReads, "hidden queued sync skips host callbacks");
             form.Show();
             Check(binding.Sync() && binding.Active && renderer.PaneCount == 1, "host resumes with one pane");
+            // The caller may still hold the high-tier state after a power change.
+            Opsis.UI.GlassEnvironment.RuntimeLimitsProvider = () => new(GpuUnavailable: true);
+            Check(!binding.Sync() && !binding.Active && renderer.PaneCount == 0,
+                "cached high-tier style cannot bypass live GPU ceiling");
+            Opsis.UI.GlassEnvironment.RuntimeLimitsProvider = () => new();
+            Check(binding.Sync() && binding.Active && renderer.PaneCount == 1, "valid tier restores one pane");
+            Opsis.UI.GlassEnvironment.RuntimeLimitsProvider = () => new(Locked: true);
+            Check(!binding.SubmitBackdrop(null) && !binding.Active && renderer.PaneCount == 0,
+                "locked session clears the pane before backdrop upload");
+            Opsis.UI.GlassEnvironment.RuntimeLimitsProvider = () => new();
+            Check(binding.Sync() && binding.Active && renderer.PaneCount == 1, "unlock restores one pane");
         }
         finally
         {

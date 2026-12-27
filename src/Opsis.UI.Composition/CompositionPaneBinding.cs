@@ -98,8 +98,23 @@ public sealed class CompositionPaneBinding : IDisposable
     private bool HasUsableHost => !disposed && !releasing && !form.IsDisposed && !form.Disposing &&
         form.IsHandleCreated && form.Visible && form.WindowState != FormWindowState.Minimized;
 
-    private bool CanRender(GlassState current) => HasUsableHost && current.Active && current.Tier != GlassTier.Low &&
-        enabled() && !GlassEnvironment.HighContrast && GlassEnvironment.TransparencyEnabled && HasUsableHost;
+    private bool CanRender(GlassState current)
+    {
+        if (!HasUsableHost || !current.Active || current.Tier is not (GlassTier.Medium or GlassTier.High) ||
+            !enabled() || !HasUsableHost) return false;
+        return PolicyPermits(current) && HasUsableHost;
+    }
+
+    private static bool PolicyPermits(GlassState current)
+    {
+        var limits = GlassEnvironment.RuntimeLimits;
+        // An old host snapshot must not re-enable optical effects after the
+        // live governor lowered its tier. Let the host supply a freshly
+        // resolved style rather than silently render a high-tier style.
+        return !limits.Suspend && current.Tier <= limits.MaximumTier &&
+            current.Tier <= GlassState.ParseTier("Auto") &&
+            !GlassEnvironment.HighContrast && GlassEnvironment.TransparencyEnabled;
+    }
 
     /// <summary>Call after host quality/visibility changes; no polling is performed.</summary>
     public bool Sync()
@@ -157,7 +172,8 @@ public sealed class CompositionPaneBinding : IDisposable
         // Native positioning can dispatch window messages synchronously.
         // Never publish activation for a pane/host released in those callbacks.
         if (!SetWindowPos(renderedWindow.Handle, hostHandle, bounds.X, bounds.Y, bounds.Width, bounds.Height,
-            0x0010u | 0x0040u) || !StillOwnsPane()) { Release(); return false; }
+            0x0010u | 0x0040u) || !StillOwnsPane() ||
+            !PolicyPermits(current) || !StillOwnsPane()) { Release(); return false; }
         SetActive(true);
         // ActiveChanged may synchronously dispose the binding.
         return !disposed && active && pane is { IsAttached: true };
