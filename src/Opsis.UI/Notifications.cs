@@ -34,8 +34,17 @@ public static class WindowsBalloon
         ArgumentNullException.ThrowIfNull(text);
         if (limit < 1) throw new ArgumentOutOfRangeException(nameof(limit));
         if (text.Length <= limit) return text;
-        int length = limit - 1;
-        if (length > 0 && char.IsHighSurrogate(text[length - 1])) length--;
+        // Shell limits are UTF-16 code units, but the visible prefix must end
+        // at a complete Unicode text element (combining marks, emoji ZWJ
+        // sequences and regional-indicator pairs included).
+        int budget = limit - 1;
+        int length = 0;
+        while (length < budget)
+        {
+            int elementLength = System.Globalization.StringInfo.GetNextTextElementLength(text.AsSpan(length));
+            if (elementLength > budget - length) break;
+            length += elementLength;
+        }
         return text[..length] + "…";
     }
 }
