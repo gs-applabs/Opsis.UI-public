@@ -98,10 +98,13 @@ public class SettingsRow : Panel
     public int LayoutFor(int width)
     {
         EnsureFonts();
-        var padX = SettingsMetrics.Space(4, this);
+        width = Math.Max(0, width);
+        // During narrow docking/resize transitions the old 40px floor
+        // exceeded the actual host, especially in RTL where X became negative.
+        var padX = Math.Min(SettingsMetrics.Space(4, this), width / 4);
         var padY = SettingsMetrics.Space(2, this);
         var gap = SettingsMetrics.Space(3, this);
-        var avail = Math.Max(40, width - padX * 2);
+        var avail = width - padX * 2;
         var editorSize = editor is null ? Size.Empty : editor.GetPreferredSize(Size.Empty);
         if (editor is FlatSlider or FlatComboBox) editorSize = new Size(Math.Max(editor.Width, (int)Math.Round(180 * DeviceDpi / 96f)), editor.Height);
         var titleH = TextRenderer.MeasureText("Ag", title.Font).Height;
@@ -137,7 +140,7 @@ public class SettingsRow : Panel
         return height;
     }
 
-    private static void Place(Control c, int x, int y, int w, int h) { c.SetBounds(x, y, Math.Max(1, w), Math.Max(0, h)); c.Visible = h > 0; }
+    private static void Place(Control c, int x, int y, int w, int h) { c.SetBounds(x, y, Math.Max(0, w), Math.Max(0, h)); c.Visible = w > 0 && h > 0; }
 
     private void Relayout() { if (Width > 0) LayoutFor(Width); }
 

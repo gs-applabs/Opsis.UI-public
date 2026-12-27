@@ -377,6 +377,26 @@ public sealed class GlassLayoutTests
         foreach (Control c in row.Controls) Assert.True(c.Right <= width && c.Bottom <= h + 1, $"{c.GetType().Name} {c.Right}x{c.Bottom} in {width}x{h}");
     });
 
+    [Theory]
+    [InlineData(0, false)] [InlineData(1, true)] [InlineData(16, false)]
+    [InlineData(32, true)] [InlineData(48, false)] [InlineData(80, true)]
+    public void RowUsesActualWidthDuringNarrowDockTransitions(int width, bool rtl) => Sta.Run(() =>
+    {
+        using var row = WideRow("A long title", 300);
+        row.RightToLeft = rtl ? RightToLeft.Yes : RightToLeft.No;
+        var height = row.LayoutFor(width);
+        foreach (Control child in row.Controls)
+        {
+            Assert.True(child.Left >= 0 && child.Right <= width, $"{child.GetType().Name}: {child.Bounds} at {width}");
+            Assert.True(child.Top >= 0 && child.Bottom <= height);
+        }
+        // A temporary collapse must not remove the editor or permanently hide labels.
+        row.LayoutFor(640);
+        Assert.Same(row, row.Editor!.Parent);
+        foreach (var label in row.Controls.OfType<Label>())
+            Assert.True(label.Width > 0 && label.Height > 0);
+    });
+
     [Fact]
     public void NarrowRowStacksTheEditorUnderTheText() => Sta.Run(() =>
     {
