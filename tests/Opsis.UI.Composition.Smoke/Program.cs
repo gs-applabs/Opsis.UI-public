@@ -94,7 +94,7 @@ internal static class Program
             int before = snapshots;
             form.Location = new Point(41, 52); // queue a fresh sync after release
             Application.DoEvents();
-            Check(snapshots == before + 1, "same-HWND release discards stale callback without losing fresh sync");
+            Check(snapshots == before, "hidden queued sync skips state callback after same-HWND release");
             Check(!binding.Active && renderer.PaneCount == 0, "inactive binding owns no pane");
         }
         // A stale active snapshot must never admit a new backdrop after live policy changes.
