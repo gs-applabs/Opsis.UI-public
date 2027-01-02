@@ -398,15 +398,29 @@ internal static class Program
             using var renderer = new CompositionGlassRenderer(allowSoftware: true);
             using var form = new Form { Size = new Size(240, 160), ShowInTaskbar = false };
             using var binding = new CompositionPaneBinding(form, renderer, () => state, _ => style, () => true);
+            // A foreground activation callback can resize the host and pump
+            // messages before the outer Sync has left its reentrancy guard.
+            int activationCount = 0;
+            Action<bool> resizeDuringActivation = active =>
+            {
+                if (!active) return;
+                activationCount++;
+                form.Size = new Size(320, 210);
+                Application.DoEvents();
+            };
+            binding.ActiveChanged += resizeDuringActivation;
             form.Show();
             Check(binding.Sync(), "window transition fixture active");
+            Application.DoEvents();
+            Check(activationCount == 1, "deferred geometry sync does not reactivate the foreground");
+            binding.ActiveChanged -= resizeDuringActivation;
             void CheckGeometry(string label)
             {
                 Check(binding.Active && renderer.PaneCount == 1, label + ": one active pane");
                 Check(renderer.Diagnostics.SurfacePixels == (long)form.Bounds.Width * form.Bounds.Height,
                     label + ": native surface matches actual window bounds");
             }
-            CheckGeometry("initial");
+            CheckGeometry("resize during activation and nested message pump");
             form.Size = new Size(360, 240);
             Application.DoEvents();
             CheckGeometry("resize");

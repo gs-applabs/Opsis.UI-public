@@ -23,6 +23,7 @@ public sealed class CompositionPaneBinding : IDisposable
     private int handleEpoch;
     private long lastFrame;
     private int queued;
+    private bool deferredSync;
 
     public CompositionPaneBinding(Form form, CompositionGlassRenderer renderer,
         Func<GlassState> state, Func<GlassState, CompositionGlassStyle> style, Func<bool> enabled)
@@ -90,9 +91,21 @@ public sealed class CompositionPaneBinding : IDisposable
         {
             if (disposed || epoch != handleEpoch) return;
             Interlocked.Exchange(ref queued, 0);
+            // A nested message pump can consume this ticket during a host
+            // callback. Defer it until the outer operation exits, rather
+            // than losing it to Sync's reentrancy guard or reposting in a loop.
+            if (syncing) { deferredSync = true; return; }
             Sync();
         })); }
         catch (InvalidOperationException) { Interlocked.Exchange(ref queued, 0); }
+    }
+
+    private void FinishSync()
+    {
+        syncing = false;
+        if (!deferredSync) return;
+        deferredSync = false;
+        QueueSync();
     }
 
     private bool HasUsableHost => !disposed && !releasing && !form.IsDisposed && !form.Disposing &&
@@ -131,7 +144,7 @@ public sealed class CompositionPaneBinding : IDisposable
             catch (Exception releaseError) { throw new AggregateException(syncError, releaseError); }
             throw;
         }
-        finally { syncing = false; }
+        finally { FinishSync(); }
     }
 
     private bool SyncCore()
@@ -208,7 +221,7 @@ public sealed class CompositionPaneBinding : IDisposable
             catch (Exception releaseError) { throw new AggregateException(uploadError, releaseError); }
             throw;
         }
-        finally { syncing = false; }
+        finally { FinishSync(); }
     }
 
     private void Release()
@@ -232,6 +245,7 @@ public sealed class CompositionPaneBinding : IDisposable
                     window = null;
                     lastFrame = 0;
                     Interlocked.Exchange(ref queued, 0);
+                    deferredSync = false;
                     releasing = false;
                 }
             }

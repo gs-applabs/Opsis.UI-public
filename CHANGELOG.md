@@ -1,5 +1,11 @@
 # Changelog
 
+### R5 Composition deferred synchronization — 2027-01-02
+
+A nested WinForms message pump no longer consumes the only pending geometry update during a guarded synchronization. Native acceptance remains pending.
+
+<!-- R5-CONTINUITY {"id":"R5-UI-COMPOSITION-DEFERRED-SYNC-20270102","baseline":"1967663a884658bd52a96d80c48dac8db21c0246","requirements":["CORE-04","CORE-05","R5-GOV-PROACTIVE-FUTURE-COMPATIBILITY-20261226"],"existing":"Existing HWND epoch, queued ticket, Sync/SubmitBackdrop reentrancy guard and window transition smoke. Reviewed CompositionPaneBinding at main 551470b, cinematic ChatGPT f45e806, Claude 6d4dab2 and stable integration d96d01d; none contains the deferred ticket guard.","delta":"Preserve a queued sync consumed by a nested WinForms message pump until the outer Sync or SubmitBackdrop finishes; release invalidates deferred work along with the HWND epoch. Extend existing window transition fixture to resize during activation and pump messages; assert one activation and matching native surface after deferred sync.","paths":["src/Opsis.UI.Composition/CompositionPaneBinding.cs","tests/Opsis.UI.Composition.Smoke/Program.cs","CHANGELOG.md"],"preserve":["Existing public API, native renderer, policy and epoch invalidation","No extra timer, polling, dependencies or renderer","No production pins or release changes"],"design":"Lifecycle correctness in existing pane; no new visual design or claimed screenshot.","tests":"Native regression assertions authored; Windows execution pending. No new certification queue.","limitations":"Static source review only; native Windows validation and broader reconciliation/integration, comparative benchmarks and full portfolio assessment remain pending."} -->
+
 ## 0.7.0 candidate — unreleased (R5)
 - R5 CORE-01: `CommandRegistry` — stable command IDs with one owner, accent-insensitive search, in-window shortcuts that refuse Windows/Office chords.
 - R5 CORE-02: `LocalEventHub` — typed in-process events with consent, de-duplication and replay.
