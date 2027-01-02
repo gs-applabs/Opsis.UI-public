@@ -453,6 +453,57 @@ public sealed class GlassLayoutTests
         finally { GlassBackdrop.ExtendOverride = null; GlassBackdrop.Recorder = null; }
     }));
 
+    [Fact]
+    public void CaptionDoesNotReportForeignMaterialAfterFrameExtension() => WithEnv(true, false, true, GlassTier.High, () => Sta.Run(() =>
+    {
+        int? observed = 1;
+        var writes = new List<int>();
+        var extents = new List<int>();
+        GlassBackdrop.Recorder = (_, a, v) => { if (a == 38) { writes.Add(v); observed = v; } };
+        GlassBackdrop.ReadOverride = _ => observed;
+        GlassBackdrop.ExtendOverride = (_, extent) =>
+        {
+            extents.Add(extent);
+            if (extent != 0) observed = 4;
+            return true;
+        };
+        try
+        {
+            using var form = new Form { BackColor = Color.White };
+            _ = form.Handle;
+            Assert.False(GlassBackdrop.ApplyCaption(form, 3, 32));
+            Assert.Equal(new[] { 32, 0 }, extents);
+            Assert.False(GlassBackdrop.ApplyCaption(form, null, 0));
+            Assert.Equal(new[] { 3 }, writes);
+            Assert.Equal(4, observed);
+            Assert.Equal(Color.White, form.BackColor);
+        }
+        finally { GlassBackdrop.ExtendOverride = null; GlassBackdrop.ReadOverride = null; GlassBackdrop.Recorder = null; }
+    }));
+
+    [Fact]
+    public void PrimaryRestoresForegroundWhenBackColorCallbackChangesMaterial() => WithEnv(true, false, true, GlassTier.High, () => Sta.Run(() =>
+    {
+        int? observed = 1;
+        var writes = new List<int>();
+        var extents = new List<int>();
+        GlassBackdrop.Recorder = (_, a, v) => { if (a == 38) { writes.Add(v); observed = v; } };
+        GlassBackdrop.ReadOverride = _ => observed;
+        GlassBackdrop.ExtendOverride = (_, extent) => { extents.Add(extent); return true; };
+        try
+        {
+            using var form = new Form { BackColor = Color.White };
+            form.BackColorChanged += (_, _) => { if (form.BackColor == Color.Black) observed = 4; };
+            Assert.False(GlassBackdrop.Apply(form, GlassState.Resolve(Glass()), true));
+            Assert.Equal(Color.White, form.BackColor);
+            Assert.Equal(new[] { -1, 0 }, extents);
+            Assert.False(GlassBackdrop.Apply(form, GlassState.Resolve(new GlassSettings()), false));
+            Assert.Equal(new[] { 3 }, writes);
+            Assert.Equal(4, observed);
+        }
+        finally { GlassBackdrop.ExtendOverride = null; GlassBackdrop.ReadOverride = null; GlassBackdrop.Recorder = null; }
+    }));
+
     // ---- panel
     [Fact]
     public void GlassPanelPaintsBuildsOneBoundedBlurAndDisposesIt() => WithEnv(true, false, true, GlassTier.High, () => Sta.Run(() =>

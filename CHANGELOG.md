@@ -1,5 +1,11 @@
 # Changelog
 
+### R5 shared backdrop ownership after callbacks — 2027-01-02
+
+Confirm the DWM material again after frame extension and foreground color callbacks; restore the owned frame and color if confirmation is lost. No consumer pin or release change.
+
+<!-- R5-CONTINUITY {"id":"R5-UI-SHARED-BACKDROP-POST-CALLBACK-20270102","baseline":"47b304c12c18f99ad6c1cf17ff8c5910ca7e99dd","requirements":["CORE-04","CORE-05","R45-UI-04"],"existing":"Shared GlassBackdrop d02d7c9, SystemBackdropLease e143463 and GlassLayoutTests 49d5718. Spectrum 507f1c0 retains local AeroBackdropLease bb9bd17 and WindowsAeroEffects 580b765 with existing pinned binary; no consumer change. main 551470b, Claude 6d4dab2, ChatGPT f45e806 and stable d96d01d use older GlassUi 15d05e7.","delta":"Reconfirm native material following DWM frame extension or synchronous BackColorChanged before returning successful ownership. On loss of confirmation restore only own frame/color; do not overwrite external material. Add two regression cases to existing shared WinForms fixture.","paths":["src/Opsis.UI/GlassUi.cs","tests/Opsis.UI.Tests/GlassLayoutTests.cs","CHANGELOG.md"],"preserve":["Primary/secondary/caption priorities and exact material restoration","Existing API, existing SystemBackdropLease and native DWM owner","No consumer pin change, no extra renderer or release"],"design":"Existing glass fallback colors and frame behavior; no new visual design.","tests":"Two regression cases authored; Windows execution pending, no CI dispatch.","limitations":"Native DWM and consumer integration remain unverified; Spectrum retains existing binary until common provider is certified. Full branch reconciliation and portfolio audit pending."} -->
+
 ### R5 Composition device telemetry — 2027-01-02
 
 Failed DXGI sampling and device loss/release invalidate per-device measurements without resetting lifetime counters or the adaptive quality tier. Native acceptance remains pending.

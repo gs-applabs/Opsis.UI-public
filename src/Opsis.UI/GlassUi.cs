@@ -152,14 +152,21 @@ public static class GlassBackdrop
                 owner.Material.OwnedMaterial != 3)
                 owner.Material.Refresh(2, Read(), Write, Read);
 
-            bool on = Current() && requested.HasValue &&
-                owner.Material.OwnedMaterial is int owned && Read() == owned;
+            bool ConfirmMaterial() => Current() && requested.HasValue &&
+                owner.Material.OwnedMaterial is int owned && Read() == owned && Current();
+            bool on = ConfirmMaterial();
             if (!primary && !caption) return on;
             if (on && owner.FrameExtent != frameTop)
             {
                 bool extended = Extend(hwnd, frameTop);
                 if (!Current()) return false;
-                if (extended) owner.FrameExtent = frameTop;
+                if (extended)
+                {
+                    owner.FrameExtent = frameTop;
+                    // DWM extension may dispatch messages that change the material.
+                    // Never advertise a glass foreground over an unconfirmed backdrop.
+                    on = ConfirmMaterial();
+                }
                 else
                 {
                     owner.Material.Refresh((int?)null, Read(), Write, Read);
@@ -167,15 +174,18 @@ public static class GlassBackdrop
                 }
             }
             if (!Current()) return false;
-            if (on)
+            if (on && primary)
             {
-                if (primary)
+                owner.BeforeColor ??= form.BackColor;
+                if (form.BackColor != Color.Black)
                 {
-                    owner.BeforeColor ??= form.BackColor;
-                    if (form.BackColor != Color.Black) form.BackColor = Color.Black;
+                    form.BackColor = Color.Black;
+                    // BackColorChanged is synchronous and may change DWM ownership.
+                    on = ConfirmMaterial();
                 }
-                return Current();
             }
+            if (!Current()) return false;
+            if (on) return true;
             // Restore only the frame/color this primary call actually acquired.
             if (owner.FrameExtent.HasValue)
             {
