@@ -1,5 +1,11 @@
 # Changelog
 
+### R5 WPF notification parity — 2027-01-02
+
+Restore the certified lane's history eviction and exception retry checks in the current WPF fixture, retaining the corrected in-flight semantics. Add capacity and invalid severity assertions. Native acceptance remains pending.
+
+<!-- R5-CONTINUITY {"id":"R5-UI-WPF-NOTIFICATION-CERTIFIED-PARITY-20270102","baseline":"dd10de1adde93ce9d63ee41747c7ad3149c7ddf0","requirements":["CORE-04","CORE-05","R5-GOV-PROACTIVE-FUTURE-COMPATIBILITY-20261226"],"existing":"Reverse compare stable d96d01d vs dd10de1: two stable-only commits, seven changed paths. Both csproj files retain the ABI and one linked source (dev src/Opsis.UI/NotificationRouter.cs 7da6756 replaces stable src/Shared/NotificationRouter.cs 3a797a8); dev Notifications.cs 2b2817e adds duration and grapheme limits; dev NotificationTests a93ef14 retains stable cases and adds pending/severity/Unicode coverage. Stable WPF VerifyNotifications retained bounded-history and exception retry checks missing in dev VerifyNotificationRouter. Claude 6d4dab2 and ChatGPT f45e806 are ancestors; main diverges only AGENTS.md and CLAUDE.md on its side.","delta":"Reconcile missing certified WPF test semantics in existing fixture without reverting pending Unavailable to stale Duplicate. Add one-slot pending capacity/refusal/retry and invalid severity checks against the actual shared WPF implementation.","paths":["tests/Opsis.UI.Wpf.Smoke/Program.cs","CHANGELOG.md"],"preserve":["Single source of notification admission, ABI and one tray icon","No implicit fallback, no production pins, no merge or release","Existing WinForms and WPF tests"],"design":"Nonvisual QA reconciliation; no product behavior change.","tests":"WPF smoke assertions authored and readback pending; no Windows execution or CI dispatch.","limitations":"Formal branch merge, runtime/API certification and app consumption remain pending; old stable receipts are not new HEAD evidence."} -->
+
 ### R5 WPF selection layout — 2027-01-02
 
 Noneditable combo selection honors live padding and content alignment while reserving arrow space and preserving the default inset. Native acceptance remains pending.

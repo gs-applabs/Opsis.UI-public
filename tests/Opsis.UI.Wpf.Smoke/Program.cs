@@ -49,6 +49,45 @@ internal static class Program
         if (router.Present(nested, NotificationChannel.Custom, m =>
             router.Present(m, NotificationChannel.WindowsBalloon, Custom, Native) == NotificationResult.Unavailable, Native)
             != NotificationResult.Accepted || native != 1) throw new Exception("WPF reentrant admission failed.");
+        // Reconcile the certified provider's bounded-history and failure-retry
+        // coverage with the newer in-flight (Unavailable) semantics.
+        if (router.Present(message, NotificationChannel.Custom, Custom, Native) != NotificationResult.Accepted ||
+            custom != 2 || native != 1)
+            throw new Exception("WPF bounded notification history failed.");
+        var failure = message with { EventId = "release:failure" };
+        bool threw = false;
+        try
+        {
+            router.Present(failure, NotificationChannel.Custom,
+                _ => throw new InvalidOperationException("fixture"), _ => throw new Exception("unexpected fallback"));
+        }
+        catch (InvalidOperationException ex) when (ex.Message == "fixture") { threw = true; }
+        if (!threw || router.Present(failure, NotificationChannel.WindowsBalloon,
+            _ => throw new Exception("unexpected fallback"), Native) != NotificationResult.Accepted || native != 2)
+            throw new Exception("WPF failed presentation did not release its event identity.");
+
+        var pendingRouter = new NotificationRouter(1);
+        var pending = message with { EventId = "release:pending" };
+        var other = message with { EventId = "release:other" };
+        bool Never(NotificationMessage _) => throw new Exception("unexpected presentation");
+        if (pendingRouter.Present(pending, NotificationChannel.Custom, m =>
+        {
+            if (pendingRouter.Present(m, NotificationChannel.WindowsBalloon, Never, Never) != NotificationResult.Unavailable ||
+                pendingRouter.Present(other, NotificationChannel.Custom, Never, Never) != NotificationResult.Unavailable)
+                throw new Exception("WPF pending identity or capacity was not reserved.");
+            return false;
+        }, Never) != NotificationResult.Unavailable ||
+            pendingRouter.Present(pending, NotificationChannel.WindowsBalloon, Never, _ => true) != NotificationResult.Accepted ||
+            pendingRouter.Present(other, NotificationChannel.Custom, _ => true, Never) != NotificationResult.Accepted)
+            throw new Exception("WPF pending capacity did not recover.");
+        bool invalidSeverity = false;
+        try
+        {
+            pendingRouter.Present(message with { Severity = (NotificationSeverity)99 },
+                NotificationChannel.Custom, Never, Never);
+        }
+        catch (ArgumentOutOfRangeException) { invalidSeverity = true; }
+        if (!invalidSeverity) throw new Exception("WPF invalid severity accepted.");
         Console.WriteLine("Shared WPF notification admission: PASS");
     }
 
