@@ -36,6 +36,7 @@ public sealed class CompositionGlassRenderer : IDisposable
     private long nextMemorySample;
     private int slowFrames, fastFrames;
     private double submissionMs;
+    private bool hasSubmissionSample;
     private ulong memoryUsage, memoryBudget;
     private GlassTier adaptiveTier = GlassTier.High;
     private long renders, rejected;
@@ -48,13 +49,14 @@ public sealed class CompositionGlassRenderer : IDisposable
     // cost, not a fabricated GPU utilization percentage. Hysteresis avoids oscillation.
     private void Observe(double elapsed)
     {
-        submissionMs = renders <= 1 ? elapsed : submissionMs*.9 + elapsed*.1;
+        submissionMs = hasSubmissionSample ? submissionMs*.9 + elapsed*.1 : elapsed;
+        hasSubmissionSample = true;
         var now = Environment.TickCount64;
         if (now >= nextMemorySample)
         {
             nextMemorySample = now + 2000;
-            if (Native.QueryMemory(device, out var used, out var budget) >= 0)
-            { memoryUsage = used; memoryBudget = budget; }
+            int hr = Native.QueryMemory(device, out var used, out var budget);
+            RecordMemorySample(hr, used, budget);
         }
         bool pressure = memoryBudget > 0 && memoryUsage / (double)memoryBudget > .85;
         if (pressure || submissionMs > 18) { slowFrames++; fastFrames = 0; }
@@ -64,6 +66,25 @@ public sealed class CompositionGlassRenderer : IDisposable
         if (slowFrames >= 6 && adaptiveTier > GlassTier.Low) { adaptiveTier--; slowFrames = 0; }
         if (fastFrames >= 90 && adaptiveTier < GlassTier.High) { adaptiveTier++; fastFrames = 0; }
     }
+    // Failed or unavailable DXGI samples must not keep an old memory budget
+    // alive in the quality governor or masquerade as current diagnostics.
+    private void RecordMemorySample(int hr, ulong usage, ulong budget)
+    {
+        memoryUsage = hr >= 0 ? usage : 0;
+        memoryBudget = hr >= 0 ? budget : 0;
+    }
+
+    private void ResetDeviceMeasurements()
+    {
+        memoryUsage = memoryBudget = 0;
+        nextMemorySample = 0;
+        submissionMs = 0;
+        hasSubmissionSample = false;
+        slowFrames = fastFrames = 0;
+        // Preserve the conservative adaptive tier and lifetime draw counters.
+        // The next actual draw starts fresh per-device measurements.
+    }
+
     public bool IsHardwareAccelerated { get; private set; }
     public bool IsReady => device != IntPtr.Zero && !deviceLost && !disposed && !releasingDevice;
     public int LastError { get; private set; }
@@ -117,7 +138,11 @@ public sealed class CompositionGlassRenderer : IDisposable
         {
             bool first = !deviceLost;
             deviceLost = true;
-            if (first) NotifyAll(DeviceLost);
+            if (first)
+            {
+                ResetDeviceMeasurements();
+                NotifyAll(DeviceLost);
+            }
         }
         return hr >= 0;
     }
@@ -235,7 +260,11 @@ public sealed class CompositionGlassRenderer : IDisposable
                 if (device != IntPtr.Zero) { Native.DestroyDevice(device); device = IntPtr.Zero; }
             }
         }
-        finally { releasingDevice = false; }
+        finally
+        {
+            ResetDeviceMeasurements();
+            releasingDevice = false;
+        }
     }
 
     // Each binding owns its own foreground fallback. One consumer's failure

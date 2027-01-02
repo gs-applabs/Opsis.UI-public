@@ -1,5 +1,11 @@
 # Changelog
 
+### R5 Composition device telemetry — 2027-01-02
+
+Failed DXGI sampling and device loss/release invalidate per-device measurements without resetting lifetime counters or the adaptive quality tier. Native acceptance remains pending.
+
+<!-- R5-CONTINUITY {"id":"R5-UI-COMPOSITION-DEVICE-TELEMETRY-20270102","baseline":"ca66d7a2b43d214378766415502110154e833305","requirements":["CORE-05","R5-GOV-PROACTIVE-FUTURE-COMPATIBILITY-20261226"],"existing":"CompositionGlassRenderer 45ab48d and native OG_QueryMemory a98437f; native method zeroes outputs on failure but managed caller retained stale sample. Same pattern confirmed in main 551470b, cinematic ChatGPT f45e806, Claude 6d4dab2 and stable integration d96d01d.","delta":"Invalidate failed DXGI memory samples and reset per-device submission EMA, sample cadence and pressure streaks on device loss/release. Preserve conservative adaptive tier and lifetime draw counters. Extend existing device loss/disposal smoke with deterministic injected memory samples, loss invalidation and throwing fallback listener checks.","paths":["src/Opsis.UI.Composition/CompositionGlassRenderer.cs","tests/Opsis.UI.Composition.Smoke/Program.cs","CHANGELOG.md"],"preserve":["Existing API and diagnostics record shape","Existing native renderer and adaptive tier hysteresis","No new dependency, timer or release"],"design":"Nonvisual telemetry and adaptive-quality correctness; no fabricated GPU metrics.","tests":"Five additional regression assertions authored in existing smoke fixture; not executed. No CI dispatch.","limitations":"Native Windows execution, actual DXGI measurements, physical performance comparison, broader integration/reconciliation and portfolio audit pending."} -->
+
 ### R5 Composition deferred synchronization — 2027-01-02
 
 A nested WinForms message pump no longer consumes the only pending geometry update during a guarded synchronization. Native acceptance remains pending.

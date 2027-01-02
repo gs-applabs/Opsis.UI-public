@@ -167,13 +167,30 @@ internal static class Program
             two.ActiveChanged += active => { if (!active) restored++; };
             var result = typeof(CompositionGlassRenderer).GetMethod("Result", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
                 ?? throw new Exception("Result method missing");
+            var sample = typeof(CompositionGlassRenderer).GetMethod("RecordMemorySample",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                ?? throw new Exception("RecordMemorySample method missing");
+            sample.Invoke(renderer, new object[] { 0, 90UL, 100UL });
+            Check(renderer.Diagnostics.LocalVideoMemoryUsage == 90 && renderer.Diagnostics.LocalVideoMemoryBudget == 100,
+                "successful DXGI sample is reflected in diagnostics");
+            sample.Invoke(renderer, new object[] { unchecked((int)0x80004005), 90UL, 100UL });
+            Check(renderer.Diagnostics.LocalVideoMemoryUsage == 0 && renderer.Diagnostics.LocalVideoMemoryBudget == 0,
+                "failed DXGI sample invalidates old memory pressure");
+            sample.Invoke(renderer, new object[] { 0, 90UL, 100UL });
+            long drawsBeforeLoss = renderer.Diagnostics.SuccessfulRenders;
+            var tierBeforeLoss = renderer.AdaptiveTier;
             result.Invoke(renderer, new object[] { unchecked((int)0x887A0005) }); // DXGI_ERROR_DEVICE_REMOVED
+            Check(renderer.Diagnostics.LocalVideoMemoryUsage == 0 && renderer.Diagnostics.LocalVideoMemoryBudget == 0 &&
+                renderer.Diagnostics.SubmissionMilliseconds == 0, "device loss invalidates per-device measurements immediately");
+            Check(renderer.Diagnostics.SuccessfulRenders == drawsBeforeLoss && renderer.AdaptiveTier == tierBeforeLoss,
+                "device loss preserves lifetime draw count and conservative adaptive tier");
             Application.DoEvents(); // posted syncs: release, restore foreground, then reattach on a new device
             Check(restored == 2, $"device loss restored both foregrounds, got {restored}");
             Check(renderer.IsReady && one.Active && two.Active && renderer.PaneCount == 2, "both bindings reattached after recovery");
             one.ActiveChanged += active => { if (!active) throw new InvalidOperationException("test subscriber failure"); };
             int laterRestores = 0;
             one.ActiveChanged += active => { if (!active) laterRestores++; };
+            sample.Invoke(renderer, new object[] { 0, 90UL, 100UL });
             bool failureReported = false;
             try { renderer.Dispose(); }
             catch (AggregateException ex)
@@ -183,6 +200,8 @@ internal static class Program
             Check(failureReported, "subscriber failure is reported after notification fanout");
             Check(!one.Active && !two.Active && restored == 4 && renderer.PaneCount == 0, "renderer disposal restores all foregrounds even if one subscriber fails");
             Check(laterRestores == 1, "same binding notifies later foreground owners despite earlier failure");
+            Check(renderer.Diagnostics.LocalVideoMemoryUsage == 0 && renderer.Diagnostics.LocalVideoMemoryBudget == 0 &&
+                renderer.Diagnostics.SubmissionMilliseconds == 0, "disposal invalidates device telemetry despite callback failure");
             Check(!one.Sync() && !two.Sync(), "no resurrection after dispose");
         }
         finally
