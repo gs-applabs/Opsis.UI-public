@@ -1,5 +1,11 @@
 # Changelog
 
+### R5 motion callback isolation — 2027-01-02
+
+A failing tween no longer prevents other controls from advancing in that frame. Preserve failure reporting and stopped-tween cleanup. Two regression cases added; native execution pending.
+
+<!-- R5-CONTINUITY {"id":"R5-UI-MOTION-CALLBACK-ISOLATION-20270102","baseline":"3c75d574fcb3fe2c2b37059c3a8db7f36ea1e899","requirements":["CORE-04","CORE-05","R5-GOV-PROACTIVE-FUTURE-COMPATIBILITY-20261226"],"existing":"Motion.cs 41ff14d already has a reusable frame snapshot, generation guard, and cleanup in finally. Compared main 1c17c7c, Claude/ChatGPT/stable 985a569; no frame-level failure isolation. Existing test ThrowingCompletionCallbackDoesNotLeakStoppedTween covers only one tween. Actual failure path: exception from the last registered control exits the loop before earlier controls advance.","delta":"Continue processing eligible snapshot entries on callback failure, preserve single exception stack and report multiple exceptions together after cleanup. Allocate failure collection only on exceptional path. Add deterministic tests for running failure, healthy sibling progress and multiple completion errors.","paths":["src/Opsis.UI/Motion.cs","tests/Opsis.UI.Tests/Ui6Tests.cs","CHANGELOG.md"],"preserve":["Single shared timer and generation guards","Existing single-exception contract","No changes to easing, spring, public API or app pins"],"design":"Nonvisual frame reliability; visual performance and native Windows timing pending.","tests":"Two regression tests authored; not executed. No CI dispatch.","limitations":"Native timer behavior, exception propagation in host UI, performance and consumer integration remain to be tested."} -->
+
 ### R5 WPF notification parity — 2027-01-02
 
 Restore the certified lane's history eviction and exception retry checks in the current WPF fixture, retaining the corrected in-flight semantics. Add capacity and invalid severity assertions. Native acceptance remains pending.

@@ -82,6 +82,7 @@ public static class OpsisMotion
             if (stepping) return;
             stepping = true;
             var frameCount = count;
+            List<Exception>? failures = null;
             try
             {
                 if (frame.Length < frameCount)
@@ -102,6 +103,12 @@ public static class OpsisMotion
                     {
                         t.Advance(ms);
                     }
+                    catch (Exception ex)
+                    {
+                        // A broken control must not starve the rest of this
+                        // frame. Retain the error for the owning UI thread.
+                        (failures ??= new()).Add(ex);
+                    }
                     finally
                     {
                         // A completion callback can throw after setting Running
@@ -115,6 +122,10 @@ public static class OpsisMotion
                 Array.Clear(frame, 0, frameCount);
                 stepping = false;
             }
+            if (failures is { Count: 1 })
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failures[0]).Throw();
+            if (failures is { Count: > 1 })
+                throw new AggregateException("Motion frame callbacks failed.", failures);
         }
     }
 }

@@ -608,6 +608,75 @@ public sealed class MotionReentrancyTests
             }
         });
     }
+    [Fact]
+    public void ThrowingTweenCannotStarveOtherControlsInTheSameFrame()
+    {
+        Sta.Run(() =>
+        {
+            var previous = OpsisMotion.EnabledOverride;
+            var baseline = OpsisMotion.ActiveCount;
+            var healthy = new Tween();
+            var failing = new Tween();
+            try
+            {
+                OpsisMotion.EnabledOverride = true;
+                healthy.To(1, 100);
+                failing.To(1, 100);
+                failing.Changed = () => throw new InvalidOperationException("frame failure");
+                var error = Assert.Throws<InvalidOperationException>(() => OpsisMotion.Step(10));
+                Assert.Equal("frame failure", error.Message);
+                Assert.Equal(Tween.Ease(0.1f), healthy.Value);
+                Assert.True(healthy.Running);
+                Assert.True(failing.Running);
+                failing.Changed = null;
+                OpsisMotion.Step(90);
+                Assert.Equal(1f, healthy.Value);
+                Assert.Equal(1f, failing.Value);
+                Assert.Equal(baseline, OpsisMotion.ActiveCount);
+            }
+            finally
+            {
+                healthy.Stop(); failing.Stop();
+                OpsisMotion.EnabledOverride = previous;
+            }
+        });
+    }
+
+    [Fact]
+    public void MultipleFailedCallbacksAreReportedAfterCompletingTheWholeFrame()
+    {
+        Sta.Run(() =>
+        {
+            var previous = OpsisMotion.EnabledOverride;
+            var baseline = OpsisMotion.ActiveCount;
+            var healthy = new Tween();
+            var first = new Tween();
+            var second = new Tween();
+            try
+            {
+                OpsisMotion.EnabledOverride = true;
+                healthy.To(1, 10);
+                first.To(1, 10);
+                second.To(1, 10);
+                first.Changed = () => throw new InvalidOperationException("first");
+                second.Changed = () => throw new ArgumentException("second");
+                var error = Assert.Throws<AggregateException>(() => OpsisMotion.Step(10));
+                Assert.Equal(2, error.InnerExceptions.Count);
+                Assert.Contains(error.InnerExceptions, e => e is InvalidOperationException && e.Message == "first");
+                Assert.Contains(error.InnerExceptions, e => e is ArgumentException && e.Message == "second");
+                Assert.Equal(1f, healthy.Value);
+                Assert.False(healthy.Running);
+                Assert.False(first.Running);
+                Assert.False(second.Running);
+                Assert.Equal(baseline, OpsisMotion.ActiveCount);
+            }
+            finally
+            {
+                healthy.Stop(); first.Stop(); second.Stop();
+                OpsisMotion.EnabledOverride = previous;
+            }
+        });
+    }
 }
 
 [Collection("ui")]
