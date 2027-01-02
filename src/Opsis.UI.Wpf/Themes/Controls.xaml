@@ -172,6 +172,7 @@
     <!-- Editable combos retain native IME/editing template. -->
     <Style.Triggers>
       <Trigger Property="IsEditable" Value="False">
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
         <Setter Property="Background" Value="{DynamicResource OpsisSurfaceBrush}"/>
         <Setter Property="Foreground" Value="{DynamicResource OpsisTextBrush}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource OpsisBorderBrush}"/>
@@ -190,7 +191,11 @@
                     </ControlTemplate>
                   </ToggleButton.Template>
                 </ToggleButton>
-                <ContentPresenter x:Name="SelectionContent" IsHitTestVisible="False" Margin="9,4,30,4" VerticalAlignment="Center" HorizontalAlignment="Stretch" Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}" ContentStringFormat="{TemplateBinding SelectionBoxItemStringFormat}"/>
+                <!-- Preserve the default 9,4,30,4 inset while reserving space for
+                     the arrow independently of the caller's live padding. -->
+                <Border x:Name="SelectionPadding" IsHitTestVisible="False" Margin="1,0,22,0" Padding="{TemplateBinding Padding}">
+                  <ContentPresenter x:Name="SelectionContent" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}" ContentStringFormat="{TemplateBinding SelectionBoxItemStringFormat}"/>
+                </Border>
                 <Border x:Name="ComboFocus" BorderBrush="{DynamicResource OpsisFocusBrush}" BorderThickness="2" CornerRadius="7" IsHitTestVisible="False" Visibility="Collapsed"/>
                 <Popup x:Name="PART_Popup" Placement="Bottom" IsOpen="{Binding IsDropDownOpen,Mode=TwoWay,RelativeSource={RelativeSource TemplatedParent}}" AllowsTransparency="True" Focusable="False" PopupAnimation="None">
                   <Border x:Name="PopupChrome" Background="{DynamicResource OpsisSurfaceBrush}" BorderBrush="{DynamicResource OpsisBorderBrush}" BorderThickness="1" CornerRadius="5" Padding="3" MinWidth="{Binding ActualWidth,RelativeSource={RelativeSource TemplatedParent}}" MaxHeight="{TemplateBinding MaxDropDownHeight}">

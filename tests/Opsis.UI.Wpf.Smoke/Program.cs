@@ -323,6 +323,9 @@ internal static class Program
             for (int index = 0; index < 2; index++)
             {
                 combo.SelectedIndex = index;
+                combo.Padding = index == 0 ? new Thickness(8, 4, 8, 4) : new Thickness(18, 3, 11, 6);
+                combo.HorizontalContentAlignment = index == 0 ? HorizontalAlignment.Stretch : HorizontalAlignment.Right;
+                combo.VerticalContentAlignment = index == 0 ? VerticalAlignment.Center : VerticalAlignment.Bottom;
                 host.Measure(new Size(300, 60));
                 host.Arrange(new Rect(0, 0, 300, 60));
                 host.UpdateLayout();
@@ -331,6 +334,12 @@ internal static class Program
                     presenter.ContentStringFormat != combo.ItemStringFormat ||
                     !Equals(presenter.Content, combo.SelectedItem))
                     throw new Exception("Formatted selection lost its value or format: " + theme);
+                if (combo.Template.FindName("SelectionPadding", combo) is not Border inset ||
+                    inset.Padding != combo.Padding || inset.Margin != new Thickness(1, 0, 22, 0) ||
+                    presenter.HorizontalAlignment != combo.HorizontalContentAlignment ||
+                    presenter.VerticalAlignment != combo.VerticalContentAlignment ||
+                    inset.IsHitTestVisible)
+                    throw new Exception("Selection ignored live padding or alignment: " + theme);
             }
         }
         Console.WriteLine("Formatted combo selection: PASS");

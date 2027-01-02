@@ -1,5 +1,11 @@
 # Changelog
 
+### R5 WPF selection layout — 2027-01-02
+
+Noneditable combo selection honors live padding and content alignment while reserving arrow space and preserving the default inset. Native acceptance remains pending.
+
+<!-- R5-CONTINUITY {"id":"R5-UI-WPF-COMBO-LIVE-CONTENT-LAYOUT-20270102","baseline":"075cabac2d52afa814e6f4f773424dda787f81b8","requirements":["CORE-04","R45-UI-04"],"existing":"Current WPF Controls.xaml 145e7a6 and existing formatted combo fixture d58c781. Older main/Claude/ChatGPT XAML compared; no equivalent SelectionContent layout. Noneditable ComboBox currently fixes content margin and alignment, ignoring local Padding and alignment.","delta":"Separate fixed arrow reservation from host padding in noneditable selection template; bind live horizontal/vertical alignment, retaining default insets. Extend existing format fixture across four palettes and two live layout configurations.","paths":["src/Opsis.UI.Wpf/Themes/Controls.xaml","tests/Opsis.UI.Wpf.Smoke/Program.cs","CHANGELOG.md"],"preserve":["Default effective selection inset 9,4,30,4","Native editable IME template, popup binding, selected item format and keyboard focus","No new style, dependency, binary or release"],"design":"Actual XAML layout change; preserves default appearance and allows custom host content alignment. Native screenshot and RTL review pending.","tests":"Eight theme/layout combinations authored in existing WPF smoke; not executed. No CI dispatch.","limitations":"Native WPF rendering/keyboard/DPI/RTL and consumer integration remain unverified."} -->
+
 ### R5 shared backdrop ownership after callbacks — 2027-01-02
 
 Confirm the DWM material again after frame extension and foreground color callbacks; restore the owned frame and color if confirmation is lost. No consumer pin or release change.
